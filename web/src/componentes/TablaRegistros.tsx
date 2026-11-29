@@ -1,0 +1,91 @@
+import type { Registro } from "../tipos";
+import { ALCANCES, formatoCantidad, formatoFecha, formatoKg } from "../formato";
+
+type Props = {
+  registros: Registro[];
+  sinFactor: Set<number>;
+  editandoId: number | null;
+  periodoBloqueado: boolean;
+  // false para roles de solo lectura: no se muestra la columna de acciones
+  puedeEditar: boolean;
+  onEditar: (registro: Registro) => void;
+};
+
+const ESTADOS_EDITABLES = ["borrador", "revisado"];
+
+export function TablaRegistros({ registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar }: Props) {
+  if (registros.length === 0) {
+    return (
+      <p className="vacio">
+        {puedeEditar
+          ? "Este período no tiene registros. Agrega el primero con el formulario."
+          : "Este período no tiene registros."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="tabla__envoltorio">
+      <table className="tabla">
+        <caption className="solo-lectores">Registros de actividad del período</caption>
+        <thead>
+          <tr>
+            <th scope="col">Documento</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Fecha</th>
+            <th scope="col" className="tabla__num">Cantidad</th>
+            <th scope="col" className="tabla__num">Emisión (kg CO₂e)</th>
+            {puedeEditar && <th scope="col"><span className="solo-lectores">Acciones</span></th>}
+          </tr>
+        </thead>
+        <tbody>
+          {registros.map((r) => {
+            const editable = !periodoBloqueado && ESTADOS_EDITABLES.includes(r.estado);
+            const nombre = r.referenciaDoc ?? `registro ${r.id}`;
+            return (
+              <tr key={r.id} className={r.id === editandoId ? "tabla__fila--editando" : undefined}>
+                <td>{r.referenciaDoc ?? "Sin documento"}</td>
+                <td>
+                  <span className="categoria">
+                    <span className="categoria__marca" style={{ background: ALCANCES[r.alcance].color }} />
+                    <span>
+                      {r.categoria}
+                      <small className="categoria__alcance">{ALCANCES[r.alcance].nombre}</small>
+                    </span>
+                  </span>
+                </td>
+                <td>{formatoFecha(r.fechaInicio)}</td>
+                <td className="tabla__num">
+                  {formatoCantidad(r.cantidad)} {r.unidad}
+                </td>
+                <td className="tabla__num">
+                  {r.kgCo2e !== null ? (
+                    formatoKg(r.kgCo2e)
+                  ) : sinFactor.has(r.id) ? (
+                    <span className="estado estado--alerta">Sin factor aplicable</span>
+                  ) : (
+                    <span className="estado">Sin calcular</span>
+                  )}
+                </td>
+                {puedeEditar && (
+                  <td>
+                    <button
+                      type="button"
+                      className="boton boton--chico boton--secundario"
+                      onClick={() => onEditar(r)}
+                      disabled={!editable}
+                      title={editable ? undefined : "Solo se pueden editar registros en borrador o revisados, en períodos abiertos"}
+                      aria-label={`Editar ${nombre}`}
+                    >
+                      Editar
+                    </button>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

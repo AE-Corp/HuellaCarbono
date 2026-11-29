@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16
+    container_name: pg-huella
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: huella
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-huella-data:/var/lib/postgresql/data
+      # Los .sql de esta carpeta se ejecutan en orden alfabético, solo la primera vez (volumen vacío)
+      - ./db:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  pg-huella-data:

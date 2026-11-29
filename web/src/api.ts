@@ -1,0 +1,87 @@
+import type {
+  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, Instalacion, NuevaCuenta, NuevoRegistro, NuevoUsuario,
+  Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UsuarioOrg,
+} from "./tipos";
+
+export class ErrorApi extends Error {
+  constructor(public estado: number, mensaje: string) {
+    super(mensaje);
+  }
+}
+
+const MENSAJES_POR_ESTADO: Record<number, string> = {
+  401: "Tu sesión terminó. Vuelve a ingresar.",
+  403: "No tienes permiso para realizar esta acción.",
+  404: "No se encontró lo que buscabas.",
+  429: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+};
+
+async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+  let respuesta: Response;
+  try {
+    // La cabecera es obligatoria en la API para toda petición que modifica datos (defensa contra CSRF).
+    respuesta = await fetch(url, {
+      ...init,
+      headers: { "X-Requested-With": "huella-web", ...(init?.headers as Record<string, string> | undefined) },
+    });
+  } catch {
+    throw new ErrorApi(0, "No se pudo conectar con la API.");
+  }
+  if (!respuesta.ok) {
+    let mensaje = MENSAJES_POR_ESTADO[respuesta.status] ?? `La API respondió con error ${respuesta.status}.`;
+    try {
+      const cuerpo = await respuesta.json();
+      if (cuerpo?.mensaje) mensaje = cuerpo.mensaje;
+    } catch {
+      // la respuesta no traía JSON: se deja el mensaje genérico
+    }
+    // Una sesión vencida o invalidada devuelve 401: se avisa a la aplicación para volver al ingreso.
+    if (respuesta.status === 401 && !url.endsWith("/auth/login")) {
+      window.dispatchEvent(new Event("sesion-expirada"));
+    }
+    throw new ErrorApi(respuesta.status, mensaje);
+  }
+  if (respuesta.status === 204) return undefined as T;
+  return (await respuesta.json()) as T;
+}
+
+const json = { "Content-Type": "application/json" };
+const enviar = (metodo: string, cuerpo: unknown): RequestInit => ({
+  method: metodo,
+  headers: json,
+  body: JSON.stringify(cuerpo),
+});
+
+export const api = {
+  // Sesión
+  yo: () => pedir<Sesion>("/api/v1/auth/yo"),
+  login: (email: string, clave: string) => pedir<Sesion>("/api/v1/auth/login", enviar("POST", { email, clave })),
+  registro: (datos: NuevaCuenta) => pedir<Sesion>("/api/v1/auth/registro", enviar("POST", datos)),
+  salir: () => pedir<void>("/api/v1/auth/logout", { method: "POST" }),
+  cambiarClave: (claveActual: string, claveNueva: string) =>
+    pedir<Sesion>("/api/v1/auth/cambiar-clave", enviar("POST", { claveActual, claveNueva })),
+
+  // Usuarios de la organización (administradores)
+  usuarios: () => pedir<UsuarioOrg[]>("/api/v1/usuarios"),
+  crearUsuario: (datos: NuevoUsuario) => pedir<{ id: number }>("/api/v1/usuarios", enviar("POST", datos)),
+  editarUsuario: (id: number, datos: EdicionUsuario) => pedir<void>(`/api/v1/usuarios/${id}`, enviar("PUT", datos)),
+  restablecerClave: (id: number, clave: string) =>
+    pedir<void>(`/api/v1/usuarios/${id}/restablecer-clave`, enviar("POST", { clave })),
+
+  // Instalaciones (administradores)
+  crearInstalacion: (datos: DatosInstalacion) =>
+    pedir<{ id: number }>("/api/v1/instalaciones", enviar("POST", datos)),
+  editarInstalacion: (id: number, datos: DatosInstalacion) =>
+    pedir<{ calculosAnulados: number }>(`/api/v1/instalaciones/${id}`, enviar("PUT", datos)),
+
+  // Inventario
+  periodos: () => pedir<Periodo[]>("/api/v1/periodos"),
+  instalaciones: () => pedir<Instalacion[]>("/api/v1/instalaciones"),
+  categorias: () => pedir<Categoria[]>("/api/v1/categorias"),
+  registros: (periodo: number) => pedir<Registro[]>(`/api/v1/registros?periodo=${periodo}`),
+  resumen: (periodo: number) => pedir<Resumen>(`/api/v1/dashboard/resumen?periodo=${periodo}`),
+  calcular: (periodo: number) =>
+    pedir<ResultadoCalculo>(`/api/v1/periodos/${periodo}/calcular`, { method: "POST" }),
+  editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
+  crearRegistro: (nuevo: NuevoRegistro) => pedir<{ id: number }>("/api/v1/registros", enviar("POST", nuevo)),
+};

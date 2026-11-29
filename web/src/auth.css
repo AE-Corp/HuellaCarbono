@@ -1,0 +1,89 @@
+/* Ingreso, registro, cuenta, usuarios y barra de sesión */
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--linea);
+  font-size: 0.9375rem;
+}
+
+.barra__quien { display: flex; flex-direction: column; }
+.barra__quien span { color: var(--tinta-suave); font-size: 0.875rem; }
+
+.barra__enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra__enlace {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-decoration-color: var(--linea);
+  text-underline-offset: 0.25em;
+}
+
+.barra__enlace:hover { text-decoration-color: var(--tinta); }
+
+.barra__enlace--boton {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.barra__enlace:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* Pantallas de acceso */
+.acceso { max-width: 26rem; margin-top: clamp(2rem, 6vw, 4rem); }
+.acceso--ancho { max-width: 34rem; margin-top: 1rem; }
+
+.acceso__titulo {
+  font-family: var(--fuente-titulo);
+  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.acceso__texto { margin: 0.75rem 0 1.75rem; color: var(--tinta-suave); }
+.acceso__subtitulo { margin-top: 2rem; }
+.acceso__alterno { margin-top: 1.25rem; color: var(--tinta-suave); font-size: 0.9375rem; }
+.acceso__alterno a { color: var(--tinta); }
+
+.ayuda { color: var(--tinta-suave); font-size: 0.8125rem; line-height: 1.4; }
+
+.datos { margin: 1.25rem 0 0; display: grid; gap: 0.75rem; }
+.datos div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; }
+.datos dt { color: var(--tinta-suave); }
+.datos dd { margin: 0; font-weight: 500; }
+
+.formulario__dato { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+.campo--casilla { flex-direction: row; align-items: center; gap: 0.6rem; }
+.campo--casilla input { width: auto; }
+
+.estado--ok { border-color: var(--alcance-1); background: var(--ok-fondo); color: var(--alcance-1); }
+
+.tabla__acciones { white-space: nowrap; }
+.tabla__acciones .boton + .boton { margin-left: 0.4rem; }
+
+.columnas--una { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 640px) {
+  .datos div { grid-template-columns: 1fr; gap: 0; }
+}
+
+.instalaciones__nota { margin-top: 1rem; max-width: 52ch; }

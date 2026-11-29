@@ -1,0 +1,226 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api } from "./api";
+import { BarraCuenta } from "./componentes/BarraCuenta";
+import { PAISES } from "./formato";
+import type { Instalacion } from "./tipos";
+
+type Panel = { tipo: "nuevo" } | { tipo: "editar"; instalacion: Instalacion };
+
+const TIPOS = ["oficina", "planta", "bodega", "flota", "tienda"];
+const nombrePais = (codigo: string) => PAISES.find(([c]) => c === codigo)?.[1] ?? codigo;
+const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
+
+function Formulario({ instalacion, onListo, onCancelar }: {
+  instalacion?: Instalacion;
+  onListo: (aviso: string) => void;
+  onCancelar?: () => void;
+}) {
+  const [nombre, setNombre] = useState(instalacion?.nombre ?? "");
+  const [tipo, setTipo] = useState(instalacion?.tipo ?? "");
+  const [pais, setPais] = useState(instalacion?.pais ?? "CL");
+  const [region, setRegion] = useState(instalacion?.region ?? instalacion?.pais ?? "CL");
+  // En una instalación nueva la región acompaña al país hasta que la persona la escribe a mano.
+  const [regionManual, setRegionManual] = useState(Boolean(instalacion));
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setEnviando(true);
+    const datos = { nombre, tipo: tipo.trim() || null, pais, region: region.trim() || null };
+    try {
+      if (instalacion) {
+        const { calculosAnulados } = await api.editarInstalacion(instalacion.id, datos);
+        onListo(
+          calculosAnulados > 0
+            ? `Cambios guardados. Cambió la región, así que se anularon ${calculosAnulados} cálculos de esta instalación: vuelve a calcular el período.`
+            : "Cambios guardados.",
+        );
+      } else {
+        await api.crearInstalacion(datos);
+        onListo("Instalación creada. Ya puedes usarla al agregar registros.");
+      }
+    } catch (err) {
+      setError(mensajeDe(err, "No se pudo guardar la instalación."));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="formulario" onSubmit={enviar}>
+      <label className="campo">
+        <span>Nombre</span>
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={100} />
+      </label>
+      <label className="campo">
+        <span>Tipo (opcional)</span>
+        <input list="tipos-instalacion" value={tipo} onChange={(e) => setTipo(e.target.value)} maxLength={50} />
+        <datalist id="tipos-instalacion">
+          {TIPOS.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
+      </label>
+      <label className="campo">
+        <span>País</span>
+        <select
+          value={pais}
+          onChange={(e) => {
+            setPais(e.target.value);
+            if (!regionManual) setRegion(e.target.value);
+          }}
+        >
+          {PAISES.map(([codigo, nombreDelPais]) => (
+            <option key={codigo} value={codigo}>{nombreDelPais}</option>
+          ))}
+        </select>
+      </label>
+      <label className="campo">
+        <span>Región para los factores</span>
+        <input
+          value={region}
+          onChange={(e) => {
+            setRegion(e.target.value.toUpperCase());
+            setRegionManual(true);
+          }}
+          maxLength={20}
+        />
+        <small className="ayuda">
+          Debe coincidir con la región de los factores de emisión (por ejemplo, CL). Si no coincide, los
+          registros saldrán como «Sin factor aplicable».
+          {instalacion && " Si la cambias, se anulan los cálculos de esta instalación y hay que volver a calcular."}
+        </small>
+      </label>
+      {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
+      <div className="formulario__acciones">
+        <button className="boton boton--ancho" type="submit" disabled={enviando}>
+          {enviando ? "Guardando…" : instalacion ? "Guardar cambios" : "Crear instalación"}
+        </button>
+        {onCancelar && (
+          <button className="boton boton--secundario" type="button" onClick={onCancelar} disabled={enviando}>
+            Cancelar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export default function Instalaciones() {
+  const [lista, setLista] = useState<Instalacion[]>([]);
+  const [panel, setPanel] = useState<Panel>({ tipo: "nuevo" });
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      setLista(await api.instalaciones());
+      setError(null);
+    } catch (e) {
+      setError(mensajeDe(e, "No se pudo cargar la lista de instalaciones."));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const listo = (mensaje: string) => {
+    setAviso(mensaje);
+    setPanel({ tipo: "nuevo" });
+    cargar();
+  };
+
+  return (
+    <div className="pagina">
+      <BarraCuenta />
+      <header className="cabecera">
+        <div>
+          <h1 className="cabecera__titulo">Instalaciones</h1>
+          <p className="cabecera__texto">
+            Sedes, plantas o flotas donde se origina la actividad. Cada registro del inventario se asocia a una instalación.
+          </p>
+        </div>
+      </header>
+
+      {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
+      {aviso && <p className="mensaje mensaje--ok" role="status">{aviso}</p>}
+
+      <div className="columnas">
+        <section aria-labelledby="titulo-lista">
+          <h2 id="titulo-lista" className="seccion__titulo">Instalaciones de tu organización</h2>
+          {cargando ? (
+            <p className="vacio">Cargando instalaciones…</p>
+          ) : lista.length === 0 ? (
+            <p className="vacio">Todavía no hay instalaciones. Crea la primera con el formulario.</p>
+          ) : (
+            <div className="tabla__envoltorio">
+              <table className="tabla">
+                <caption className="solo-lectores">Instalaciones de la organización</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">País</th>
+                    <th scope="col">Región</th>
+                    <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.map((i) => (
+                    <tr
+                      key={i.id}
+                      className={panel.tipo === "editar" && panel.instalacion.id === i.id ? "tabla__fila--editando" : undefined}
+                    >
+                      <td>{i.nombre}</td>
+                      <td>{i.tipo ?? "Sin tipo"}</td>
+                      <td>{nombrePais(i.pais)}</td>
+                      <td>{i.region ?? "Sin región"}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="boton boton--chico boton--secundario"
+                          aria-label={`Editar ${i.nombre}`}
+                          onClick={() => {
+                            setAviso(null);
+                            setPanel({ tipo: "editar", instalacion: i });
+                          }}
+                        >
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="ayuda instalaciones__nota">
+            Las instalaciones no se pueden eliminar porque los registros de actividad dependen de ellas.
+          </p>
+        </section>
+
+        <aside aria-labelledby="titulo-panel">
+          <h2 id="titulo-panel" className="seccion__titulo">
+            {panel.tipo === "nuevo" ? "Nueva instalación" : `Editar ${panel.instalacion.nombre}`}
+          </h2>
+          {panel.tipo === "nuevo" ? (
+            <Formulario key="nuevo" onListo={listo} />
+          ) : (
+            <Formulario
+              key={`e-${panel.instalacion.id}`}
+              instalacion={panel.instalacion}
+              onListo={listo}
+              onCancelar={() => setPanel({ tipo: "nuevo" })}
+            />
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

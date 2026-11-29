@@ -1,0 +1,75 @@
+import { useEffect, useState } from "react";
+import Cuenta from "./Cuenta";
+import { Inicio } from "./componentes/Inicio";
+import Ingresar from "./Ingresar";
+import Instalaciones from "./Instalaciones";
+import Inventario from "./Inventario";
+import Registro from "./Registro";
+import { useSesion } from "./sesion";
+import Usuarios from "./Usuarios";
+
+// Rutas por hash (#/, #/ingresar, #/registro, #/inventario, #/usuarios, #/cuenta):
+// no requieren librería ni configuración del servidor.
+function useRuta() {
+  const [ruta, setRuta] = useState(window.location.hash || "#/");
+  useEffect(() => {
+    const alCambiar = () => setRuta(window.location.hash || "#/");
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
+  return ruta;
+}
+
+function Redirigir({ a }: { a: string }) {
+  useEffect(() => {
+    window.location.hash = a;
+  }, [a]);
+  return null;
+}
+
+const TITULOS: Record<string, string> = {
+  "#/ingresar": "Ingresar",
+  "#/registro": "Crear una cuenta",
+  "#/inventario": "Panel del inventario",
+  "#/instalaciones": "Instalaciones",
+  "#/usuarios": "Usuarios",
+  "#/cuenta": "Mi cuenta",
+};
+
+export default function App() {
+  const ruta = useRuta();
+  const { usuario, cargando } = useSesion();
+
+  useEffect(() => {
+    document.title = TITULOS[ruta] ?? "Inventario de emisiones";
+    window.scrollTo(0, 0);
+  }, [ruta]);
+
+  if (cargando) {
+    return (
+      <div className="pagina">
+        <p className="vacio">Cargando…</p>
+      </div>
+    );
+  }
+
+  // Con contraseña temporal solo se puede ver la pantalla para cambiarla.
+  if (usuario?.debeCambiarClave) return <Cuenta />;
+
+  switch (ruta) {
+    case "#/ingresar":
+      return usuario ? <Redirigir a="#/inventario" /> : <Ingresar />;
+    case "#/registro":
+      return usuario ? <Redirigir a="#/inventario" /> : <Registro />;
+    case "#/inventario":
+      return usuario ? <Inventario /> : <Redirigir a="#/ingresar" />;
+    case "#/instalaciones":
+      return usuario?.rol === "admin" ? <Instalaciones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/usuarios":
+      return usuario?.rol === "admin" ? <Usuarios /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/cuenta":
+      return usuario ? <Cuenta /> : <Redirigir a="#/ingresar" />;
+    default:
+      return <Inicio />;
+  }
+}

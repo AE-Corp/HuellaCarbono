@@ -1,0 +1,78 @@
+# API REST — Plataforma de huella de carbono
+
+Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
+
+## Autenticación y organización
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/auth/login` | Emite token |
+| GET/PUT | `/organizacion` | Datos y enfoque de límite organizacional |
+| CRUD | `/instalaciones` | Instalaciones y centros de costo |
+| CRUD | `/proveedores` | Proveedores |
+| CRUD | `/usuarios` | Solo admin |
+
+## Períodos
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET/POST | `/periodos` | Lista / crea período anual |
+| POST | `/periodos/{id}/bloquear` | Cierra el período (solo admin, tras aprobación) |
+
+## Factores de emisión
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/factores?categoria=&region=&anio=` | Consulta de factores |
+| GET | `/fuentes-factor` | Fuentes y versiones |
+| POST | `/fuentes-factor/importar` | Carga CSV de una fuente nueva (nueva versión) |
+
+## Ingesta
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/importaciones/plantillas/{categoria}` | Descarga plantilla CSV |
+| POST | `/importaciones` | Sube archivo; responde `202` con `lote_id` |
+| GET | `/importaciones/{lote_id}` | Estado y errores por fila |
+| GET | `/importaciones/{lote_id}/errores` | CSV con filas rechazadas |
+
+## Registros de actividad
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/registros?periodo=&instalacion=&alcance=&estado=` | Listado paginado |
+| POST | `/registros` | Ingreso manual |
+| PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado |
+| POST | `/registros/{id}/transicion` | Body `{ "estado": "revisado" }`; valida rol y orden |
+| POST | `/registros/{id}/evidencias` | Adjunta archivo |
+| GET | `/registros/{id}/trazabilidad` | Registro → factor → versión → cálculo → evidencia → historial |
+
+## Cálculo
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/periodos/{id}/calcular` | Job asíncrono; recalcula, marca cálculos previos como no vigentes |
+| GET | `/jobs/{id}` | Estado del job |
+| GET | `/registros/sin-factor?periodo=` | Registros sin factor asignable (alertas) |
+
+## Dashboards
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/dashboard/resumen?periodo=` | Totales por alcance |
+| GET | `/dashboard/por-instalacion?periodo=` | Desglose por instalación |
+| GET | `/dashboard/por-categoria?periodo=` | Desglose por categoría |
+| GET | `/dashboard/serie-mensual?periodo=` | Evolución mensual |
+| GET | `/dashboard/intensidad?periodo=&denominador=` | tCO₂e por ingreso o unidad producida |
+| GET | `/dashboard/vs-anio-base` | Variación respecto al año base |
+| GET | `/dashboard/calidad-datos?periodo=` | % de datos por nivel de calidad |
+
+## Reportes
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/reportes` | Genera PDF/Excel (`{ periodo, formato, plantilla }`); asíncrono |
+| GET | `/reportes/{id}/descargar` | Descarga el archivo |
+
+## Auditoría
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/auditoria?entidad=&id=&desde=&hasta=` | Consulta del log (rol auditor) |
+
+## Convenciones
+- Errores: `{ "codigo": "...", "mensaje": "...", "detalle": [...] }`.
+- Paginación: `?pagina=&tamano=`.
+- Importaciones y cálculos son asíncronos (cola de trabajos).
+- Todo cambio de estado escribe en `log_auditoria`.
