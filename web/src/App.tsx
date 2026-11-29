@@ -8,8 +8,6 @@ import Registro from "./Registro";
 import { useSesion } from "./sesion";
 import Usuarios from "./Usuarios";
 
-// Rutas por hash (#/, #/ingresar, #/registro, #/inventario, #/usuarios, #/cuenta):
-// no requieren librería ni configuración del servidor.
 function useRuta() {
   const [ruta, setRuta] = useState(window.location.hash || "#/");
   useEffect(() => {
@@ -53,7 +51,7 @@ export default function App() {
     );
   }
 
-  // Con contraseña temporal solo se puede ver la pantalla para cambiarla.
+
   if (usuario?.debeCambiarClave) return <Cuenta />;
 
   switch (ruta) {

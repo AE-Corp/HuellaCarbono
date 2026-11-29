@@ -153,11 +153,11 @@ export default function Instalaciones() {
 
       <div className="columnas">
         <section aria-labelledby="titulo-lista">
-          <h2 id="titulo-lista" className="seccion__titulo">Instalaciones de tu organización</h2>
+          <h2 id="titulo-lista" className="seccion__titulo">Instalaciones de tu organizacion</h2>
           {cargando ? (
-            <p className="vacio">Cargando instalaciones…</p>
+            <p className="vacio">Cargando instalaciones...</p>
           ) : lista.length === 0 ? (
-            <p className="vacio">Todavía no hay instalaciones. Crea la primera con el formulario.</p>
+            <p className="vacio">Todavia no hay instalaciones. Crea la primera con el formulario.</p>
           ) : (
             <div className="tabla__envoltorio">
               <table className="tabla">

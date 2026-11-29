@@ -133,8 +133,6 @@ mostrar_log() {
   echo "-----------------------------" >&2
 }
 
-# --- 1. Requisitos ------------------------------------------------------------
-
 paso "Comprobando requisitos"
 
 command -v docker >/dev/null 2>&1 || fallar "no se encontró Docker. Instala Docker Desktop y vuelve a ejecutar."
@@ -168,8 +166,6 @@ fi
 if puerto_ocupado "$PUERTO_WEB"; then
   fallar "el puerto $PUERTO_WEB ya está en uso (¿una ejecución anterior del frontend?). Revisa con: lsof -i :$PUERTO_WEB"
 fi
-
-# --- 2. Base de datos ---------------------------------------------------------
 
 paso "Iniciando la base de datos"
 
@@ -214,14 +210,10 @@ fi
 psql_bd < db/03_auth.sql
 ok "esquema y usuarios al día"
 
-# --- 3. Dependencias del frontend -----------------------------------------------
-
 if [ ! -d web/node_modules ]; then
   paso "Instalando dependencias del frontend (solo la primera vez)"
   (cd web && npm install --no-audit --no-fund) || fallar "falló 'npm install' en web/."
 fi
-
-# --- 4. API -----------------------------------------------------------------------
 
 mkdir -p logs
 : > logs/api.log
@@ -238,8 +230,6 @@ else
   fallar "la API no arrancó. El detalle está en logs/api.log."
 fi
 
-# --- 5. Frontend ------------------------------------------------------------------
-
 paso "Iniciando el frontend"
 (cd web && exec npm run dev -- --strictPort) > logs/web.log 2>&1 &
 PID_WEB=$!
@@ -250,8 +240,6 @@ else
   mostrar_log logs/web.log
   fallar "el frontend no arrancó. El detalle está en logs/web.log."
 fi
-
-# --- 6. Todo listo ------------------------------------------------------------------
 
 echo
 echo "${NEGRITA}Todo listo.${FIN}"
