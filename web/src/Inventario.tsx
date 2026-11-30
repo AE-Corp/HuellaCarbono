@@ -124,8 +124,17 @@ export default function Inventario() {
     }
   }
 
+  const conBotonFlotante = puedeEscribir && periodo !== null;
+  const resumenUltimoCalculo = ultimoCalculo
+    ? [
+        ultimoCalculo.calculados === 1 ? "1 calculado" : `${ultimoCalculo.calculados} calculados`,
+        ultimoCalculo.sinFactor.length > 0 ? `${ultimoCalculo.sinFactor.length} sin factor` : null,
+        ultimoCalculo.errores.length > 0 ? `${ultimoCalculo.errores.length} con error` : null,
+      ].filter(Boolean).join(" · ")
+    : null;
+
   return (
-    <div className="pagina">
+    <div className={conBotonFlotante ? "pagina pagina--con-flotante" : "pagina"}>
       <BarraCuenta />
       <header className="cabecera">
         <div>
@@ -170,11 +179,6 @@ export default function Inventario() {
                 {exportando === "pdf" ? "Generando…" : "Descargar PDF"}
               </button>
             </div>
-          )}
-          {puedeEscribir && (
-            <button className="boton" onClick={calcular} disabled={calculando || periodoId === null}>
-              {calculando ? "Calculando…" : "Calcular período"}
-            </button>
           )}
         </div>
       </header>
@@ -268,6 +272,26 @@ export default function Inventario() {
             )}
           </div>
         </main>
+      )}
+
+      {/* Siempre visible al recorrer la tabla: el resumen del último cálculo va junto al botón
+          porque el detalle aparece arriba de la página, fuera de la vista. */}
+      {conBotonFlotante && (
+        <div className="calcular-flotante">
+          {resumenUltimoCalculo && !calculando && (
+            <p className="calcular-flotante__estado" role="status">{resumenUltimoCalculo}</p>
+          )}
+          <button className="boton calcular-flotante__boton" type="button" onClick={calcular}
+            disabled={calculando || periodo.bloqueado}
+            title={periodo.bloqueado ? "El período está bloqueado" : undefined}>
+            {calculando ? "Calculando…" : "Calcular período"}
+            {!calculando && pendientes > 0 && (
+              <span className="calcular-flotante__pendientes">
+                {pendientes}<span className="solo-lectores"> {pendientes === 1 ? "registro sin calcular" : "registros sin calcular"}</span>
+              </span>
+            )}
+          </button>
+        </div>
       )}
     </div>
   );

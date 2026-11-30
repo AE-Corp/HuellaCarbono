@@ -396,16 +396,20 @@ h1, h2, p { margin: 0; }
 .historial__filtro--tipo { width: 14rem; }
 .historial__filtro--numero { width: 6.5rem; }
 .historial__filtro--fecha { width: 10.5rem; }
-/* Todos los controles con la misma altura: Safari ignora el padding del select nativo
-   y agranda los campos de fecha. */
+/* Filtros del Historial y acciones de la cabecera de Inventario: todos los controles con la misma
+   altura (Safari ignora el padding del select nativo y agranda los campos de fecha). */
 .historial__filtros input,
 .historial__filtros select,
-.historial__filtros .boton {
+.historial__filtros .boton,
+.cabecera .acciones input,
+.cabecera .acciones select,
+.cabecera .acciones .boton {
   height: 2.75rem;
   padding-block: 0;
   line-height: 1;
 }
-.historial__filtros select {
+.historial__filtros select,
+.cabecera .acciones select {
   -webkit-appearance: none;
   appearance: none;
   padding-right: 2.25rem;
@@ -424,6 +428,57 @@ h1, h2, p { margin: 0; }
 
 /* Crear período */
 .nuevo-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
-.nuevo-periodo__anio { width: 9rem; }
+.nuevo-periodo__anio { width: 7.5rem; }
+/* Selector de período en la cabecera: ancho justo para un año y la flecha. */
+.cabecera .acciones .campo--en-linea { min-width: 0; width: 7.5rem; }
 .nuevo-periodo__error { flex-basis: 100%; }
 .periodo-vacio { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem; }
+
+/* Botón flotante "Calcular período": fijo abajo a la derecha, siempre visible. */
+.pagina--con-flotante { padding-bottom: 7rem; }
+.calcular-flotante {
+  position: fixed;
+  right: max(1.5rem, env(safe-area-inset-right));
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.calcular-flotante__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgb(19 32 29 / 0.18), 0 8px 20px rgb(19 32 29 / 0.14);
+}
+.calcular-flotante__pendientes {
+  min-width: 1.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.calcular-flotante__estado {
+  padding: 0.45rem 0.8rem;
+  background: var(--ok-fondo);
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 6px rgb(19 32 29 / 0.1);
+}
+
+@media (max-width: 640px) {
+  .calcular-flotante { left: 1rem; right: 1rem; flex-direction: column-reverse; align-items: stretch; gap: 0.5rem; }
+  .calcular-flotante__boton { justify-content: center; }
+  .calcular-flotante__estado { text-align: center; }
+  .pagina--con-flotante { padding-bottom: 9rem; }
+}
+
+@media print {
+  .calcular-flotante { display: none; }
+}
