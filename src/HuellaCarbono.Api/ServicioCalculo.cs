@@ -3,7 +3,6 @@ using Npgsql;
 
 namespace HuellaCarbono.Api;
 
-// Lee registros y factores, usa el motor y guarda el resultado en calculo_emision.
 public static class ServicioCalculo
 {
     public static async Task<ResumenCalculo> CalcularPeriodoAsync(NpgsqlDataSource ds, long periodoId)

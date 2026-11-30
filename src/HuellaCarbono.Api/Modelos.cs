@@ -19,7 +19,7 @@ public sealed record EdicionRegistro(
     long InstalacionId,
     int CategoriaId,
     DateOnly FechaInicio,
-    DateOnly FechaFin,
+    DateOnly FechaFin, 
     decimal Cantidad,
     string Unidad,
     string? ReferenciaDoc);

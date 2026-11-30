@@ -1,8 +1,6 @@
 import { ROLES } from "../formato";
 import { useSesion } from "../sesion";
 
-// Barra superior para las pantallas con sesión. Con `minima` solo ofrece cerrar sesión
-// (se usa cuando el usuario debe cambiar su contraseña temporal antes de continuar).
 export function BarraCuenta({ minima = false }: { minima?: boolean }) {
   const { usuario, salir } = useSesion();
   if (!usuario) return null;

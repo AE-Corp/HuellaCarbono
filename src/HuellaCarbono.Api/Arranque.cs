@@ -22,7 +22,7 @@ public static class Arranque
                 "rol = 'admin', activo = true where email = 'demo@local'",
                 ("h", HashClave.Crear(clave)));
             await upd.ExecuteNonQueryAsync();
-            log.LogInformation("Usuario demo listo: demo@local (solo desarrollo)");
+            log.LogInformation("Usuario demo listo: demo@local");
         }
         catch (PostgresException ex) when (ex.SqlState == "42703")
         {
