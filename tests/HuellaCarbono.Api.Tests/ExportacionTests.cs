@@ -113,9 +113,47 @@ public class ExportacionTests
         var hoja = libro.Worksheet("Resumen");
         var celdas = hoja.CellsUsed().ToList();
 
-        Assert.Contains(celdas, c => c.GetString() == "Acme");
-        var total = celdas.Single(c => c.GetString() == "Total").CellRight(2);
-        Assert.Equal(3d, total.GetDouble());
+        Assert.Contains(celdas, c => c.GetString().Contains("Acme"));
+        var columnaT = celdas.Single(c => c.GetString() == "t CO2e").Address.ColumnNumber;
+        var filaTotal = celdas.Single(c => c.GetString() == "Total").Address.RowNumber;
+        Assert.Equal(3d, hoja.Cell(filaTotal, columnaT).GetDouble());
+    }
+
+    [Fact]
+    public void ExcelResumenTienePorcentajePorAlcanceComoNumero()
+    {
+        using var libro = AbrirExcel(Informe(Fila(1, "1", 2700m), Fila(2, "3", 300m)));
+        var hoja = libro.Worksheet("Resumen");
+        var celdas = hoja.CellsUsed().ToList();
+        var columnaPct = celdas.Single(c => c.GetString() == "% del total").Address.ColumnNumber;
+        var filaA1 = celdas.Single(c => c.GetString() == "A1").Address.RowNumber;
+
+        var pct = hoja.Cell(filaA1, columnaPct);
+        Assert.Equal(0.9d, pct.GetDouble(), 6);
+        Assert.Contains("%", pct.Style.NumberFormat.Format);
+    }
+
+    [Fact]
+    public void ExcelMarcaElAlcanceConSuColorYDestacaSinCalculo()
+    {
+        using var libro = AbrirExcel(Informe(Fila(1, "1", 2680m), Fila(2, "3", null)));
+        var hoja = libro.Worksheet("Registros");
+
+        Assert.Equal(XLColor.FromHtml("#17594A"), hoja.Cell(2, 2).Style.Fill.BackgroundColor);
+        Assert.Equal(XLColor.FromHtml("#7D5512"), hoja.Cell(3, 2).Style.Fill.BackgroundColor);
+        Assert.Equal(XLColor.FromHtml("#F3E1DC"), hoja.Cell(3, 11).Style.Fill.BackgroundColor);
+        Assert.True(hoja.Cell(3, 11).IsEmpty());
+    }
+
+    [Fact]
+    public void ExcelListoParaImprimir()
+    {
+        using var libro = AbrirExcel(Informe(Fila(1, "1", 2680m)));
+        var registros = libro.Worksheet("Registros");
+
+        Assert.Equal(XLPageOrientation.Landscape, registros.PageSetup.PageOrientation);
+        Assert.Equal(1, registros.PageSetup.FirstRowToRepeatAtTop);
+        Assert.Equal(1, registros.PageSetup.PagesWide);
     }
 
     [Fact]

@@ -13,27 +13,19 @@ namespace HuellaCarbono.Api.Exportacion;
 // (gratuita para organizaciones que facturan menos de 1 M USD al año).
 public static class ExportadorPdf
 {
-    private const string Tinta = "#13201D";
-    private const string TintaSuave = "#4A5B56";
-    private const string Linea = "#BFCBC4";
-    private const string LineaFila = "#DDE4E0";
-    private const string FondoEncabezado = "#E6ECE9";
-    private const string FondoTotal = "#DBE9E2";
-    private const string Alerta = "#9A3524";
-    private const string AlertaFondo = "#F3E1DC";
-    private const string BandaEtiqueta = "#9FD3BF";
-    private const string BandaSecundario = "#C9D4CF";
+    private const string Tinta = Paleta.Tinta;
+    private const string TintaSuave = Paleta.TintaSuave;
+    private const string Linea = Paleta.Linea;
+    private const string LineaFila = Paleta.LineaFila;
+    private const string FondoEncabezado = Paleta.FondoEncabezado;
+    private const string FondoTotal = Paleta.FondoTotal;
+    private const string Alerta = Paleta.Alerta;
+    private const string AlertaFondo = Paleta.AlertaFondo;
+    private const string BandaEtiqueta = Paleta.BandaEtiqueta;
+    private const string BandaSecundario = Paleta.BandaSecundario;
     private const float Margen = 30;
 
-    // Texto (contraste suficiente sobre blanco y sobre su tinte), tinte de fondo y color sobre la banda oscura.
-    private sealed record ColorAlcance(string Texto, string Tinte, string Banda);
-
-    private static readonly IReadOnlyDictionary<string, ColorAlcance> Colores = new Dictionary<string, ColorAlcance>
-    {
-        ["1"] = new("#17594A", "#E1EEE9", "#3F9A7F"),
-        ["2"] = new("#2B5F8F", "#E3EDF6", "#6FA6D6"),
-        ["3"] = new("#7D5512", "#F5ECD9", "#D9A441"),
-    };
+    private static readonly IReadOnlyDictionary<string, Paleta.ColorAlcance> Colores = Paleta.Alcances;
 
     static ExportadorPdf()
     {
@@ -250,7 +242,7 @@ public static class ExportadorPdf
     private static IContainer Celda(IContainer celda) =>
         celda.BorderBottom(0.75f).BorderColor(LineaFila).PaddingVertical(3.5f).PaddingHorizontal(4).AlignMiddle();
 
-    private static IContainer Subtotal(IContainer celda, ColorAlcance color) =>
+    private static IContainer Subtotal(IContainer celda, Paleta.ColorAlcance color) =>
         celda.Background(color.Tinte).BorderBottom(0.75f).BorderColor(Linea).PaddingVertical(4).PaddingHorizontal(4);
 
     private static IContainer Total(IContainer celda) =>
