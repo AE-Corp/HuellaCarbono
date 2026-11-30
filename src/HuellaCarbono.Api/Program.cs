@@ -57,7 +57,10 @@ builder.Services.AddAuthorizationBuilder()
         .RequireRole(Roles.Admin, Roles.Analista))
     .AddPolicy("Admin", p => p.RequireAuthenticatedUser()
         .RequireClaim(ClaimsExtensiones.ClaimCambiarClave, "false")
-        .RequireRole(Roles.Admin));
+        .RequireRole(Roles.Admin))
+    .AddPolicy("Auditoria", p => p.RequireAuthenticatedUser()
+        .RequireClaim(ClaimsExtensiones.ClaimCambiarClave, "false")
+        .RequireRole(Roles.Admin, Roles.Auditor));
 
 // Freno a la fuerza bruta: máximo 10 intentos por minuto y por dirección IP en login, registro y cambio de contraseña.
 builder.Services.AddRateLimiter(o =>
@@ -96,6 +99,7 @@ api.MapAuth();
 api.MapUsuarios();
 api.MapInstalaciones();
 api.MapInventario();
+api.MapAuditoria();
 
 if (app.Environment.IsDevelopment())
     await Arranque.PrepararUsuarioDemoAsync(fuente, app.Configuration, app.Logger);

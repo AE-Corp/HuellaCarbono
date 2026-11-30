@@ -90,3 +90,25 @@ export type DatosInstalacion = {
   pais: string;
   region: string | null;
 };
+
+export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario";
+
+export type EntradaAuditoria = {
+  id: number;
+  fecha: string; // ISO
+  entidad: EntidadAuditada;
+  entidadId: number;
+  accion: string;
+  antes: Record<string, unknown> | null;
+  despues: Record<string, unknown> | null;
+  usuario: { id: number; nombre: string; email: string };
+};
+
+export type PaginaAuditoria = { elementos: EntradaAuditoria[]; pagina: number; hayMas: boolean };
+
+export type FiltroAuditoria = {
+  entidad?: EntidadAuditada | "";
+  id?: string;
+  desde?: string;
+  hasta?: string;
+};

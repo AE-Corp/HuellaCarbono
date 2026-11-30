@@ -1,6 +1,6 @@
 import type {
-  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, Instalacion, NuevaCuenta, NuevoRegistro, NuevoUsuario,
-  Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UsuarioOrg,
+  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, FiltroAuditoria, Instalacion, NuevaCuenta, NuevoRegistro,
+  NuevoUsuario, PaginaAuditoria, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UsuarioOrg,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -84,4 +84,14 @@ export const api = {
     pedir<ResultadoCalculo>(`/api/v1/periodos/${periodo}/calcular`, { method: "POST" }),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
   crearRegistro: (nuevo: NuevoRegistro) => pedir<{ id: number }>("/api/v1/registros", enviar("POST", nuevo)),
+
+  // Historial de auditoría (administradores y auditores)
+  auditoria: (filtro: FiltroAuditoria, pagina: number) => {
+    const q = new URLSearchParams({ pagina: String(pagina) });
+    if (filtro.entidad) q.set("entidad", filtro.entidad);
+    if (filtro.id?.trim()) q.set("id", filtro.id.trim());
+    if (filtro.desde) q.set("desde", filtro.desde);
+    if (filtro.hasta) q.set("hasta", filtro.hasta);
+    return pedir<PaginaAuditoria>(`/api/v1/auditoria?${q}`);
+  },
 };

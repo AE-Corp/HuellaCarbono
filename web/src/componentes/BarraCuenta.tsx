@@ -24,6 +24,9 @@ export function BarraCuenta({ minima = false }: { minima?: boolean }) {
                 <li><a className="barra__enlace" href="#/usuarios">Usuarios</a></li>
               </>
             )}
+            {(usuario.rol === "admin" || usuario.rol === "auditor") && (
+              <li><a className="barra__enlace" href="#/historial">Historial</a></li>
+            )}
             <li><a className="barra__enlace" href="#/cuenta">Mi cuenta</a></li>
           </>
         )}

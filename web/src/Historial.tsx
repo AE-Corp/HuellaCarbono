@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api } from "./api";
+import { BarraCuenta } from "./componentes/BarraCuenta";
+import { formatoFechaHora } from "./formato";
+import type { EntidadAuditada, EntradaAuditoria, FiltroAuditoria } from "./tipos";
+
+const ENTIDADES: Record<EntidadAuditada, string> = {
+  registro_actividad: "Registro de actividad",
+  instalacion: "Instalación",
+  usuario: "Usuario",
+};
+
+const ACCIONES: Record<string, string> = {
+  crear: "Creación",
+  editar: "Edición",
+  restablecer_clave: "Restablecer clave",
+  aprobar: "Aprobación",
+  bloquear: "Bloqueo",
+};
+
+const CAMPOS: Record<string, string> = {
+  instalacion_id: "Instalación",
+  categoria_id: "Categoría",
+  proveedor_id: "Proveedor",
+  fecha_inicio: "Desde",
+  fecha_fin: "Hasta",
+  cantidad: "Cantidad",
+  unidad: "Unidad",
+  referencia_doc: "Documento",
+  estado: "Estado",
+  nombre: "Nombre",
+  tipo: "Tipo",
+  pais: "País",
+  region: "Región",
+  rol: "Rol",
+  activo: "Activo",
+  email: "Correo",
+};
+
+// Campos que no aportan al leer el historial (se repiten en cada fila o son internos).
+const OCULTOS = new Set(["id", "creado_por", "creado_en", "periodo_id"]);
+
+const texto = (v: unknown) =>
+  v === null || v === undefined || v === "" ? "—"
+  : typeof v === "boolean" ? (v ? "Sí" : "No")
+  : typeof v === "object" ? JSON.stringify(v)
+  : String(v);
+
+type Cambio = { campo: string; antes?: string; despues?: string };
+
+// En una edición muestra solo los campos que cambiaron; en una creación, los valores iniciales.
+function cambiosDe(e: EntradaAuditoria): Cambio[] {
+  const antes = e.antes ?? {};
+  const despues = e.despues ?? {};
+  const claves = [...new Set([...Object.keys(antes), ...Object.keys(despues)])].filter((k) => !OCULTOS.has(k));
+  return claves
+    .filter((k) => JSON.stringify(antes[k]) !== JSON.stringify(despues[k]))
+    .map((k) => ({
+      campo: CAMPOS[k] ?? k,
+      antes: e.antes && k in antes ? texto(antes[k]) : undefined,
+      despues: e.despues && k in despues ? texto(despues[k]) : undefined,
+    }));
+}
+
+function Cambios({ entrada }: { entrada: EntradaAuditoria }) {
+  const cambios = cambiosDe(entrada);
+  if (cambios.length === 0) return <span className="categoria__alcance">Sin detalle</span>;
+  return (
+    <ul className="historial__cambios">
+      {cambios.map((c) => (
+        <li key={c.campo}>
+          <strong>{c.campo}:</strong>{" "}
+          {c.antes !== undefined && <del>{c.antes}</del>}
+          {c.antes !== undefined && c.despues !== undefined && " → "}
+          {c.despues !== undefined && <span>{c.despues}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
+
+export default function Historial() {
+  const [borrador, setBorrador] = useState<FiltroAuditoria>({ entidad: "", id: "", desde: "", hasta: "" });
+  const [filtro, setFiltro] = useState<FiltroAuditoria>(borrador);
+  const [lista, setLista] = useState<EntradaAuditoria[]>([]);
+  const [pagina, setPagina] = useState(1);
+  const [hayMas, setHayMas] = useState(false);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = useCallback(async (f: FiltroAuditoria, p: number) => {
+    setCargando(true);
+    try {
+      const res = await api.auditoria(f, p);
+      setLista((previa) => (p === 1 ? res.elementos : [...previa, ...res.elementos]));
+      setPagina(res.pagina);
+      setHayMas(res.hayMas);
+      setError(null);
+    } catch (e) {
+      setError(mensajeDe(e, "No se pudo cargar el historial."));
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar(filtro, 1);
+  }, [cargar, filtro]);
+
+  function filtrar(e: FormEvent) {
+    e.preventDefault();
+    setFiltro({ ...borrador });
+  }
+
+  function limpiar() {
+    const vacio = { entidad: "", id: "", desde: "", hasta: "" } as FiltroAuditoria;
+    setBorrador(vacio);
+    setFiltro(vacio);
+  }
+
+  return (
+    <div className="pagina">
+      <BarraCuenta />
+      <header className="cabecera">
+        <div>
+          <h1 className="cabecera__titulo">Historial de cambios</h1>
+          <p className="cabecera__texto">
+            Quién cambió qué y cuándo en el inventario, las instalaciones y los usuarios de tu organización.
+          </p>
+        </div>
+      </header>
+
+      <form className="historial__filtros" onSubmit={filtrar} aria-label="Filtrar historial">
+        <label className="campo historial__filtro--tipo">
+          <span>Tipo</span>
+          <select value={borrador.entidad}
+            onChange={(e) => setBorrador({ ...borrador, entidad: e.target.value as FiltroAuditoria["entidad"] })}>
+            <option value="">Todos</option>
+            {(Object.keys(ENTIDADES) as EntidadAuditada[]).map((k) => (
+              <option key={k} value={k}>{ENTIDADES[k]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="campo historial__filtro--numero">
+          <span>N.º</span>
+          <input maxLength={12} inputMode="numeric" pattern="[0-9]*" value={borrador.id}
+            onChange={(e) => setBorrador({ ...borrador, id: e.target.value })} />
+        </label>
+        <label className="campo historial__filtro--fecha">
+          <span>Desde</span>
+          <input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
+        </label>
+        <label className="campo historial__filtro--fecha">
+          <span>Hasta</span>
+          <input type="date" value={borrador.hasta} min={borrador.desde || undefined}
+            onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
+        </label>
+        <button className="boton" type="submit">Filtrar</button>
+        <button className="boton boton--secundario" type="button" onClick={limpiar}>Limpiar</button>
+      </form>
+
+      {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
+
+      {cargando && lista.length === 0 ? (
+        <p className="vacio">Cargando historial…</p>
+      ) : lista.length === 0 ? (
+        <p className="vacio">No hay cambios registrados con esos filtros.</p>
+      ) : (
+        <div className="tabla__envoltorio">
+          <table className="tabla">
+            <caption className="solo-lectores">Historial de cambios, del más reciente al más antiguo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Persona</th>
+                <th scope="col">Qué</th>
+                <th scope="col">Acción</th>
+                <th scope="col">Cambios</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((e) => (
+                <tr key={e.id}>
+                  <td>{formatoFechaHora(e.fecha)}</td>
+                  <td>
+                    {e.usuario.nombre || e.usuario.email}
+                    <small className="categoria__alcance">{e.usuario.email}</small>
+                  </td>
+                  <td>
+                    {ENTIDADES[e.entidad] ?? e.entidad}
+                    <small className="categoria__alcance">N.º {e.entidadId}</small>
+                  </td>
+                  <td><span className="estado">{ACCIONES[e.accion] ?? e.accion}</span></td>
+                  <td><Cambios entrada={e} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {hayMas && (
+        <p className="historial__mas">
+          <button className="boton boton--secundario" type="button" disabled={cargando}
+            onClick={() => cargar(filtro, pagina + 1)}>
+            {cargando ? "Cargando…" : "Ver más"}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
