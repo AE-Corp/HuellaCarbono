@@ -69,6 +69,21 @@ public class MotorCalculoTests
         Assert.Equal(12, elegido!.Id);
     }
 
+    // Gas natural: hay factor por m³ (a presión normal) y por litro comprimido (GNC). Un registro en litros
+    // debe usar el de litros, no convertir litros a m³ (daría ~200 veces menos emisiones).
+    [Fact]
+    public void SeleccionPrefiereFactorEnLaMismaUnidad()
+    {
+        var porM3 = new Factor(30, 10, "m3", 2.02633m, new DateOnly(2025, 1, 1));
+        var porLitroComprimido = new Factor(31, 10, "l", 0.43885m, new DateOnly(2025, 1, 1));
+        var enLitros = Reg with { Unidad = "l" };
+        var enM3 = Reg with { Unidad = "m3" };
+
+        Assert.Equal(31, MotorCalculo.SeleccionarFactor([porM3, porLitroComprimido], enLitros)!.Id);
+        Assert.Equal(31, MotorCalculo.SeleccionarFactor([porLitroComprimido, porM3], enLitros)!.Id);
+        Assert.Equal(30, MotorCalculo.SeleccionarFactor([porLitroComprimido, porM3], enM3)!.Id);
+    }
+
     [Fact]
     public void SeleccionRespetaVigencia()
     {
