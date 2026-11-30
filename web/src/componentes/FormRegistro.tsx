@@ -22,6 +22,7 @@ const UNIDADES: Record<string, { valor: string; etiqueta: string }> = {
   kwh: { valor: "kWh", etiqueta: "kWh" },
   mwh: { valor: "MWh", etiqueta: "MWh" },
   gj: { valor: "GJ", etiqueta: "GJ" },
+  mmbtu: { valor: "MMBtu", etiqueta: "MMBtu (millones de BTU)" },
   km: { valor: "km", etiqueta: "km" },
   mi: { valor: "mi", etiqueta: "mi (millas)" },
   kg: { valor: "kg", etiqueta: "kg" },
