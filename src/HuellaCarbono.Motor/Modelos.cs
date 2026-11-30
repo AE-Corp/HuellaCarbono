@@ -30,6 +30,12 @@ public sealed record Resultado(
     decimal CantidadNormalizada,
     decimal KgCo2e);
 
+// Por qué no hay unidades aplicables: la categoría no tiene factores, ninguno es de la región
+// de la instalación, o ninguno está vigente a la fecha.
+public enum MotivoSinFactor { Categoria, Region, Fecha }
+
+public sealed record UnidadesFactor(IReadOnlyList<string> Unidades, MotivoSinFactor? Motivo);
+
 public sealed class ErrorUnidadException(string mensaje) : Exception(mensaje);
 
 public sealed class ErrorCalculoException(string mensaje) : Exception(mensaje);

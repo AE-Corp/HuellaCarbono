@@ -50,27 +50,39 @@ public static class InventarioEndpoints
         });
 
         // El catálogo de categorías es común a todas las organizaciones.
-        // `unidades`: las unidades en que se puede registrar la actividad, es decir, las de sus factores de emisión
-        // más las que el motor sabe convertir a ellas. Vacío si la categoría aún no tiene factores.
         lectura.MapGet("/categorias", async (NpgsqlDataSource ds) =>
         {
-            await using var cmd = ds.Comando(
-                "select c.id, c.alcance::text, c.codigo, c.nombre, " +
-                "coalesce(array_agg(distinct f.unidad_actividad) filter (where f.unidad_actividad is not null), '{}') " +
-                "from categoria_emision c left join factor_emision f on f.categoria_id = c.id " +
-                "group by c.id order by c.id");
+            await using var cmd = ds.Comando("select id, alcance::text, codigo, nombre from categoria_emision order by id");
             await using var r = await cmd.ExecuteReaderAsync();
             var lista = new List<object>();
             while (await r.ReadAsync())
-                lista.Add(new
-                {
-                    id = (int)r.GetInt16(0),
-                    alcance = r.GetString(1),
-                    codigo = r.GetString(2),
-                    nombre = r.GetString(3),
-                    unidades = ConversorUnidades.UnidadesCompatibles(r.GetFieldValue<string[]>(4)),
-                });
+                lista.Add(new { id = (int)r.GetInt16(0), alcance = r.GetString(1), codigo = r.GetString(2), nombre = r.GetString(3) });
             return Results.Ok(lista);
+        });
+
+        // Unidades con las que un registro encontrará factor al calcular: mismas reglas que el cálculo
+        // (categoría, región de la instalación y vigencia a la fecha de inicio). Si no hay, `motivo` dice qué falta.
+        lectura.MapGet("/unidades-aplicables", async (int categoria, long instalacion, DateOnly fecha,
+            ClaimsPrincipal user, NpgsqlDataSource ds) =>
+        {
+            string? region;
+            await using (var cmd = ds.Comando(
+                "select region from instalacion where id = @i and organizacion_id = @org",
+                ("i", instalacion), ("org", user.Usuario().OrganizacionId)))
+            {
+                await using var r = await cmd.ExecuteReaderAsync();
+                if (!await r.ReadAsync()) return Resp.Error(404, "no_existe", "La instalación no existe");
+                region = r.IsDBNull(0) ? null : r.GetString(0);
+            }
+
+            var factores = await ServicioCalculo.CargarFactoresAsync(ds);
+            var resultado = MotorCalculo.UnidadesAplicables(factores, categoria, fecha, region);
+            return Results.Ok(new
+            {
+                unidades = resultado.Unidades,
+                motivo = resultado.Motivo?.ToString().ToLowerInvariant(),
+                region,
+            });
         });
 
         // Registros del período con su emisión vigente (null si aún no se calcula).

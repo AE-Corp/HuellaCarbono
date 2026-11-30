@@ -1,6 +1,6 @@
 import type {
   Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, FiltroAuditoria, Instalacion, NuevaCuenta, NuevoRegistro,
-  NuevoUsuario, PaginaAuditoria, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UsuarioOrg,
+  NuevoUsuario, PaginaAuditoria, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -94,6 +94,8 @@ export const api = {
   periodos: () => pedir<Periodo[]>("/api/v1/periodos"),
   instalaciones: () => pedir<Instalacion[]>("/api/v1/instalaciones"),
   categorias: () => pedir<Categoria[]>("/api/v1/categorias"),
+  unidadesAplicables: (categoria: number, instalacion: number, fecha: string) =>
+    pedir<UnidadesAplicables>(`/api/v1/unidades-aplicables?categoria=${categoria}&instalacion=${instalacion}&fecha=${fecha}`),
   registros: (periodo: number) => pedir<Registro[]>(`/api/v1/registros?periodo=${periodo}`),
   resumen: (periodo: number) => pedir<Resumen>(`/api/v1/dashboard/resumen?periodo=${periodo}`),
   calcular: (periodo: number) =>

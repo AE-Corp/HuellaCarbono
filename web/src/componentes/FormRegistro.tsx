@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ErrorApi } from "../api";
-import { ALCANCES } from "../formato";
-import type { Categoria, CodigoAlcance, Instalacion, Periodo, Registro } from "../tipos";
+import { ALCANCES, formatoFecha } from "../formato";
+import type { Categoria, CodigoAlcance, Instalacion, Periodo, Registro, UnidadesAplicables } from "../tipos";
 
 type Props = {
   periodo: Periodo;
@@ -31,10 +31,7 @@ const UNIDADES: Record<string, { valor: string; etiqueta: string }> = {
 };
 
 const opcionDe = (codigo: string) => UNIDADES[codigo] ?? { valor: codigo, etiqueta: codigo };
-
-// Unidades aplicables a una categoría, según sus factores de emisión.
-const unidadesDe = (categorias: Categoria[], categoriaId: string) =>
-  (categorias.find((c) => String(c.id) === categoriaId)?.unidades ?? []).map(opcionDe);
+const mismaUnidad = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function FormRegistro({
   periodo, instalaciones, categorias, onCreado, registro, onEditado, onCancelar,
@@ -42,9 +39,9 @@ export function FormRegistro({
   const [instalacionId, setInstalacionId] = useState(String(registro?.instalacionId ?? instalaciones[0]?.id ?? ""));
   const [categoriaId, setCategoriaId] = useState(String(registro?.categoriaId ?? categorias[0]?.id ?? ""));
   const [cantidad, setCantidad] = useState(registro ? String(registro.cantidad) : "");
-  const [unidad, setUnidad] = useState(
-    registro?.unidad ?? unidadesDe(categorias, String(categorias[0]?.id ?? ""))[0]?.valor ?? "",
-  );
+  const [unidad, setUnidad] = useState(registro?.unidad ?? "");
+  // Unidades con las que el registro encontrará factor al calcular (null mientras se consultan).
+  const [aplicables, setAplicables] = useState<UnidadesAplicables | null>(null);
   const [fechaInicio, setFechaInicio] = useState(registro?.fechaInicio ?? `${periodo.anio}-01-01`);
   const [fechaFin, setFechaFin] = useState(registro?.fechaFin ?? `${periodo.anio}-01-31`);
   const [documento, setDocumento] = useState(registro?.referenciaDoc ?? "");
@@ -59,6 +56,32 @@ export function FormRegistro({
     formRef.current?.scrollIntoView({ block: "nearest" });
     formRef.current?.querySelector<HTMLElement>("select, input")?.focus();
   }, [registro]);
+
+  // Las unidades dependen de la categoría, de la región de la instalación y de la fecha de inicio,
+  // con las mismas reglas que usa el cálculo para elegir el factor.
+  useEffect(() => {
+    if (!categoriaId || !instalacionId || !fechaInicio) return;
+    let cancelado = false;
+    setAplicables(null);
+    api.unidadesAplicables(Number(categoriaId), Number(instalacionId), fechaInicio)
+      .then((res) => {
+        if (cancelado) return;
+        setAplicables(res);
+        const opciones = res.unidades.map(opcionDe);
+        // Si la unidad elegida ya no aplica, se pasa a la primera que sí. Al editar, la unidad original
+        // del registro se conserva (se muestra con aviso) hasta que la persona elija otra.
+        setUnidad((actual) =>
+          opciones.some((o) => mismaUnidad(o.valor, actual)) || (registro && actual === registro.unidad)
+            ? actual
+            : (opciones[0]?.valor ?? ""));
+      })
+      .catch(() => {
+        if (!cancelado) setAplicables({ unidades: [], motivo: null, region: null, error: true });
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [categoriaId, instalacionId, fechaInicio, registro]);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -111,20 +134,22 @@ export function FormRegistro({
 
   const alcances: CodigoAlcance[] = ["1", "2", "3"];
 
-  const opciones = unidadesDe(categorias, categoriaId);
-  // Al editar un registro antiguo cuya unidad ya no aplica, se muestra igual para no cambiarla sin aviso.
+  const cargandoUnidades = aplicables === null;
+  const opciones = (aplicables?.unidades ?? []).map(opcionDe);
+  // Al editar un registro cuya unidad no encuentra factor, se muestra igual para no cambiarla sin aviso.
   const unidadHeredada =
-    registro && String(registro.categoriaId) === categoriaId && unidad === registro.unidad &&
-    !opciones.some((o) => o.valor.toLowerCase() === unidad.toLowerCase())
+    registro && !cargandoUnidades && unidad === registro.unidad && !opciones.some((o) => mismaUnidad(o.valor, unidad))
       ? unidad
       : null;
-  const sinUnidades = opciones.length === 0 && unidadHeredada === null;
+  const sinUnidades = !cargandoUnidades && opciones.length === 0 && unidadHeredada === null;
 
-  function cambiarCategoria(id: string) {
-    setCategoriaId(id);
-    const nuevas = unidadesDe(categorias, id);
-    if (!nuevas.some((o) => o.valor.toLowerCase() === unidad.toLowerCase())) setUnidad(nuevas[0]?.valor ?? "");
-  }
+  const motivoSinFactor =
+    aplicables?.error ? "No se pudieron consultar las unidades. Recarga la página e inténtalo de nuevo."
+    : aplicables?.motivo === "categoria" ? "Esta categoría todavía no tiene factores de emisión cargados."
+    : aplicables?.motivo === "region"
+      ? `No hay factores de esta categoría para la región de la instalación${aplicables.region ? ` (${aplicables.region})` : ""}.`
+    : aplicables?.motivo === "fecha" ? `Ningún factor de esta categoría está vigente al ${formatoFecha(fechaInicio)}.`
+    : null;
 
   return (
     <form className="formulario" onSubmit={enviar} ref={formRef}>
@@ -139,7 +164,7 @@ export function FormRegistro({
 
       <label className="campo">
         <span>Categoría</span>
-        <select value={categoriaId} onChange={(e) => cambiarCategoria(e.target.value)} required>
+        <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} required>
           {alcances.map((a) => {
             const delAlcance = categorias.filter((c) => c.alcance === a);
             return delAlcance.length === 0 ? null : (
@@ -153,7 +178,7 @@ export function FormRegistro({
         </select>
       </label>
 
-      <div className="campo-par">
+      <div className="campo-par campo-par--cantidad">
         <label className="campo">
           <span>Cantidad</span>
           <input
@@ -164,15 +189,16 @@ export function FormRegistro({
             required
           />
         </label>
-        <label className="campo">
+        <label className="campo campo--unidad">
           <span>Unidad</span>
           <select
-            value={opciones.find((o) => o.valor.toLowerCase() === unidad.toLowerCase())?.valor ?? unidad}
+            value={opciones.find((o) => mismaUnidad(o.valor, unidad))?.valor ?? unidad}
             onChange={(e) => setUnidad(e.target.value)}
-            disabled={sinUnidades}
+            disabled={sinUnidades || cargandoUnidades}
             aria-describedby={sinUnidades || unidadHeredada ? "ayuda-unidad" : undefined}
             required
           >
+            {cargandoUnidades && <option value={unidad}>…</option>}
             {sinUnidades && <option value="">Sin unidades</option>}
             {unidadHeredada && <option value={unidadHeredada}>{unidadHeredada} (sin factor)</option>}
             {opciones.map((o) => (
@@ -183,12 +209,12 @@ export function FormRegistro({
       </div>
       {sinUnidades && (
         <p id="ayuda-unidad" className="mensaje mensaje--aviso">
-          Esta categoría todavía no tiene factores de emisión cargados, así que no se puede registrar actividad en ella.
+          {motivoSinFactor} Sin un factor aplicable el registro no se podría calcular.
         </p>
       )}
       {unidadHeredada && (
         <p id="ayuda-unidad" className="mensaje mensaje--aviso">
-          La unidad «{unidadHeredada}» no coincide con ningún factor de esta categoría: el registro no se podrá calcular.
+          La unidad «{unidadHeredada}» no encuentra un factor aplicable (categoría, región o fecha): el registro no se podrá calcular.
           Elige otra unidad para corregirlo.
         </p>
       )}
@@ -217,7 +243,7 @@ export function FormRegistro({
       )}
 
       <div className="formulario__acciones">
-        <button className="boton boton--ancho" type="submit" disabled={enviando || sinUnidades}>
+        <button className="boton boton--ancho" type="submit" disabled={enviando || sinUnidades || cargandoUnidades}>
           {enviando ? "Guardando…" : registro ? "Guardar cambios" : "Agregar registro"}
         </button>
         {registro && (

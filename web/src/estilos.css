@@ -261,6 +261,24 @@ h1, h2, p { margin: 0; }
 
 .campo-par { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 
+/* Cantidad + unidad: la cantidad ocupa el espacio y la unidad un ancho fijo para su etiqueta más larga
+   ("gal (galones)"). Ambos con la misma altura: Safari ignora el padding del select nativo. */
+.campo-par--cantidad { grid-template-columns: minmax(0, 1fr) 9.5rem; }
+.campo-par--cantidad input,
+.campo-par--cantidad select { height: 2.75rem; padding-block: 0; }
+.campo--unidad select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tinta) 50%),
+    linear-gradient(135deg, var(--tinta) 50%, transparent 50%);
+  background-position: calc(100% - 1rem) 50%, calc(100% - 0.65rem) 50%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+.campo--unidad select:disabled { opacity: 0.6; cursor: not-allowed; }
+
 .campo input,
 .campo select {
   width: 100%;

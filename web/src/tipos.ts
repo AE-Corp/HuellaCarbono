@@ -15,7 +15,14 @@ export type Categoria = {
   alcance: CodigoAlcance;
   codigo: string;
   nombre: string;
-  unidades: string[]; // en minúsculas; vacío si la categoría no tiene factores de emisión
+};
+
+// Respuesta de /unidades-aplicables. `error` lo agrega el formulario si la consulta falla.
+export type UnidadesAplicables = {
+  unidades: string[]; // en minúsculas
+  motivo: "categoria" | "region" | "fecha" | null; // qué falta cuando no hay unidades
+  region: string | null;
+  error?: boolean;
 };
 
 export type Registro = {

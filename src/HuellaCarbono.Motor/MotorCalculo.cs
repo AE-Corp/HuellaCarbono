@@ -18,18 +18,38 @@ public static class MotorCalculo
         return factor.KgCo2 * g.Co2 + factor.KgCh4 * g.Ch4 + factor.KgN2o * g.N2o;
     }
 
+    // Reglas de aplicabilidad de un factor, compartidas por SeleccionarFactor y UnidadesAplicables.
+    private static bool VigenteEn(Factor f, DateOnly fecha) =>
+        f.VigenteDesde <= fecha && (f.VigenteHasta is null || f.VigenteHasta >= fecha);
+
+    private static bool AplicaARegion(Factor f, string? region) => f.Region is null || f.Region == region;
+
     // Factor vigente a la fecha del registro con unidad convertible.
     // Prefiere el factor regional sobre el genérico y el más reciente.
     public static Factor? SeleccionarFactor(IEnumerable<Factor> factores, Registro registro, string? region = null) =>
         factores
             .Where(f => f.CategoriaId == registro.CategoriaId
-                && f.VigenteDesde <= registro.FechaInicio
-                && (f.VigenteHasta is null || f.VigenteHasta >= registro.FechaInicio)
-                && (f.Region is null || f.Region == region)
+                && VigenteEn(f, registro.FechaInicio)
+                && AplicaARegion(f, region)
                 && ConversorUnidades.TryConvertir(1m, registro.Unidad, f.UnidadActividad, out _))
             .OrderByDescending(f => f.Region is not null)
             .ThenByDescending(f => f.VigenteDesde)
             .FirstOrDefault();
+
+    // Unidades con las que un registro de esa categoría, fecha y región encontrará factor al calcular.
+    // Si no hay ninguna, Motivo dice qué falta: factores de la categoría, de la región o vigentes a la fecha.
+    public static UnidadesFactor UnidadesAplicables(IEnumerable<Factor> factores, int categoriaId, DateOnly fecha, string? region)
+    {
+        var deCategoria = factores.Where(f => f.CategoriaId == categoriaId).ToList();
+        var aplicables = deCategoria.Where(f => AplicaARegion(f, region) && VigenteEn(f, fecha)).ToList();
+        if (aplicables.Count > 0)
+            return new(ConversorUnidades.UnidadesCompatibles(aplicables.Select(f => f.UnidadActividad)), null);
+
+        var motivo = deCategoria.Count == 0 ? MotivoSinFactor.Categoria
+            : !deCategoria.Any(f => AplicaARegion(f, region)) ? MotivoSinFactor.Region
+            : MotivoSinFactor.Fecha;
+        return new([], motivo);
+    }
 
     public static Resultado Calcular(Registro registro, Factor factor,
         MetodoAlcance2? metodoAlcance2 = null, string versionGwp = "AR5")

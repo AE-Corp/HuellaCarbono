@@ -68,7 +68,8 @@ public static class ServicioCalculo
         return new ResumenCalculo(calculados, sinFactor, errores);
     }
 
-    private static async Task<List<Factor>> CargarFactoresAsync(NpgsqlDataSource ds)
+    // Catálogo de factores (es común a todas las organizaciones y pequeño: se carga entero).
+    public static async Task<List<Factor>> CargarFactoresAsync(NpgsqlDataSource ds)
     {
         await using var cmd = ds.CreateCommand(
             "select id, categoria_id, unidad_actividad, kg_co2e, vigente_desde, vigente_hasta, " +
