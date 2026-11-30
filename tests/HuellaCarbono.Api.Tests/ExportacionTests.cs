@@ -146,4 +146,13 @@ public class ExportacionTests
         Assert.True(ExportadorPdf.Generar(Informe(muchas)).Length > 0);
         Assert.True(ExportadorPdf.Generar(Informe()).Length > 0);
     }
+
+    [Fact]
+    public void PdfSinNingunCalculoNoFalla()
+    {
+        // Total 0: la barra proporcional por alcance no tiene tramos que dibujar.
+        var bytes = ExportadorPdf.Generar(Informe(Fila(1, "1", null), Fila(2, "3", null)));
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
+    }
 }
