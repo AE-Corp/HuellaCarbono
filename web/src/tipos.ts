@@ -104,7 +104,7 @@ export type DatosInstalacion = {
   region: string | null;
 };
 
-export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario";
+export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo";
 
 export type EntradaAuditoria = {
   id: number;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ErrorApi, type FormatoExportacion } from "./api";
 import { Banda } from "./componentes/Banda";
 import { FormRegistro } from "./componentes/FormRegistro";
+import { NuevoPeriodo } from "./componentes/NuevoPeriodo";
 import { BarraCuenta } from "./componentes/BarraCuenta";
 import { TablaRegistros } from "./componentes/TablaRegistros";
 import { useSesion } from "./sesion";
@@ -20,6 +21,7 @@ export default function Inventario() {
   const { usuario } = useSesion();
   // Administradores y analistas escriben; revisores y auditores solo consultan.
   const puedeEscribir = usuario?.rol === "admin" || usuario?.rol === "analista";
+  const esAdmin = usuario?.rol === "admin";
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [periodoId, setPeriodoId] = useState<number | null>(null);
   const [instalaciones, setInstalaciones] = useState<Instalacion[]>([]);
@@ -74,6 +76,17 @@ export default function Inventario() {
   }, [periodoId, version]);
 
   const periodo = periodos.find((p) => p.id === periodoId) ?? null;
+
+  // Se muestra el período recién creado (la lista queda ordenada del más reciente al más antiguo).
+  function periodoCreado(nuevo: Periodo) {
+    setPeriodos((ps) => [...ps, nuevo].sort((a, b) => b.anio - a.anio));
+    setPeriodoId(nuevo.id);
+    setUltimoCalculo(null);
+    setEditando(null);
+    setAvisoEdicion(null);
+    setError(null);
+    setCargando(true);
+  }
   const sinFactor = useMemo(() => new Set(ultimoCalculo?.sinFactor ?? []), [ultimoCalculo]);
   const pendientes = registros.filter((r) => r.kgCo2e === null && !sinFactor.has(r.id)).length;
 
@@ -143,6 +156,9 @@ export default function Inventario() {
               </select>
             </label>
           )}
+          {esAdmin && periodos.length > 0 && (
+            <NuevoPeriodo existentes={periodos.map((p) => p.anio)} onCreado={periodoCreado} />
+          )}
           {periodoId !== null && (
             <div className="exportar" role="group" aria-label="Exportar inventario del período">
               <button className="boton boton--secundario" type="button" onClick={() => exportar("xlsx")}
@@ -191,7 +207,15 @@ export default function Inventario() {
       {cargando && !error ? (
         <p className="vacio">Cargando inventario…</p>
       ) : periodo === null ? (
-        !error && <p className="vacio">No hay períodos de reporte. Crea uno en la base de datos para comenzar.</p>
+        !error && (esAdmin ? (
+          <section className="periodo-vacio" aria-labelledby="titulo-sin-periodos">
+            <h2 id="titulo-sin-periodos" className="seccion__titulo">Crea el primer período</h2>
+            <p className="vacio">Cada inventario corresponde a un año. Crea el período para empezar a registrar actividad.</p>
+            <NuevoPeriodo existentes={[]} onCreado={periodoCreado} abiertoAlInicio />
+          </section>
+        ) : (
+          <p className="vacio">Todavía no hay períodos de reporte. Pide a un administrador de tu organización que cree uno.</p>
+        ))
       ) : (
         <main className="cuerpo">
           <Banda resumen={resumen} />

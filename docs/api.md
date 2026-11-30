@@ -14,7 +14,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Períodos
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/POST | `/periodos` | Lista / crea período anual |
+| GET/POST | `/periodos` | Lista / crea período anual (`{ anio }`, solo admin, 1990 a año actual + 1; 409 si ya existe). Implementado. |
 | POST | `/periodos/{id}/bloquear` | Cierra el período (solo admin, tras aprobación) |
 
 ## Factores de emisión

@@ -92,6 +92,7 @@ export const api = {
 
   // Inventario
   periodos: () => pedir<Periodo[]>("/api/v1/periodos"),
+  crearPeriodo: (anio: number) => pedir<Periodo>("/api/v1/periodos", enviar("POST", { anio })),
   instalaciones: () => pedir<Instalacion[]>("/api/v1/instalaciones"),
   categorias: () => pedir<Categoria[]>("/api/v1/categorias"),
   unidadesAplicables: (categoria: number, instalacion: number, fecha: string) =>

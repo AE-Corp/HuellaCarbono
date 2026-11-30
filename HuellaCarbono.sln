@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HuellaCarbono.Api", "src\Hu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HuellaCarbono.Api.Tests", "tests\HuellaCarbono.Api.Tests\HuellaCarbono.Api.Tests.csproj", "{89F75DDB-6BE9-4697-9F68-FD70D9B55030}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HuellaCarbono.Api.Integracion", "tests\HuellaCarbono.Api.Integracion\HuellaCarbono.Api.Integracion.csproj", "{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -73,6 +75,18 @@ Global
 		{89F75DDB-6BE9-4697-9F68-FD70D9B55030}.Release|x64.Build.0 = Release|Any CPU
 		{89F75DDB-6BE9-4697-9F68-FD70D9B55030}.Release|x86.ActiveCfg = Release|Any CPU
 		{89F75DDB-6BE9-4697-9F68-FD70D9B55030}.Release|x86.Build.0 = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|x64.Build.0 = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Debug|x86.Build.0 = Debug|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|x64.ActiveCfg = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|x64.Build.0 = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|x86.ActiveCfg = Release|Any CPU
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -82,5 +96,6 @@ Global
 		{BDB37BB1-3560-48E9-B1A8-7E8A483C8143} = {545A2D0F-C1C3-43C8-9248-AAB409713CE5}
 		{BE819ECE-A46E-4445-BBD6-BA79E18B4521} = {B46E59BB-B100-48AD-93BD-4112B843AC26}
 		{89F75DDB-6BE9-4697-9F68-FD70D9B55030} = {545A2D0F-C1C3-43C8-9248-AAB409713CE5}
+		{FE3B2CC7-84C1-4E5D-B511-D4B112148A7E} = {545A2D0F-C1C3-43C8-9248-AAB409713CE5}
 	EndGlobalSection
 EndGlobal

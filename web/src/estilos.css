@@ -421,3 +421,9 @@ h1, h2, p { margin: 0; }
 .historial__cambios li + li { margin-top: 0.2rem; }
 .historial__cambios del { color: var(--tinta-suave); }
 .historial__mas { margin-top: 1rem; text-align: center; }
+
+/* Crear período */
+.nuevo-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.nuevo-periodo__anio { width: 9rem; }
+.nuevo-periodo__error { flex-basis: 100%; }
+.periodo-vacio { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem; }

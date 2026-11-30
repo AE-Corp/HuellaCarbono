@@ -63,12 +63,14 @@ builder.Services.AddAuthorizationBuilder()
         .RequireRole(Roles.Admin, Roles.Auditor));
 
 // Freno a la fuerza bruta: máximo 10 intentos por minuto y por dirección IP en login, registro y cambio de contraseña.
+// Auth:IntentosPorMinuto permite cambiarlo (las pruebas de integración lo suben).
+var intentosPorMinuto = builder.Configuration.GetValue("Auth:IntentosPorMinuto", 10);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = intentosPorMinuto, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 var app = builder.Build();
@@ -105,3 +107,6 @@ if (app.Environment.IsDevelopment())
     await Arranque.PrepararUsuarioDemoAsync(fuente, app.Configuration, app.Logger);
 
 app.Run();
+
+// Visible para las pruebas de integración (WebApplicationFactory<Program>).
+public partial class Program;

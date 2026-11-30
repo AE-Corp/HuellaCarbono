@@ -8,6 +8,7 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   registro_actividad: "Registro de actividad",
   instalacion: "Instalación",
   usuario: "Usuario",
+  periodo: "Período",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -35,6 +36,8 @@ const CAMPOS: Record<string, string> = {
   rol: "Rol",
   activo: "Activo",
   email: "Correo",
+  anio: "Año",
+  bloqueado: "Bloqueado",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using HuellaCarbono.Api.Datos;
 using HuellaCarbono.Api.Exportacion;
 using HuellaCarbono.Api.Seguridad;
@@ -15,6 +16,37 @@ public static class InventarioEndpoints
     {
         var lectura = api.MapGroup("").RequireAuthorization("Sesion");
         var escritura = api.MapGroup("").RequireAuthorization("Escritura");
+        var administracion = api.MapGroup("").RequireAuthorization("Admin");
+
+        // Crea el período de un año para la organización (p. ej. el año anterior, que es el que se reporta,
+        // o el año base). Desde 1990 hasta el año siguiente al actual.
+        administracion.MapPost("/periodos", async (NuevoPeriodo n, ClaimsPrincipal user, NpgsqlDataSource ds) =>
+        {
+            var maximo = DateTime.UtcNow.Year + 1;
+            if (n.Anio is not { } anio || anio < AnioMinimoPeriodo || anio > maximo)
+                return Resp.Error(400, "datos_invalidos", $"El año debe estar entre {AnioMinimoPeriodo} y {maximo}.");
+
+            var u = user.Usuario();
+            await using var conn = await ds.OpenConnectionAsync();
+            await using var tx = await conn.BeginTransactionAsync();
+            long id;
+            try
+            {
+                await using var cmd = conn.Comando(tx,
+                    "insert into periodo_reporte (organizacion_id, anio) values (@o, @a) returning id",
+                    ("o", u.OrganizacionId), ("a", (short)anio));
+                id = (long)(await cmd.ExecuteScalarAsync())!;
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                return Resp.Error(409, "duplicado", $"Ya existe el período {anio}.");
+            }
+
+            await Db.AuditarAsync(conn, tx, u.Id, "periodo", id, "crear", null,
+                JsonSerializer.Serialize(new { anio, bloqueado = false }));
+            await tx.CommitAsync();
+            return Results.Created($"/api/v1/periodos/{id}", new { id, anio, bloqueado = false });
+        });
 
         lectura.MapGet("/instalaciones", async (ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
@@ -225,6 +257,10 @@ public static class InventarioEndpoints
             return Results.Ok(await ServicioCalculo.CalcularPeriodoAsync(ds, id));
         });
     }
+
+    private const int AnioMinimoPeriodo = 1990;
+
+    public sealed record NuevoPeriodo(int? Anio);
 
     private sealed record ResultadoPertenencia(bool InstalacionOk, bool? PeriodoBloqueado, bool ProveedorOk);
 
