@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using HuellaCarbono.Api.Datos;
+using HuellaCarbono.Api.Exportacion;
 using HuellaCarbono.Api.Seguridad;
 using Npgsql;
 
@@ -114,6 +115,16 @@ public static class InventarioEndpoints
                 porAlcance.Add(new { alcance = r.GetString(0), tCo2e = t });
             }
             return Results.Ok(new { periodoId = periodo, totalTCo2e = total, porAlcance });
+        });
+
+        // Descarga del inventario de un período en Excel (xlsx) o PDF.
+        lectura.MapGet("/periodos/{id:long}/exportar", async (long id, string? formato, ClaimsPrincipal user, NpgsqlDataSource ds) =>
+        {
+            if (!Formatos.TryParse(formato, out var f))
+                return Resp.Error(400, "formato_invalido", "El formato debe ser xlsx o pdf.");
+            var informe = await RepoInforme.CargarAsync(ds, user.Usuario().OrganizacionId, id);
+            if (informe is null) return Resp.Error(404, "no_existe", "El período no existe");
+            return Results.File(Formatos.Generar(informe, f), Formatos.TipoContenido(f), Formatos.NombreArchivo(informe, f));
         });
 
         escritura.MapPost("/registros", async (NuevoRegistro n, ClaimsPrincipal user, NpgsqlDataSource ds) =>

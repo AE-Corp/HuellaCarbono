@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, ErrorApi } from "./api";
+import { api, ErrorApi, type FormatoExportacion } from "./api";
 import { Banda } from "./componentes/Banda";
 import { FormRegistro } from "./componentes/FormRegistro";
 import { BarraCuenta } from "./componentes/BarraCuenta";
@@ -33,6 +33,7 @@ export default function Inventario() {
   const [version, setVersion] = useState(0);
   const [editando, setEditando] = useState<Registro | null>(null);
   const [avisoEdicion, setAvisoEdicion] = useState<string | null>(null);
+  const [exportando, setExportando] = useState<FormatoExportacion | null>(null);
 
   // Datos de referencia: se cargan una vez.
   useEffect(() => {
@@ -91,6 +92,25 @@ export default function Inventario() {
     }
   }
 
+  async function exportar(formato: FormatoExportacion) {
+    if (periodoId === null) return;
+    setExportando(formato);
+    setError(null);
+    try {
+      const { archivo, nombre } = await api.exportar(periodoId, formato);
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombre;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setExportando(null);
+    }
+  }
+
   return (
     <div className="pagina">
       <BarraCuenta />
@@ -122,6 +142,18 @@ export default function Inventario() {
                 ))}
               </select>
             </label>
+          )}
+          {periodoId !== null && (
+            <div className="exportar" role="group" aria-label="Exportar inventario del período">
+              <button className="boton boton--secundario" type="button" onClick={() => exportar("xlsx")}
+                disabled={exportando !== null}>
+                {exportando === "xlsx" ? "Generando…" : "Descargar Excel"}
+              </button>
+              <button className="boton boton--secundario" type="button" onClick={() => exportar("pdf")}
+                disabled={exportando !== null}>
+                {exportando === "pdf" ? "Generando…" : "Descargar PDF"}
+              </button>
+            </div>
           )}
           {puedeEscribir && (
             <button className="boton" onClick={calcular} disabled={calculando || periodoId === null}>

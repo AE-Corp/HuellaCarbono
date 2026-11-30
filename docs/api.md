@@ -63,6 +63,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Reportes
 | Método | Ruta | Descripción |
 |---|---|---|
+| GET | `/periodos/{id}/exportar?formato=xlsx\|pdf` | Descarga inmediata del inventario del período (resumen por alcance + registros). Implementado. |
 | POST | `/reportes` | Genera PDF/Excel (`{ periodo, formato, plantilla }`); asíncrono |
 | GET | `/reportes/{id}/descargar` | Descarga el archivo |
 

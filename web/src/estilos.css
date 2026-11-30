@@ -79,6 +79,9 @@ h1, h2, p { margin: 0; }
 
 .cuerpo { display: block; }
 
+/* Exportar: los dos formatos van juntos, separados de la acción principal */
+.exportar { display: flex; gap: 0.5rem; }
+
 .columnas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;

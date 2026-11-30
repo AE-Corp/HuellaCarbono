@@ -16,7 +16,8 @@ const MENSAJES_POR_ESTADO: Record<number, string> = {
   429: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
 };
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+// Hace la petición y convierte cualquier respuesta de error en ErrorApi.
+async function llamar(url: string, init?: RequestInit): Promise<Response> {
   let respuesta: Response;
   try {
     // La cabecera es obligatoria en la API para toda petición que modifica datos (defensa contra CSRF).
@@ -41,8 +42,23 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
     }
     throw new ErrorApi(respuesta.status, mensaje);
   }
+  return respuesta;
+}
+
+async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+  const respuesta = await llamar(url, init);
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
+}
+
+export type FormatoExportacion = "xlsx" | "pdf";
+
+// Descarga un archivo y devuelve su contenido con el nombre que propone la API.
+async function pedirArchivo(url: string, nombrePorDefecto: string): Promise<{ archivo: Blob; nombre: string }> {
+  const respuesta = await llamar(url);
+  const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
+  const nombre = /filename="?([^";]+)"?/i.exec(disposicion)?.[1] ?? nombrePorDefecto;
+  return { archivo: await respuesta.blob(), nombre };
 }
 
 const json = { "Content-Type": "application/json" };
@@ -84,6 +100,8 @@ export const api = {
     pedir<ResultadoCalculo>(`/api/v1/periodos/${periodo}/calcular`, { method: "POST" }),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
   crearRegistro: (nuevo: NuevoRegistro) => pedir<{ id: number }>("/api/v1/registros", enviar("POST", nuevo)),
+  exportar: (periodo: number, formato: FormatoExportacion) =>
+    pedirArchivo(`/api/v1/periodos/${periodo}/exportar?formato=${formato}`, `inventario-emisiones.${formato}`),
 
   // Historial de auditoría (administradores y auditores)
   auditoria: (filtro: FiltroAuditoria, pagina: number) => {
