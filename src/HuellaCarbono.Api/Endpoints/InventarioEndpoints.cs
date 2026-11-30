@@ -2,6 +2,7 @@ using System.Security.Claims;
 using HuellaCarbono.Api.Datos;
 using HuellaCarbono.Api.Exportacion;
 using HuellaCarbono.Api.Seguridad;
+using HuellaCarbono.Motor;
 using Npgsql;
 
 namespace HuellaCarbono.Api.Endpoints;
@@ -49,13 +50,26 @@ public static class InventarioEndpoints
         });
 
         // El catálogo de categorías es común a todas las organizaciones.
+        // `unidades`: las unidades en que se puede registrar la actividad, es decir, las de sus factores de emisión
+        // más las que el motor sabe convertir a ellas. Vacío si la categoría aún no tiene factores.
         lectura.MapGet("/categorias", async (NpgsqlDataSource ds) =>
         {
-            await using var cmd = ds.Comando("select id, alcance::text, codigo, nombre from categoria_emision order by id");
+            await using var cmd = ds.Comando(
+                "select c.id, c.alcance::text, c.codigo, c.nombre, " +
+                "coalesce(array_agg(distinct f.unidad_actividad) filter (where f.unidad_actividad is not null), '{}') " +
+                "from categoria_emision c left join factor_emision f on f.categoria_id = c.id " +
+                "group by c.id order by c.id");
             await using var r = await cmd.ExecuteReaderAsync();
             var lista = new List<object>();
             while (await r.ReadAsync())
-                lista.Add(new { id = (int)r.GetInt16(0), alcance = r.GetString(1), codigo = r.GetString(2), nombre = r.GetString(3) });
+                lista.Add(new
+                {
+                    id = (int)r.GetInt16(0),
+                    alcance = r.GetString(1),
+                    codigo = r.GetString(2),
+                    nombre = r.GetString(3),
+                    unidades = ConversorUnidades.UnidadesCompatibles(r.GetFieldValue<string[]>(4)),
+                });
             return Results.Ok(lista);
         });
 

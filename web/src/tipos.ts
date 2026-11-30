@@ -10,7 +10,13 @@ export type Instalacion = {
   region: string | null;
 };
 
-export type Categoria = { id: number; alcance: CodigoAlcance; codigo: string; nombre: string };
+export type Categoria = {
+  id: number;
+  alcance: CodigoAlcance;
+  codigo: string;
+  nombre: string;
+  unidades: string[]; // en minúsculas; vacío si la categoría no tiene factores de emisión
+};
 
 export type Registro = {
   id: number;

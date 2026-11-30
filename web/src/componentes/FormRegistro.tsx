@@ -14,7 +14,27 @@ type Props = {
   onCancelar?: () => void;
 };
 
-const UNIDADES = ["l", "gal", "kWh", "MWh", "km", "kg", "t", "usd"];
+// Cómo se guarda y se muestra cada unidad que puede llegar de la API (que las envía en minúsculas).
+const UNIDADES: Record<string, { valor: string; etiqueta: string }> = {
+  l: { valor: "l", etiqueta: "l (litros)" },
+  gal: { valor: "gal", etiqueta: "gal (galones)" },
+  m3: { valor: "m3", etiqueta: "m³" },
+  kwh: { valor: "kWh", etiqueta: "kWh" },
+  mwh: { valor: "MWh", etiqueta: "MWh" },
+  gj: { valor: "GJ", etiqueta: "GJ" },
+  km: { valor: "km", etiqueta: "km" },
+  mi: { valor: "mi", etiqueta: "mi (millas)" },
+  kg: { valor: "kg", etiqueta: "kg" },
+  t: { valor: "t", etiqueta: "t (toneladas)" },
+  lb: { valor: "lb", etiqueta: "lb (libras)" },
+  usd: { valor: "usd", etiqueta: "USD" },
+};
+
+const opcionDe = (codigo: string) => UNIDADES[codigo] ?? { valor: codigo, etiqueta: codigo };
+
+// Unidades aplicables a una categoría, según sus factores de emisión.
+const unidadesDe = (categorias: Categoria[], categoriaId: string) =>
+  (categorias.find((c) => String(c.id) === categoriaId)?.unidades ?? []).map(opcionDe);
 
 export function FormRegistro({
   periodo, instalaciones, categorias, onCreado, registro, onEditado, onCancelar,
@@ -22,7 +42,9 @@ export function FormRegistro({
   const [instalacionId, setInstalacionId] = useState(String(registro?.instalacionId ?? instalaciones[0]?.id ?? ""));
   const [categoriaId, setCategoriaId] = useState(String(registro?.categoriaId ?? categorias[0]?.id ?? ""));
   const [cantidad, setCantidad] = useState(registro ? String(registro.cantidad) : "");
-  const [unidad, setUnidad] = useState(registro?.unidad ?? "");
+  const [unidad, setUnidad] = useState(
+    registro?.unidad ?? unidadesDe(categorias, String(categorias[0]?.id ?? ""))[0]?.valor ?? "",
+  );
   const [fechaInicio, setFechaInicio] = useState(registro?.fechaInicio ?? `${periodo.anio}-01-01`);
   const [fechaFin, setFechaFin] = useState(registro?.fechaFin ?? `${periodo.anio}-01-31`);
   const [documento, setDocumento] = useState(registro?.referenciaDoc ?? "");
@@ -89,6 +111,21 @@ export function FormRegistro({
 
   const alcances: CodigoAlcance[] = ["1", "2", "3"];
 
+  const opciones = unidadesDe(categorias, categoriaId);
+  // Al editar un registro antiguo cuya unidad ya no aplica, se muestra igual para no cambiarla sin aviso.
+  const unidadHeredada =
+    registro && String(registro.categoriaId) === categoriaId && unidad === registro.unidad &&
+    !opciones.some((o) => o.valor.toLowerCase() === unidad.toLowerCase())
+      ? unidad
+      : null;
+  const sinUnidades = opciones.length === 0 && unidadHeredada === null;
+
+  function cambiarCategoria(id: string) {
+    setCategoriaId(id);
+    const nuevas = unidadesDe(categorias, id);
+    if (!nuevas.some((o) => o.valor.toLowerCase() === unidad.toLowerCase())) setUnidad(nuevas[0]?.valor ?? "");
+  }
+
   return (
     <form className="formulario" onSubmit={enviar} ref={formRef}>
       <label className="campo">
@@ -102,7 +139,7 @@ export function FormRegistro({
 
       <label className="campo">
         <span>Categoría</span>
-        <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} required>
+        <select value={categoriaId} onChange={(e) => cambiarCategoria(e.target.value)} required>
           {alcances.map((a) => {
             const delAlcance = categorias.filter((c) => c.alcance === a);
             return delAlcance.length === 0 ? null : (
@@ -129,20 +166,32 @@ export function FormRegistro({
         </label>
         <label className="campo">
           <span>Unidad</span>
-          <input
-            list="unidades"
-            value={unidad}
+          <select
+            value={opciones.find((o) => o.valor.toLowerCase() === unidad.toLowerCase())?.valor ?? unidad}
             onChange={(e) => setUnidad(e.target.value)}
-            placeholder="l"
+            disabled={sinUnidades}
+            aria-describedby={sinUnidades || unidadHeredada ? "ayuda-unidad" : undefined}
             required
-          />
-          <datalist id="unidades">
-            {UNIDADES.map((u) => (
-              <option key={u} value={u} />
+          >
+            {sinUnidades && <option value="">Sin unidades</option>}
+            {unidadHeredada && <option value={unidadHeredada}>{unidadHeredada} (sin factor)</option>}
+            {opciones.map((o) => (
+              <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
             ))}
-          </datalist>
+          </select>
         </label>
       </div>
+      {sinUnidades && (
+        <p id="ayuda-unidad" className="mensaje mensaje--aviso">
+          Esta categoría todavía no tiene factores de emisión cargados, así que no se puede registrar actividad en ella.
+        </p>
+      )}
+      {unidadHeredada && (
+        <p id="ayuda-unidad" className="mensaje mensaje--aviso">
+          La unidad «{unidadHeredada}» no coincide con ningún factor de esta categoría: el registro no se podrá calcular.
+          Elige otra unidad para corregirlo.
+        </p>
+      )}
 
       <div className="campo-par">
         <label className="campo">
@@ -168,7 +217,7 @@ export function FormRegistro({
       )}
 
       <div className="formulario__acciones">
-        <button className="boton boton--ancho" type="submit" disabled={enviando}>
+        <button className="boton boton--ancho" type="submit" disabled={enviando || sinUnidades}>
           {enviando ? "Guardando…" : registro ? "Guardar cambios" : "Agregar registro"}
         </button>
         {registro && (
