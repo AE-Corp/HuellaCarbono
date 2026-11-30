@@ -26,7 +26,7 @@ public static class Arranque
         }
         catch (PostgresException ex) when (ex.SqlState == "42703")
         {
-            log.LogError("Faltan las columnas de usuarios. Aplica db/03_auth.sql a la base de datos y reinicia la API.");
+            log.LogError("Faltan las columnas de usuarios. Aplica db/03_auth.sql a la base de datos y rinicia la. API.");
         }
     }
 }

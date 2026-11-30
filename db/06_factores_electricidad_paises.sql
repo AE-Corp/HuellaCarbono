@@ -1,28 +1,3 @@
--- Factores oficiales de electricidad de red (Alcance 2, método basado en ubicación) para Chile, Argentina
--- y Estados Unidos. DEFRA solo publica la red del Reino Unido (ver 05_factores_defra.sql), así que cada país
--- usa la fuente oficial de su gobierno. Es idempotente: se puede ejecutar más de una vez.
--- En una base nueva se aplica sola (docker compose). En una base existente:
---   docker exec -i pg-huella psql -U postgres -d huella < db/06_factores_electricidad_paises.sql
---
--- CHILE (CL) — Sistema Eléctrico Nacional (SEN), Ministerio de Energía (AR5), publicado por HuellaChile (MMA):
---   https://huellachile.mma.gob.cl/wp-content/uploads/2026/05/HuellaChile-Factores-de-emision2025_-Org-y-Ev_v2-Version-resumen.xlsx
---   Hoja RESUMEN, "2.1 Electricidad / Sistema Eléctrico Nacional", kgCO2e/kWh:
---     2025 → 0,2467249809219505 (fila 189)    2024 → 0,21313980791418277 (fila 186)
---   No hay aún promedio anual oficial de 2026 (desde enero de 2026 Energía Abierta publica valores mensuales con la
---   metodología de la Res. Ex. 61/2026, que puede no ser comparable). Para 2026 se usa el de 2025 hasta que se publique.
---
--- ARGENTINA (AR) — Subsecretaría de Ambiente, SNIGEI-AR, "Factores de Emisión GEI ... para Huella de Carbono 2025":
---   https://inventariogei.ambiente.gob.ar/files/Factores_de_Emision_SNIGEIAR_para_HC_2025.pdf
---   Tabla 5 "Uso de electricidad", año 2022 (el más reciente; se actualiza con el próximo Informe Nacional de Inventario):
---     0,283 kg CO2/kWh · 0,0000167 kg CH4/kWh · 0,0000097 kg N2O/kWh
---   Se cargan los tres gases y el motor los suma con GWP AR5 (CH4 28, N2O 265), igual que el documento:
---     0,283 + 0,0000167 × 28 + 0,0000097 × 265 = 0,2860381 kg CO2e/kWh.
---
--- ESTADOS UNIDOS (US) — EPA eGRID2023 (datos 2023), Revision 2 del 12/06/2025, promedio nacional:
---   https://www.epa.gov/system/files/documents/2025-06/summary_tables_rev2.xlsx (Table 1, fila "U.S.")
---   Total output emission rate CO2e = 770,884 lb/MWh → × 0,45359237 / 1000 = 0,34966710 kg CO2e/kWh.
---   Es la edición más reciente de eGRID; se usa para 2025 y 2026 hasta que la EPA publique la siguiente.
---   Solo se guarda el total (los gases por separado en lb/MWh vienen redondeados y no reproducen el total publicado).
 
 INSERT INTO fuente_factor (nombre, anio, version, url) VALUES
     ('Ministerio de Energía de Chile (HuellaChile, MMA)', 2025, 'Base de factores 2025 v2',

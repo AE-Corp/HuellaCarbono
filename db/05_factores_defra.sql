@@ -1,23 +1,3 @@
--- Factores de emisión oficiales del Reino Unido (DESNZ, antes DEFRA): "Greenhouse gas reporting: conversion factors".
--- Es idempotente: se puede ejecutar más de una vez.
--- En una base nueva se aplica sola (docker compose). En una base existente:
---   docker exec -i pg-huella psql -U postgres -d huella < db/05_factores_defra.sql
---
--- Fuentes (archivo "flat format", hoja "Factors by Category"; entre paréntesis, el ID de la fila):
---   2025: https://assets.publishing.service.gov.uk/media/6846b6ea57f3515d9611f0dd/ghg-conversion-factors-2025-flat-format.xlsx
---   2026: https://assets.publishing.service.gov.uk/media/6a6c9748862aaf18d9c62ac9/ghg-conversion-factors-2026-flat-format-revised.xlsx
---
--- Qué cubre DEFRA y qué no:
---   - Diésel por litro (Alcance 1): es química del combustible, vale para cualquier país.
---       * Reino Unido (GB): "Diesel (average biofuel blend)", la mezcla de surtidor británica (≈7 % biodiésel).
---       * Resto del mundo (región NULL, genérico): "Diesel (100% mineral diesel)", sin suponer un contenido
---         de biocombustible que en cada país es distinto.
---   - Electricidad (Alcance 2): DEFRA solo publica la red del Reino Unido ("Electricity: UK"). NO tiene factores
---     para Chile, Argentina ni Estados Unidos: esos deben venir de la fuente oficial de cada país.
---   - Gasto en USD (Alcance 3): DEFRA no publica factores por gasto en estos archivos.
---
--- Se guarda solo el total kg CO2e. Las columnas kg_co2/kg_ch4/kg_n2o quedan en 0 a propósito: DEFRA entrega
--- cada gas ya expresado en kg CO2e, y si se cargaran el motor les volvería a aplicar el GWP.
 
 INSERT INTO fuente_factor (nombre, anio, version, url) VALUES
     ('DESNZ/DEFRA GHG conversion factors', 2025, 'flat format (10/06/2025)',

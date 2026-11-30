@@ -10,7 +10,7 @@ export class ErrorApi extends Error {
 }
 
 const MENSAJES_POR_ESTADO: Record<number, string> = {
-  401: "Tu sesión terminó. Vuelve a ingresar.",
+  401: "tu sesion terminó. Vuelve a ingresar.",
   403: "No tienes permiso para realizar esta acción.",
   404: "No se encontró lo que buscabas.",
   429: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",

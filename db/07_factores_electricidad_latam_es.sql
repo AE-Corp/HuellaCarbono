@@ -1,34 +1,3 @@
--- Factores oficiales de electricidad de red (Alcance 2) para Colombia, España, México y Uruguay.
--- Es idempotente: se puede ejecutar más de una vez.
--- En una base nueva se aplica sola (docker compose). En una base existente:
---   docker exec -i pg-huella psql -U postgres -d huella < db/07_factores_electricidad_latam_es.sql
---
--- Cuando un país aún no publica el año en curso, se usa el último publicado (con vigencia abierta) hasta que
--- salga el siguiente; al cargarlo, cerrar la vigencia del anterior.
---
--- COLOMBIA (CO) — UPME, Resolución 000085 de 2026 (23/02/2026, Diario Oficial 53.409), art. 1, letra B
---   "Factor de emisión para inventarios de GEI": 0.220 tonCO2eq/MWh, año 2024 (no hay resolución para 2025).
---   https://gestornormativo.creg.gov.co/gestor/entorno/docs/resolucion_upme_0085_2026.htm
---
--- ESPAÑA (ES) — MITECO, Registro de huella de carbono, "Factores de emisión" (hoja 5, Factores de mix eléctricos),
---   "Mix sin GdO" (comercializadora desconocida o sin garantías de origen): 2025 → 0.258 kg CO2e/kWh (2024: 0.283).
---   https://www.miteco.gob.es/content/dam/miteco/es/cambio-climatico/temas/mitigacion-politicas-y-medidas/factoresemision_tcm30-542746.xlsx
---   Nota: con contrato de garantía de origen renovable el factor es 0 y depende de la comercializadora; este es el
---   valor por defecto del Registro.
---
--- MÉXICO (MX) — SEMARNAT / Registro Nacional de Emisiones:
---   Aviso 28/02/2025: factor del Sistema Eléctrico Nacional 2024 = 0.444 tCO2e/MWh (notificado por la CRE).
---   Aviso 29/05/2026: el factor 2025 sigue en estimación (SENER); mientras tanto se debe usar el de 2024.
---   https://www.gob.mx/cms/uploads/attachment/file/981194/aviso_fesen_2024.pdf
---   https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf
---
--- URUGUAY (UY) — MIEM/DNE, Balance Energético Nacional, dataset "BEN - Factor de emisión de CO2 del SIN"
---   (catálogo de datos abiertos, actualizado 10/08/2026), columna FE_SIN en t CO2/GWh:
---   2025 → 12.124 (= 0.012124 kg CO2/kWh)   2024 → 6.263. Es solo CO2 (el MIEM no publica CH4/N2O de la red).
---   https://catalogodatos.gub.uy/dataset/miem-ben-factor-de-emision-de-co2-del-sin
---
--- PERÚ (PE) — NO incluido: el factor oficial del MINAM (Huella de Carbono Perú) no se pudo obtener de la fuente
---   oficial (el portal rechaza el acceso automatizado). Cargarlo cuando se tenga el documento del MINAM.
 
 INSERT INTO fuente_factor (nombre, anio, version, url) VALUES
     ('UPME Colombia', 2024, 'Resolución 000085 de 2026',
