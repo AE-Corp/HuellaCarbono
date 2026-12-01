@@ -9,6 +9,7 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   instalacion: "Instalación",
   usuario: "Usuario",
   periodo: "Período",
+  factor: "Factor de emisión",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -38,6 +39,12 @@ const CAMPOS: Record<string, string> = {
   email: "Correo",
   anio: "Año",
   bloqueado: "Bloqueado",
+  descripcion: "Descripción",
+  kg_co2e: "kg CO₂e por unidad",
+  vigente_desde: "Vigente desde",
+  vigente_hasta: "Vigente hasta",
+  fuente: "Fuente",
+  fuente_anio: "Año de la fuente",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).

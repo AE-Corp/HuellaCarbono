@@ -12,7 +12,9 @@ public sealed record Factor(
     string? Region = null,
     decimal KgCo2 = 0,
     decimal KgCh4 = 0,
-    decimal KgN2o = 0);
+    decimal KgN2o = 0,
+    // null = catálogo común; con valor = factor propio de esa organización.
+    long? OrganizacionId = null);
 
 // Alcance: "1", "2" o "3"
 public sealed record Registro(

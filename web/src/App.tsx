@@ -3,6 +3,7 @@ import Cuenta from "./Cuenta";
 import Historial from "./Historial";
 import { Inicio } from "./componentes/Inicio";
 import Ingresar from "./Ingresar";
+import Factores from "./Factores";
 import Instalaciones from "./Instalaciones";
 import Inventario from "./Inventario";
 import Registro from "./Registro";
@@ -31,6 +32,7 @@ const TITULOS: Record<string, string> = {
   "#/registro": "Crear una cuenta",
   "#/inventario": "Panel del inventario",
   "#/instalaciones": "Instalaciones",
+  "#/factores": "Factores de emisión",
   "#/usuarios": "Usuarios",
   "#/historial": "Historial de cambios",
   "#/cuenta": "Mi cuenta",
@@ -65,6 +67,8 @@ export default function App() {
       return usuario ? <Inventario /> : <Redirigir a="#/ingresar" />;
     case "#/instalaciones":
       return usuario?.rol === "admin" ? <Instalaciones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/factores":
+      return usuario?.rol === "admin" ? <Factores /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/usuarios":
       return usuario?.rol === "admin" ? <Usuarios /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/historial":

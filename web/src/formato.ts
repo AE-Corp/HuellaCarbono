@@ -35,6 +35,12 @@ export const PAISES: [string, string][] = [
 // Fechas en formato corto dd/mm/aa (historial de cambios: tabla y filtros).
 const dos = (n: number) => String(n).padStart(2, "0");
 
+// "2026-12-01" → "01/12/26"
+export const formatoFechaCorta = (iso: string) => {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a.slice(2)}`;
+};
+
 export const formatoFechaHoraCorta = (iso: string) => {
   const f = new Date(iso);
   return `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${dos(f.getFullYear() % 100)} ${dos(f.getHours())}:${dos(f.getMinutes())}`;

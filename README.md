@@ -30,6 +30,11 @@ Debe devolver `4`. Para reiniciar desde cero: `docker compose down -v && docker 
 docker exec -i pg-huella psql -U postgres -d huella < db/03_auth.sql
 ```
 
+Para los factores propios de cada organización (página «Factores de emisión», solo administradores), aplica también:
+```bash
+docker exec -i pg-huella psql -U postgres -d huella < db/10_factores_organizacion.sql
+```
+
 **3. Tests del motor**
 ```bash
 dotnet test

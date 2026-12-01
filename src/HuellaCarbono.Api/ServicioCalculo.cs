@@ -5,9 +5,10 @@ namespace HuellaCarbono.Api;
 
 public static class ServicioCalculo
 {
-    public static async Task<ResumenCalculo> CalcularPeriodoAsync(NpgsqlDataSource ds, long periodoId)
+    // El período debe pertenecer a organizacionId (lo verifica quien llama).
+    public static async Task<ResumenCalculo> CalcularPeriodoAsync(NpgsqlDataSource ds, long periodoId, long organizacionId)
     {
-        var factores = await CargarFactoresAsync(ds);
+        var factores = await CargarFactoresAsync(ds, organizacionId);
         var registros = await CargarRegistrosAsync(ds, periodoId);
 
         await using var conn = await ds.OpenConnectionAsync();
@@ -67,12 +68,15 @@ public static class ServicioCalculo
         return new ResumenCalculo(calculados, sinFactor, errores);
     }
 
-    // Catálogo de factores (es común a todas las organizaciones y pequeño: se carga entero).
-    public static async Task<List<Factor>> CargarFactoresAsync(NpgsqlDataSource ds)
+    // Factores que puede usar una organización: el catálogo común más los propios. Nunca los de otra
+    // organización. Es una lista pequeña: se carga entera.
+    public static async Task<List<Factor>> CargarFactoresAsync(NpgsqlDataSource ds, long organizacionId)
     {
         await using var cmd = ds.CreateCommand(
             "select id, categoria_id, unidad_actividad, kg_co2e, vigente_desde, vigente_hasta, " +
-            "region, kg_co2, kg_ch4, kg_n2o from factor_emision");
+            "region, kg_co2, kg_ch4, kg_n2o, organizacion_id from factor_emision " +
+            "where organizacion_id is null or organizacion_id = @org");
+        cmd.Parameters.AddWithValue("org", organizacionId);
         await using var r = await cmd.ExecuteReaderAsync();
         var lista = new List<Factor>();
         while (await r.ReadAsync())
@@ -87,7 +91,8 @@ public static class ServicioCalculo
                 Region: r.IsDBNull(6) ? null : r.GetString(6),
                 KgCo2: r.GetDecimal(7),
                 KgCh4: r.GetDecimal(8),
-                KgN2o: r.GetDecimal(9)));
+                KgN2o: r.GetDecimal(9),
+                OrganizacionId: r.IsDBNull(10) ? null : r.GetInt64(10)));
         }
         return lista;
     }

@@ -107,7 +107,7 @@ public static class InventarioEndpoints
                 region = r.IsDBNull(0) ? null : r.GetString(0);
             }
 
-            var factores = await ServicioCalculo.CargarFactoresAsync(ds);
+            var factores = await ServicioCalculo.CargarFactoresAsync(ds, user.Usuario().OrganizacionId);
             var resultado = MotorCalculo.UnidadesAplicables(factores, categoria, fecha, region);
             return Results.Ok(new
             {
@@ -254,7 +254,7 @@ public static class InventarioEndpoints
             var bloqueado = await cmd.ExecuteScalarAsync();
             if (bloqueado is null) return Resp.Error(404, "no_existe", "El período no existe");
             if ((bool)bloqueado) return Resp.Error(409, "periodo_bloqueado", "El período está bloqueado y no admite cambios");
-            return Results.Ok(await ServicioCalculo.CalcularPeriodoAsync(ds, id));
+            return Results.Ok(await ServicioCalculo.CalcularPeriodoAsync(ds, id, user.Usuario().OrganizacionId));
         });
     }
 

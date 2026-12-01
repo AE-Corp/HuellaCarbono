@@ -69,6 +69,29 @@ public class MotorCalculoTests
         Assert.Equal(12, elegido!.Id);
     }
 
+    // Un factor propio de la organización reemplaza al del catálogo común, aunque el común sea regional
+    // y más reciente.
+    [Fact]
+    public void SeleccionPrefiereFactorPropioDeLaOrganizacion()
+    {
+        var comunRegional = new Factor(40, 10, "l", 2.5m, new DateOnly(2025, 1, 1), Region: "CL");
+        var propioGenerico = new Factor(41, 10, "l", 2.2m, new DateOnly(2024, 1, 1), OrganizacionId: 7);
+
+        Assert.Equal(41, MotorCalculo.SeleccionarFactor([comunRegional, propioGenerico], Reg, "CL")!.Id);
+        Assert.Equal(41, MotorCalculo.SeleccionarFactor([propioGenerico, comunRegional], Reg, "CL")!.Id);
+    }
+
+    // Si el factor propio no aplica (otra región o fuera de vigencia), se usa el del catálogo común.
+    [Fact]
+    public void FactorPropioQueNoAplicaNoReemplazaAlComun()
+    {
+        var comun = new Factor(42, 10, "l", 2.5m, new DateOnly(2024, 1, 1));
+        var propioOtraRegion = new Factor(43, 10, "l", 2.2m, new DateOnly(2024, 1, 1), Region: "PE", OrganizacionId: 7);
+        var propioVencido = new Factor(44, 10, "l", 2.1m, new DateOnly(2020, 1, 1), new DateOnly(2020, 12, 31), OrganizacionId: 7);
+
+        Assert.Equal(42, MotorCalculo.SeleccionarFactor([comun, propioOtraRegion, propioVencido], Reg, "CL")!.Id);
+    }
+
     // Gas natural: hay factor por m³ (a presión normal) y por litro comprimido (GNC). Un registro en litros
     // debe usar el de litros, no convertir litros a m³ (daría ~200 veces menos emisiones).
     [Fact]

@@ -102,6 +102,7 @@ api.MapUsuarios();
 api.MapInstalaciones();
 api.MapInventario();
 api.MapAuditoria();
+api.MapFactores();
 
 if (app.Environment.IsDevelopment())
     await Arranque.PrepararUsuarioDemoAsync(fuente, app.Configuration, app.Logger);

@@ -325,7 +325,10 @@ h1, h2, p { margin: 0; }
   border: 1px solid var(--tinta-suave);
   border-radius: 999px;
   font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--tinta-suave);
+  /* Una etiqueta nunca se parte en dos líneas */
+  white-space: nowrap;
 }
 
 .estado--alerta {
@@ -579,3 +582,21 @@ h1, h2, p { margin: 0; }
 @media print {
   .calcular-flotante { display: none; }
 }
+
+/* Grupo de campos con título (p. ej. la fuente de un factor) */
+.grupo { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.grupo legend { padding: 0; margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+
+/* Factores de emisión */
+.factores__vigencia { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla .categoria__alcance a { color: inherit; }
+.factores__buscar { flex: 1 1 14rem; }
+.factores__filtro { width: 15rem; }
+.factores__filtro--corto { width: 11rem; }
+@media (max-width: 640px) {
+  .factores__filtros .factores__buscar { grid-column: 1 / -1; }
+  .factores__filtros .campo { width: auto; }
+}
+
+/* Columna Origen: etiqueta más compacta, alineada con la primera línea de la fila */
+.factores__origen .estado { padding: 0.05rem 0.5rem; font-size: 0.75rem; font-weight: 500; }

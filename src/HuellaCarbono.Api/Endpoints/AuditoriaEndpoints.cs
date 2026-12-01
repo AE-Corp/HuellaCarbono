@@ -10,7 +10,7 @@ namespace HuellaCarbono.Api.Endpoints;
 // La tabla no guarda la organización: se limita a los cambios hechos por usuarios de la organización actual.
 public static class AuditoriaEndpoints
 {
-    private static readonly string[] Entidades = ["registro_actividad", "instalacion", "usuario", "periodo"];
+    private static readonly string[] Entidades = ["registro_actividad", "instalacion", "usuario", "periodo", "factor"];
     private const int TamanoPorDefecto = 50;
     private const int TamanoMaximo = 100;
 

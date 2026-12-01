@@ -104,7 +104,38 @@ export type DatosInstalacion = {
   region: string | null;
 };
 
-export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo";
+export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor";
+
+// Factor de emisión: del catálogo común (propio = false) o de la organización (propio = true).
+export type FactorEmision = {
+  id: number;
+  categoriaId: number;
+  categoria: string;
+  alcance: CodigoAlcance;
+  descripcion: string;
+  region: string | null;
+  unidad: string;
+  kgCo2e: number;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  fuente: string;
+  fuenteAnio: number;
+  fuenteUrl: string | null;
+  propio: boolean;
+};
+
+export type NuevoFactor = {
+  categoriaId: number;
+  descripcion: string;
+  region: string | null;
+  unidad: string;
+  kgCo2e: number;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  fuente: string;
+  fuenteAnio: number;
+  fuenteUrl: string | null;
+};
 
 export type EntradaAuditoria = {
   id: number;

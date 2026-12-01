@@ -1,6 +1,7 @@
 import type {
-  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, FiltroAuditoria, Instalacion, NuevaCuenta, NuevoRegistro,
-  NuevoUsuario, PaginaAuditoria, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
+  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
+  ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -89,6 +90,10 @@ export const api = {
     pedir<{ id: number }>("/api/v1/instalaciones", enviar("POST", datos)),
   editarInstalacion: (id: number, datos: DatosInstalacion) =>
     pedir<{ calculosAnulados: number }>(`/api/v1/instalaciones/${id}`, enviar("PUT", datos)),
+
+  // Factores de emisión (administradores): catálogo común + propios de la organización
+  factores: () => pedir<FactorEmision[]>("/api/v1/factores"),
+  crearFactor: (datos: NuevoFactor) => pedir<{ id: number }>("/api/v1/factores", enviar("POST", datos)),
 
   // Inventario
   periodos: () => pedir<Periodo[]>("/api/v1/periodos"),

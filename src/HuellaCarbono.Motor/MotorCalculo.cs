@@ -25,7 +25,8 @@ public static class MotorCalculo
     private static bool AplicaARegion(Factor f, string? region) => f.Region is null || f.Region == region;
 
     // Factor vigente a la fecha del registro con unidad convertible.
-    // Prefiere el factor regional sobre el genérico, luego el que está en la misma unidad del registro
+    // Prefiere el factor propio de la organización sobre el del catálogo común (quien llama entrega solo
+    // el catálogo común y los factores de la organización del registro); luego el regional sobre el genérico, luego el que está en la misma unidad del registro
     // (sin conversión: p. ej. litros de GNC frente a m³ de gas natural) y luego el más reciente.
     public static Factor? SeleccionarFactor(IEnumerable<Factor> factores, Registro registro, string? region = null) =>
         factores
@@ -33,7 +34,8 @@ public static class MotorCalculo
                 && VigenteEn(f, registro.FechaInicio)
                 && AplicaARegion(f, region)
                 && ConversorUnidades.TryConvertir(1m, registro.Unidad, f.UnidadActividad, out _))
-            .OrderByDescending(f => f.Region is not null)
+            .OrderByDescending(f => f.OrganizacionId is not null)
+            .ThenByDescending(f => f.Region is not null)
             .ThenByDescending(f => string.Equals(f.UnidadActividad, registro.Unidad, StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(f => f.VigenteDesde)
             .FirstOrDefault();
