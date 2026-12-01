@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { Periodo } from "../tipos";
+import { Dialogo } from "./Dialogo";
+import { Icono } from "./Icono";
 
 const ANIO_MINIMO = 1990;
 
@@ -21,20 +23,11 @@ type Props = {
 
 // Solo para administradores: crea el período de un año.
 export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: Props) {
-  const [abierto, setAbierto] = useState(abiertoAlInicio);
+  const [abierto, setAbierto] = useState(false);
   const [anio, setAnio] = useState(() => String(sugerirAnio(existentes)));
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const maximo = new Date().getFullYear() + 1;
-
-  if (!abierto) {
-    return (
-      <button className="boton boton--secundario" type="button"
-        onClick={() => { setAnio(String(sugerirAnio(existentes))); setError(null); setAbierto(true); }}>
-        Nuevo período
-      </button>
-    );
-  }
 
   async function crear(e: FormEvent) {
     e.preventDefault();
@@ -42,7 +35,7 @@ export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: 
     setEnviando(true);
     try {
       const periodo = await api.crearPeriodo(Number(anio));
-      setAbierto(abiertoAlInicio);
+      setAbierto(false);
       onCreado(periodo);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear el período.");
@@ -51,7 +44,7 @@ export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: 
     }
   }
 
-  return (
+  const formulario = (
     <form className="nuevo-periodo" onSubmit={crear} aria-label="Crear período">
       <label className="campo nuevo-periodo__anio">
         <span>Año del período</span>
@@ -61,12 +54,24 @@ export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: 
       <button className="boton" type="submit" disabled={enviando}>
         {enviando ? "Creando…" : "Crear período"}
       </button>
-      {!abiertoAlInicio && (
-        <button className="boton boton--secundario" type="button" onClick={() => setAbierto(false)} disabled={enviando}>
-          Cancelar
-        </button>
-      )}
       {error && <p className="mensaje mensaje--error nuevo-periodo__error" role="alert">{error}</p>}
     </form>
+  );
+
+  // Sin períodos, el formulario se muestra directo en la página.
+  if (abiertoAlInicio) return formulario;
+
+  return (
+    <>
+      <button className="boton boton--secundario" type="button"
+        onClick={() => { setAnio(String(sugerirAnio(existentes))); setError(null); setAbierto(true); }}>
+        <Icono nombre="mas" />
+        Nuevo período
+      </button>
+      <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Nuevo período"
+        descripcion="Cada inventario corresponde a un año de reporte.">
+        {formulario}
+      </Dialogo>
+    </>
   );
 }

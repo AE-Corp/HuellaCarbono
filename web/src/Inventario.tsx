@@ -3,7 +3,9 @@ import { api, ErrorApi, type FormatoExportacion } from "./api";
 import { Banda } from "./componentes/Banda";
 import { FormRegistro } from "./componentes/FormRegistro";
 import { NuevoPeriodo } from "./componentes/NuevoPeriodo";
-import { BarraCuenta } from "./componentes/BarraCuenta";
+import { Dialogo } from "./componentes/Dialogo";
+import { Icono } from "./componentes/Icono";
+import { Marco } from "./componentes/Marco";
 import { TablaRegistros } from "./componentes/TablaRegistros";
 import { useSesion } from "./sesion";
 import type {
@@ -34,6 +36,8 @@ export default function Inventario() {
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [editando, setEditando] = useState<Registro | null>(null);
+  // Panel lateral con el formulario: se abre para crear o editar un registro.
+  const [panelAbierto, setPanelAbierto] = useState(false);
   const [avisoEdicion, setAvisoEdicion] = useState<string | null>(null);
   const [exportando, setExportando] = useState<FormatoExportacion | null>(null);
 
@@ -82,11 +86,22 @@ export default function Inventario() {
     setPeriodos((ps) => [...ps, nuevo].sort((a, b) => b.anio - a.anio));
     setPeriodoId(nuevo.id);
     setUltimoCalculo(null);
-    setEditando(null);
+    cerrarPanel();
     setAvisoEdicion(null);
     setError(null);
     setCargando(true);
   }
+  function cerrarPanel() {
+    setPanelAbierto(false);
+    setEditando(null);
+  }
+
+  function abrirPanel(registro: Registro | null) {
+    setAvisoEdicion(null);
+    setEditando(registro);
+    setPanelAbierto(true);
+  }
+
   const sinFactor = useMemo(() => new Set(ultimoCalculo?.sinFactor ?? []), [ultimoCalculo]);
   const pendientes = registros.filter((r) => r.kgCo2e === null && !sinFactor.has(r.id)).length;
 
@@ -133,11 +148,23 @@ export default function Inventario() {
       ].filter(Boolean).join(" · ")
     : null;
 
+  const tituloPanel = editando
+    ? `Editar ${editando.referenciaDoc ?? `registro ${editando.id}`}`
+    : "Nuevo registro";
+
   return (
+    <Marco>
     <div className={conBotonFlotante ? "pagina pagina--con-flotante" : "pagina"}>
-      <BarraCuenta />
-      <header className="cabecera">
+      <header className="encabezado">
         <div>
+          <p className="encabezado__antetitulo">
+            {usuario?.organizacion.nombre}
+            {periodo && (
+              <span className={periodo.bloqueado ? "estado estado--alerta" : "estado estado--ok"}>
+                {periodo.bloqueado ? "Período bloqueado" : "Período abierto"}
+              </span>
+            )}
+          </p>
           <h1 className="cabecera__titulo">
             Inventario de emisiones{periodo ? ` ${periodo.anio}` : ""}
           </h1>
@@ -145,16 +172,16 @@ export default function Inventario() {
             Cada cifra se calcula desde un registro de actividad y el factor de emisión vigente.
           </p>
         </div>
-        <div className="acciones">
+        <div className="encabezado__acciones">
           {periodos.length > 1 && (
-            <label className="campo campo--en-linea">
+            <label className="campo campo--en-linea campo--periodo">
               <span>Período</span>
               <select
                 value={periodoId ?? ""}
                 onChange={(e) => {
                   setPeriodoId(Number(e.target.value));
                   setUltimoCalculo(null);
-                  setEditando(null);
+                  cerrarPanel();
                   setAvisoEdicion(null);
                   setCargando(true);
                 }}
@@ -167,18 +194,6 @@ export default function Inventario() {
           )}
           {esAdmin && periodos.length > 0 && (
             <NuevoPeriodo existentes={periodos.map((p) => p.anio)} onCreado={periodoCreado} />
-          )}
-          {periodoId !== null && (
-            <div className="exportar" role="group" aria-label="Exportar inventario del período">
-              <button className="boton boton--secundario" type="button" onClick={() => exportar("xlsx")}
-                disabled={exportando !== null}>
-                {exportando === "xlsx" ? "Generando…" : "Descargar Excel"}
-              </button>
-              <button className="boton boton--secundario" type="button" onClick={() => exportar("pdf")}
-                disabled={exportando !== null}>
-                {exportando === "pdf" ? "Generando…" : "Descargar PDF"}
-              </button>
-            </div>
           )}
         </div>
       </header>
@@ -212,7 +227,7 @@ export default function Inventario() {
         <p className="vacio">Cargando inventario…</p>
       ) : periodo === null ? (
         !error && (esAdmin ? (
-          <section className="periodo-vacio" aria-labelledby="titulo-sin-periodos">
+          <section className="tarjeta vacio-accion" aria-labelledby="titulo-sin-periodos">
             <h2 id="titulo-sin-periodos" className="seccion__titulo">Crea el primer período</h2>
             <p className="vacio">Cada inventario corresponde a un año. Crea el período para empezar a registrar actividad.</p>
             <NuevoPeriodo existentes={[]} onCreado={periodoCreado} abiertoAlInicio />
@@ -221,37 +236,78 @@ export default function Inventario() {
           <p className="vacio">Todavía no hay períodos de reporte. Pide a un administrador de tu organización que cree uno.</p>
         ))
       ) : (
-        <main className="cuerpo">
-          <Banda resumen={resumen} />
+        <>
+          <div className="tarjeta resumen">
+            <Banda resumen={resumen} />
+            <dl className="cifras">
+              <div>
+                <dt>Registros</dt>
+                <dd>{registros.length}</dd>
+              </div>
+              <div>
+                <dt>Sin calcular</dt>
+                <dd className={pendientes > 0 ? "cifras--alerta" : undefined}>
+                  {pendientes}
+                  <span className="cifras__nota">
+                    {pendientes > 0 ? "Todavía no suman al total" : "Todo incluido en el total"}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Sin factor aplicable</dt>
+                <dd className={sinFactor.size > 0 ? "cifras--alerta" : undefined}>
+                  {ultimoCalculo ? sinFactor.size : "—"}
+                  <span className="cifras__nota">
+                    {ultimoCalculo ? "En el último cálculo" : "Se sabe al calcular"}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </div>
 
-          {pendientes > 0 && (
-            <p className="mensaje mensaje--aviso" role="status">
-              {pendientes === 1 ? "1 registro sin calcular" : `${pendientes} registros sin calcular`}:
-              el total no los incluye todavía.
-            </p>
-          )}
-
-          <div className={puedeEscribir ? "columnas" : "columnas columnas--una"}>
-            <section aria-labelledby="titulo-registros">
-              <h2 id="titulo-registros" className="seccion__titulo">Registros de actividad</h2>
-              <TablaRegistros
+          <section className="seccion" aria-labelledby="titulo-registros">
+            <div className="seccion__barra">
+              <h2 id="titulo-registros" className="seccion__titulo">
+                Registros de actividad
+                <span className="seccion__contador">{registros.length}</span>
+              </h2>
+              <div className="herramientas">
+                <div className="segmentado" role="group" aria-label="Descargar inventario del período">
+                  <button className="boton boton--secundario" type="button" onClick={() => exportar("xlsx")}
+                    disabled={exportando !== null}>
+                    <Icono nombre="descarga" />
+                    {exportando === "xlsx" ? "Generando…" : "Excel"}
+                  </button>
+                  <button className="boton boton--secundario" type="button" onClick={() => exportar("pdf")}
+                    disabled={exportando !== null}>
+                    {exportando === "pdf" ? "Generando…" : "PDF"}
+                  </button>
+                </div>
+                {puedeEscribir && (
+                  <button className="boton" type="button" onClick={() => abrirPanel(null)}
+                    disabled={periodo.bloqueado}
+                    title={periodo.bloqueado ? "El período está bloqueado" : undefined}>
+                    <Icono nombre="mas" />
+                    Nuevo registro
+                  </button>
+                )}
+              </div>
+            </div>
+            <TablaRegistros
                 registros={registros}
                 sinFactor={sinFactor}
-                editandoId={editando?.id ?? null}
+                editandoId={panelAbierto ? editando?.id ?? null : null}
                 periodoBloqueado={periodo.bloqueado}
                 puedeEditar={puedeEscribir}
-                onEditar={(r) => {
-                  setAvisoEdicion(null);
-                  setEditando(r);
-                }}
+                onEditar={(r) => abrirPanel(r)}
               />
-            </section>
+          </section>
 
-            {puedeEscribir && (
-            <aside aria-labelledby="titulo-nuevo">
-              <h2 id="titulo-nuevo" className="seccion__titulo">
-                {editando ? `Editar ${editando.referenciaDoc ?? `registro ${editando.id}`}` : "Nuevo registro"}
-              </h2>
+          {puedeEscribir && (
+            <Dialogo abierto={panelAbierto} onCerrar={cerrarPanel} titulo={tituloPanel} variante="lateral"
+              descripcion={editando
+                ? "Al guardar, el registro vuelve a quedar sin calcular."
+                : `Actividad del período ${periodo.anio}. Puedes agregar varios seguidos.`}>
               <FormRegistro
                 key={editando ? `editar-${editando.id}` : `nuevo-${periodo.id}`}
                 periodo={periodo}
@@ -259,19 +315,18 @@ export default function Inventario() {
                 categorias={categorias}
                 onCreado={() => setVersion((v) => v + 1)}
                 registro={editando ?? undefined}
-                onCancelar={() => setEditando(null)}
+                onCancelar={cerrarPanel}
                 onEditado={(id) => {
-                  setEditando(null);
+                  cerrarPanel();
                   // El cálculo anterior queda anulado: si estaba sin factor, vuelve a pendiente.
                   setUltimoCalculo((u) => (u ? { ...u, sinFactor: u.sinFactor.filter((x) => x !== id) } : u));
                   setAvisoEdicion("Registro actualizado. Calcula el período para incluirlo de nuevo en el total.");
                   setVersion((v) => v + 1);
                 }}
               />
-            </aside>
-            )}
-          </div>
-        </main>
+            </Dialogo>
+          )}
+        </>
       )}
 
       {/* Siempre visible al recorrer la tabla: el resumen del último cálculo va junto al botón
@@ -284,6 +339,7 @@ export default function Inventario() {
           <button className="boton calcular-flotante__boton" type="button" onClick={calcular}
             disabled={calculando || periodo.bloqueado}
             title={periodo.bloqueado ? "El período está bloqueado" : undefined}>
+            <Icono nombre="calcular" />
             {calculando ? "Calculando…" : "Calcular período"}
             {!calculando && pendientes > 0 && (
               <span className="calcular-flotante__pendientes">
@@ -294,5 +350,6 @@ export default function Inventario() {
         </div>
       )}
     </div>
+    </Marco>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { BarraCuenta } from "./componentes/BarraCuenta";
+import { Marco } from "./componentes/Marco";
 import { ROLES, formatoFechaHora } from "./formato";
 import { useSesion } from "./sesion";
 import type { Rol, UsuarioOrg } from "./tipos";
@@ -208,9 +208,9 @@ export default function Usuarios() {
     : `Restablecer contraseña de ${panel.usuario.nombre}`;
 
   return (
+    <Marco>
     <div className="pagina">
-      <BarraCuenta />
-      <header className="cabecera">
+      <header className="encabezado">
         <div>
           <h1 className="cabecera__titulo">Usuarios</h1>
           <p className="cabecera__texto">Las personas de tu organización y lo que pueden hacer en el inventario.</p>
@@ -295,5 +295,6 @@ export default function Usuarios() {
         </aside>
       </div>
     </div>
+    </Marco>
   );
 }

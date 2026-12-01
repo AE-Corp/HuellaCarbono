@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Marca } from "./componentes/Marca";
+import { SelectorTema } from "./componentes/SelectorTema";
 import { useSesion } from "./sesion";
 
 export default function Ingresar() {
@@ -28,6 +29,7 @@ export default function Ingresar() {
     <div className="pagina">
       <header className="inicio__cabecera">
         <Marca />
+        <SelectorTema className="tema--compacto" />
       </header>
       <main className="acceso">
         <h1 className="acceso__titulo">Ingresar</h1>

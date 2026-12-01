@@ -31,3 +31,27 @@ export const PAISES: [string, string][] = [
   ["CL", "Chile"], ["AR", "Argentina"], ["CO", "Colombia"], ["ES", "España"],
   ["MX", "México"], ["PE", "Perú"], ["UY", "Uruguay"], ["US", "Estados Unidos"],
 ];
+
+// Fechas en formato corto dd/mm/aa (historial de cambios: tabla y filtros).
+const dos = (n: number) => String(n).padStart(2, "0");
+
+export const formatoFechaHoraCorta = (iso: string) => {
+  const f = new Date(iso);
+  return `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${dos(f.getFullYear() % 100)} ${dos(f.getHours())}:${dos(f.getMinutes())}`;
+};
+
+// Mientras se escribe: deja solo los dígitos (hasta 6) y agrega las barras: "011226" → "01/12/26".
+export const mascaraFechaCorta = (texto: string) => {
+  const d = texto.replace(/\D/g, "").slice(0, 6);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4, 6)].filter(Boolean).join("/");
+};
+
+// "01/12/26" → "2026-12-01". Devuelve null si el texto no es una fecha real (p. ej. 31/02/26).
+export const isoDesdeFechaCorta = (texto: string): string | null => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(texto.trim());
+  if (!m) return null;
+  const [dia, mes, anio] = [Number(m[1]), Number(m[2]), 2000 + Number(m[3])];
+  const f = new Date(Date.UTC(anio, mes - 1, dia));
+  if (f.getUTCFullYear() !== anio || f.getUTCMonth() !== mes - 1 || f.getUTCDate() !== dia) return null;
+  return `${anio}-${dos(mes)}-${dos(dia)}`;
+};

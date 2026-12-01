@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { BarraCuenta } from "./componentes/BarraCuenta";
+import { Marco } from "./componentes/Marco";
 import { PAISES } from "./formato";
 import type { Instalacion } from "./tipos";
 
@@ -137,9 +137,9 @@ export default function Instalaciones() {
   };
 
   return (
+    <Marco>
     <div className="pagina">
-      <BarraCuenta />
-      <header className="cabecera">
+      <header className="encabezado">
         <div>
           <h1 className="cabecera__titulo">Instalaciones</h1>
           <p className="cabecera__texto">
@@ -222,5 +222,6 @@ export default function Instalaciones() {
         </aside>
       </div>
     </div>
+    </Marco>
   );
 }

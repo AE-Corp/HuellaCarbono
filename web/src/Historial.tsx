@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { BarraCuenta } from "./componentes/BarraCuenta";
-import { formatoFechaHora } from "./formato";
+import { Marco } from "./componentes/Marco";
+import { formatoFechaHoraCorta, isoDesdeFechaCorta, mascaraFechaCorta } from "./formato";
 import type { EntidadAuditada, EntradaAuditoria, FiltroAuditoria } from "./tipos";
 
 const ENTIDADES: Record<EntidadAuditada, string> = {
@@ -92,6 +92,10 @@ export default function Historial() {
   const [hayMas, setHayMas] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Fechas del filtro tal como se escriben (dd/mm/aa); al filtrar se convierten a ISO para la API.
+  const [textoDesde, setTextoDesde] = useState("");
+  const [textoHasta, setTextoHasta] = useState("");
+  const [errorFecha, setErrorFecha] = useState<string | null>(null);
 
   const cargar = useCallback(async (f: FiltroAuditoria, p: number) => {
     setCargando(true);
@@ -114,19 +118,33 @@ export default function Historial() {
 
   function filtrar(e: FormEvent) {
     e.preventDefault();
-    setFiltro({ ...borrador });
+    const desde = textoDesde ? isoDesdeFechaCorta(textoDesde) : "";
+    const hasta = textoHasta ? isoDesdeFechaCorta(textoHasta) : "";
+    if (desde === null || hasta === null) {
+      setErrorFecha(`La fecha ${desde === null ? "«Desde»" : "«Hasta»"} no es válida. Escríbela como dd/mm/aa, por ejemplo 01/12/26.`);
+      return;
+    }
+    if (desde && hasta && desde > hasta) {
+      setErrorFecha("La fecha «Desde» debe ser anterior o igual a «Hasta».");
+      return;
+    }
+    setErrorFecha(null);
+    setFiltro({ ...borrador, desde, hasta });
   }
 
   function limpiar() {
     const vacio = { entidad: "", id: "", desde: "", hasta: "" } as FiltroAuditoria;
     setBorrador(vacio);
     setFiltro(vacio);
+    setTextoDesde("");
+    setTextoHasta("");
+    setErrorFecha(null);
   }
 
   return (
+    <Marco>
     <div className="pagina">
-      <BarraCuenta />
-      <header className="cabecera">
+      <header className="encabezado">
         <div>
           <h1 className="cabecera__titulo">Historial de cambios</h1>
           <p className="cabecera__texto">
@@ -153,15 +171,23 @@ export default function Historial() {
         </label>
         <label className="campo historial__filtro--fecha">
           <span>Desde</span>
-          <input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
+          <input inputMode="numeric" placeholder="dd/mm/aa" maxLength={8} value={textoDesde}
+            aria-invalid={errorFecha !== null && textoDesde !== "" && isoDesdeFechaCorta(textoDesde) === null}
+            aria-describedby={errorFecha ? "historial-error-fecha" : undefined}
+            onChange={(e) => setTextoDesde(mascaraFechaCorta(e.target.value))} />
         </label>
         <label className="campo historial__filtro--fecha">
           <span>Hasta</span>
-          <input type="date" value={borrador.hasta} min={borrador.desde || undefined}
-            onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
+          <input inputMode="numeric" placeholder="dd/mm/aa" maxLength={8} value={textoHasta}
+            aria-invalid={errorFecha !== null && textoHasta !== "" && isoDesdeFechaCorta(textoHasta) === null}
+            aria-describedby={errorFecha ? "historial-error-fecha" : undefined}
+            onChange={(e) => setTextoHasta(mascaraFechaCorta(e.target.value))} />
         </label>
         <button className="boton" type="submit">Filtrar</button>
         <button className="boton boton--secundario" type="button" onClick={limpiar}>Limpiar</button>
+        {errorFecha && (
+          <p id="historial-error-fecha" className="mensaje mensaje--error historial__error-fecha" role="alert">{errorFecha}</p>
+        )}
       </form>
 
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
@@ -186,7 +212,7 @@ export default function Historial() {
             <tbody>
               {lista.map((e) => (
                 <tr key={e.id}>
-                  <td>{formatoFechaHora(e.fecha)}</td>
+                  <td className="historial__fecha">{formatoFechaHoraCorta(e.fecha)}</td>
                   <td>
                     {e.usuario.nombre || e.usuario.email}
                     <small className="categoria__alcance">{e.usuario.email}</small>
@@ -213,5 +239,6 @@ export default function Historial() {
         </p>
       )}
     </div>
+    </Marco>
   );
 }

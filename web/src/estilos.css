@@ -14,8 +14,87 @@
   --aviso-fondo: #f1e7cc;
   --ok-fondo: #dbe9e2;
   --foco: #2a62c9;
+  /* Botón principal: tinta sobre el fondo claro */
+  --accion: #13201d;
+  --accion-hover: #263b36;
+  --accion-activa: #0b1411;
+  --accion-texto: #f5f7f4;
+  /* Estructura: barra lateral y elevación de paneles */
+  --lateral: #dde4df;
+  --nav-activo: #f5f7f4;
+  --sombra: 0 1px 2px rgb(19 32 29 / 0.06), 0 4px 12px rgb(19 32 29 / 0.06);
+  --sombra-alta: 0 2px 6px rgb(19 32 29 / 0.16), 0 12px 32px rgb(19 32 29 / 0.18);
+  --velo: rgb(11 20 17 / 0.45);
+  /* Escala de radios */
+  --radio-1: 4px;
+  --radio-2: 8px;
+  --radio-3: 12px;
   --fuente-titulo: "Bricolage Grotesque Variable", "Segoe UI", sans-serif;
   --fuente-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --avatar-texto: #f5f7f4;
+  color-scheme: light;
+}
+
+/* Modo oscuro: se elige en el selector de tema («Claro», «Oscuro» o «Sistema»). Con «Sistema»
+   (sin data-theme) sigue la preferencia del sistema; data-theme="light" lo anula. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #111315;
+    --superficie: #181b1e;
+    --campo: #1d2125;
+    --tinta: #e7e9ec;
+    --tinta-suave: #9ba3ad;
+    --linea: #2a2f35;
+    --borde-campo: #68717b;
+    --alcance-1: #3fa88b;
+    --alcance-2: #5d9cd8;
+    --alcance-3: #d3a24d;
+    --alerta: #f0877b;
+    --alerta-fondo: #371d1b;
+    --aviso-fondo: #332a1a;
+    --ok-fondo: #152b25;
+    --foco: #80a9ff;
+    --accion: #e7e9ec;
+    --accion-hover: #cdd1d6;
+    --accion-activa: #b4bac1;
+    --accion-texto: #111315;
+    --lateral: #0c0e10;
+    --nav-activo: #1f2327;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
+    --sombra-alta: 0 2px 6px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.45);
+    --velo: rgb(0 0 0 / 0.6);
+    --avatar-texto: #0c0e10;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --fondo: #111315;
+  --superficie: #181b1e;
+  --campo: #1d2125;
+  --tinta: #e7e9ec;
+  --tinta-suave: #9ba3ad;
+  --linea: #2a2f35;
+  --borde-campo: #68717b;
+  --alcance-1: #3fa88b;
+  --alcance-2: #5d9cd8;
+  --alcance-3: #d3a24d;
+  --alerta: #f0877b;
+  --alerta-fondo: #371d1b;
+  --aviso-fondo: #332a1a;
+  --ok-fondo: #152b25;
+  --foco: #80a9ff;
+  --accion: #e7e9ec;
+  --accion-hover: #cdd1d6;
+  --accion-activa: #b4bac1;
+  --accion-texto: #111315;
+  --lateral: #0c0e10;
+  --nav-activo: #1f2327;
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
+  --sombra-alta: 0 2px 6px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.45);
+  --velo: rgb(0 0 0 / 0.6);
+  --avatar-texto: #0c0e10;
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -186,7 +265,13 @@ h1, h2, p { margin: 0; }
 }
 
 /* Tabla */
-.tabla__envoltorio { overflow-x: auto; }
+.tabla__envoltorio {
+  overflow-x: auto;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-3);
+  box-shadow: var(--sombra);
+}
 
 .tabla {
   width: 100%;
@@ -200,7 +285,8 @@ h1, h2, p { margin: 0; }
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--tinta-suave);
-  border-bottom: 1px solid var(--tinta);
+  padding-top: 0.75rem;
+  border-bottom: 1px solid var(--linea);
   white-space: nowrap;
 }
 
@@ -210,7 +296,11 @@ h1, h2, p { margin: 0; }
   vertical-align: top;
 }
 
-.tabla tbody tr:hover { background: var(--superficie); }
+.tabla tbody tr:hover { background: var(--nav-activo); }
+.tabla th { background: var(--fondo); }
+.tabla tr > :first-child { padding-left: 1.25rem; }
+.tabla tr > :last-child { padding-right: 1.25rem; }
+.tabla tbody tr:last-child td { border-bottom: 0; }
 
 .tabla .tabla__num { text-align: right; white-space: nowrap; }
 
@@ -252,7 +342,8 @@ h1, h2, p { margin: 0; }
   padding: 1.25rem;
   background: var(--superficie);
   border: 1px solid var(--linea);
-  border-radius: 6px;
+  border-radius: var(--radio-3);
+  box-shadow: var(--sombra);
 }
 
 .campo { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
@@ -303,17 +394,17 @@ h1, h2, p { margin: 0; }
 /* Botón */
 .boton {
   padding: 0.65rem 1.25rem;
-  background: var(--tinta);
-  color: var(--superficie);
-  border: 1px solid var(--tinta);
-  border-radius: 4px;
+  background: var(--accion);
+  color: var(--accion-texto);
+  border: 1px solid var(--accion);
+  border-radius: var(--radio-1);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
-.boton:hover:not(:disabled) { background: #263b36; }
-.boton:active:not(:disabled) { background: #0b1411; }
+.boton:hover:not(:disabled) { background: var(--accion-hover); border-color: var(--accion-hover); }
+.boton:active:not(:disabled) { background: var(--accion-activa); }
 .boton:disabled { opacity: 0.55; cursor: not-allowed; }
 .boton--ancho { width: 100%; }
 
@@ -395,21 +486,28 @@ h1, h2, p { margin: 0; }
 }
 .historial__filtro--tipo { width: 14rem; }
 .historial__filtro--numero { width: 6.5rem; }
-.historial__filtro--fecha { width: 10.5rem; }
+.historial__filtro--fecha { width: 8rem; }
+.historial__filtro--fecha input { font-variant-numeric: tabular-nums; }
+.historial__filtros input[aria-invalid="true"] { border-color: var(--alerta); }
+.historial__error-fecha { flex-basis: 100%; margin: 0; }
+.historial__fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Filtros del Historial y acciones de la cabecera de Inventario: todos los controles con la misma
    altura (Safari ignora el padding del select nativo y agranda los campos de fecha). */
 .historial__filtros input,
 .historial__filtros select,
 .historial__filtros .boton,
-.cabecera .acciones input,
-.cabecera .acciones select,
-.cabecera .acciones .boton {
+.encabezado__acciones input,
+.encabezado__acciones select,
+.encabezado__acciones .boton,
+.herramientas .boton,
+.nuevo-periodo input,
+.nuevo-periodo .boton {
   height: 2.75rem;
   padding-block: 0;
   line-height: 1;
 }
 .historial__filtros select,
-.cabecera .acciones select {
+.encabezado__acciones select {
   -webkit-appearance: none;
   appearance: none;
   padding-right: 2.25rem;
@@ -420,7 +518,6 @@ h1, h2, p { margin: 0; }
   background-size: 0.35rem 0.35rem;
   background-repeat: no-repeat;
 }
-.historial__filtros input[type="date"]::-webkit-datetime-edit { padding: 0; }
 .historial__cambios { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .historial__cambios li + li { margin-top: 0.2rem; }
 .historial__cambios del { color: var(--tinta-suave); }
@@ -430,7 +527,7 @@ h1, h2, p { margin: 0; }
 .nuevo-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
 .nuevo-periodo__anio { width: 7.5rem; }
 /* Selector de período en la cabecera: ancho justo para un año y la flecha. */
-.cabecera .acciones .campo--en-linea { min-width: 0; width: 7.5rem; }
+.encabezado__acciones .campo--en-linea { min-width: 0; width: 7.5rem; }
 .nuevo-periodo__error { flex-basis: 100%; }
 .periodo-vacio { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem; }
 
@@ -452,7 +549,7 @@ h1, h2, p { margin: 0; }
   min-height: 3rem;
   padding: 0.75rem 1.4rem;
   border-radius: 999px;
-  box-shadow: 0 2px 6px rgb(19 32 29 / 0.18), 0 8px 20px rgb(19 32 29 / 0.14);
+  box-shadow: var(--sombra-alta);
 }
 .calcular-flotante__pendientes {
   min-width: 1.5rem;
@@ -469,7 +566,7 @@ h1, h2, p { margin: 0; }
   border: 1px solid var(--linea);
   border-radius: 999px;
   font-size: 0.875rem;
-  box-shadow: 0 2px 6px rgb(19 32 29 / 0.1);
+  box-shadow: var(--sombra);
 }
 
 @media (max-width: 640px) {

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Marca } from "./componentes/Marca";
+import { SelectorTema } from "./componentes/SelectorTema";
 import { PAISES } from "./formato";
 import { useSesion } from "./sesion";
 
@@ -31,6 +32,7 @@ export default function Registro() {
     <div className="pagina">
       <header className="inicio__cabecera">
         <Marca />
+        <SelectorTema className="tema--compacto" />
       </header>
       <main className="acceso">
         <h1 className="acceso__titulo">Crear una cuenta</h1>

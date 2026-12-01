@@ -18,7 +18,7 @@ export function TablaRegistros({ registros, sinFactor, editandoId, periodoBloque
     return (
       <p className="vacio">
         {puedeEditar
-          ? "Este período no tiene registros. Agrega el primero con el formulario."
+          ? "Este período no tiene registros. Agrega el primero con «Nuevo registro»."
           : "Este período no tiene registros."}
       </p>
     );

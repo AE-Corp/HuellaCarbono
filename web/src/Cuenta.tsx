@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
-import { BarraCuenta } from "./componentes/BarraCuenta";
+import { Marco } from "./componentes/Marco";
 import { ROLES } from "./formato";
 import { useSesion } from "./sesion";
 
@@ -41,9 +41,9 @@ export default function Cuenta() {
   }
 
   return (
+    <Marco minima={forzado}>
     <div className="pagina">
-      <BarraCuenta minima={forzado} />
-      <main className="acceso acceso--ancho">
+      <div className="acceso acceso--ancho">
         <h1 className="acceso__titulo">{forzado ? "Crea tu contraseña" : "Mi cuenta"}</h1>
 
         {forzado ? (
@@ -83,7 +83,8 @@ export default function Cuenta() {
             {enviando ? "Guardando…" : "Cambiar contraseña"}
           </button>
         </form>
-      </main>
+      </div>
     </div>
+    </Marco>
   );
 }

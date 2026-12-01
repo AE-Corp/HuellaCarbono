@@ -41,7 +41,7 @@ export default function App() {
   const { usuario, cargando } = useSesion();
 
   useEffect(() => {
-    document.title = TITULOS[ruta] ?? "Inventario de emisiones";
+    document.title = TITULOS[ruta] ?? "Inventario de emisiones: huella de carbono por alcance";
     window.scrollTo(0, 0);
   }, [ruta]);
 
@@ -74,6 +74,7 @@ export default function App() {
     case "#/cuenta":
       return usuario ? <Cuenta /> : <Redirigir a="#/ingresar" />;
     default:
-      return <Inicio />;
+      // La página informativa es solo para visitantes: con sesión, el inicio es el inventario.
+      return usuario ? <Redirigir a="#/inventario" /> : <Inicio />;
   }
 }
