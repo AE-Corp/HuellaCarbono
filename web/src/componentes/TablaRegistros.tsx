@@ -9,11 +9,15 @@ type Props = {
   // false para roles de solo lectura: no se muestra la columna de acciones
   puedeEditar: boolean;
   onEditar: (registro: Registro) => void;
+  onEliminar: (registro: Registro) => void;
 };
 
 const ESTADOS_EDITABLES = ["borrador", "revisado"];
+const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o revisados, en períodos abiertos";
 
-export function TablaRegistros({ registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar }: Props) {
+export function TablaRegistros({
+  registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar, onEliminar,
+}: Props) {
   if (registros.length === 0) {
     return (
       <p className="vacio">
@@ -68,16 +72,26 @@ export function TablaRegistros({ registros, sinFactor, editandoId, periodoBloque
                   )}
                 </td>
                 {puedeEditar && (
-                  <td>
+                  <td className="tabla__acciones">
                     <button
                       type="button"
                       className="boton boton--chico boton--secundario"
                       onClick={() => onEditar(r)}
                       disabled={!editable}
-                      title={editable ? undefined : "Solo se pueden editar registros en borrador o revisados, en períodos abiertos"}
+                      title={editable ? undefined : NO_EDITABLE}
                       aria-label={`Editar ${nombre}`}
                     >
                       Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="boton boton--chico boton--secundario boton--peligro-suave"
+                      onClick={() => onEliminar(r)}
+                      disabled={!editable}
+                      title={editable ? undefined : NO_EDITABLE}
+                      aria-label={`Eliminar ${nombre}`}
+                    >
+                      Eliminar
                     </button>
                   </td>
                 )}

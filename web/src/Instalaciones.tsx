@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
+import { Dialogo } from "./componentes/Dialogo";
+import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
 import { PAISES } from "./formato";
 import type { Instalacion } from "./tipos";
 
-type Panel = { tipo: "nuevo" } | { tipo: "editar"; instalacion: Instalacion };
+// El formulario se abre en un panel lateral; "cerrado" deja la tabla sola a todo el ancho.
+type Panel = { tipo: "cerrado" } | { tipo: "nuevo" } | { tipo: "editar"; instalacion: Instalacion };
 
 const TIPOS = ["oficina", "planta", "bodega", "flota", "tienda"];
 const nombrePais = (codigo: string) => PAISES.find(([c]) => c === codigo)?.[1] ?? codigo;
@@ -110,7 +113,9 @@ function Formulario({ instalacion, onListo, onCancelar }: {
 
 export default function Instalaciones() {
   const [lista, setLista] = useState<Instalacion[]>([]);
-  const [panel, setPanel] = useState<Panel>({ tipo: "nuevo" });
+  const [panel, setPanel] = useState<Panel>({ tipo: "cerrado" });
+  const cerrar = () => setPanel({ tipo: "cerrado" });
+  const abrir = (p: Panel) => { setAviso(null); setPanel(p); };
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -132,7 +137,7 @@ export default function Instalaciones() {
 
   const listo = (mensaje: string) => {
     setAviso(mensaje);
-    setPanel({ tipo: "nuevo" });
+    cerrar();
     cargar();
   };
 
@@ -146,18 +151,34 @@ export default function Instalaciones() {
             Sedes, plantas o flotas donde se origina la actividad. Cada registro del inventario se asocia a una instalación.
           </p>
         </div>
+        <div className="encabezado__acciones">
+          <button className="boton" type="button" onClick={() => abrir({ tipo: "nuevo" })}>
+            <Icono nombre="mas" />
+            Nueva instalación
+          </button>
+        </div>
       </header>
 
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
       {aviso && <p className="mensaje mensaje--ok" role="status">{aviso}</p>}
 
-      <div className="columnas">
-        <section aria-labelledby="titulo-lista">
-          <h2 id="titulo-lista" className="seccion__titulo">Instalaciones de tu organizacion</h2>
+      <section className="seccion" aria-labelledby="titulo-lista">
+          <div className="seccion__barra">
+            <h2 id="titulo-lista" className="seccion__titulo">
+              Instalaciones de tu organización
+              <span className="seccion__contador">{lista.length}</span>
+            </h2>
+          </div>
           {cargando ? (
-            <p className="vacio">Cargando instalaciones...</p>
+            <p className="vacio">Cargando instalaciones…</p>
           ) : lista.length === 0 ? (
-            <p className="vacio">Todavia no hay instalaciones. Crea la primera con el formulario.</p>
+            <div className="tarjeta vacio-accion">
+              <p className="vacio">Todavía no hay instalaciones. Crea la primera para empezar a registrar actividad.</p>
+              <button className="boton boton--secundario" type="button" onClick={() => abrir({ tipo: "nuevo" })}>
+                <Icono nombre="mas" />
+                Nueva instalación
+              </button>
+            </div>
           ) : (
             <div className="tabla__envoltorio">
               <table className="tabla">
@@ -186,10 +207,7 @@ export default function Instalaciones() {
                           type="button"
                           className="boton boton--chico boton--secundario"
                           aria-label={`Editar ${i.nombre}`}
-                          onClick={() => {
-                            setAviso(null);
-                            setPanel({ tipo: "editar", instalacion: i });
-                          }}
+                          onClick={() => abrir({ tipo: "editar", instalacion: i })}
                         >
                           Editar
                         </button>
@@ -203,24 +221,18 @@ export default function Instalaciones() {
           <p className="ayuda instalaciones__nota">
             Las instalaciones no se pueden eliminar porque los registros de actividad dependen de ellas.
           </p>
-        </section>
+      </section>
 
-        <aside aria-labelledby="titulo-panel">
-          <h2 id="titulo-panel" className="seccion__titulo">
-            {panel.tipo === "nuevo" ? "Nueva instalación" : `Editar ${panel.instalacion.nombre}`}
-          </h2>
-          {panel.tipo === "nuevo" ? (
-            <Formulario key="nuevo" onListo={listo} />
-          ) : (
-            <Formulario
-              key={`e-${panel.instalacion.id}`}
-              instalacion={panel.instalacion}
-              onListo={listo}
-              onCancelar={() => setPanel({ tipo: "nuevo" })}
-            />
-          )}
-        </aside>
-      </div>
+      <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} variante="lateral"
+        titulo={panel.tipo === "editar" ? `Editar ${panel.instalacion.nombre}` : "Nueva instalación"}
+        descripcion={panel.tipo === "editar"
+          ? "Si cambias la región, los cálculos de sus registros en períodos abiertos se anulan y hay que volver a calcular."
+          : undefined}>
+        {panel.tipo === "nuevo" && <Formulario key="nuevo" onListo={listo} onCancelar={cerrar} />}
+        {panel.tipo === "editar" && (
+          <Formulario key={`e-${panel.instalacion.id}`} instalacion={panel.instalacion} onListo={listo} onCancelar={cerrar} />
+        )}
+      </Dialogo>
     </div>
     </Marco>
   );

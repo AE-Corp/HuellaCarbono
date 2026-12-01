@@ -17,7 +17,9 @@ const ACCIONES: Record<string, string> = {
   editar: "Edición",
   restablecer_clave: "Restablecer clave",
   aprobar: "Aprobación",
-  bloquear: "Bloqueo",
+  bloquear: "Cierre",
+  reabrir: "Reapertura",
+  eliminar: "Eliminación",
 };
 
 const CAMPOS: Record<string, string> = {
@@ -38,13 +40,19 @@ const CAMPOS: Record<string, string> = {
   activo: "Activo",
   email: "Correo",
   anio: "Año",
-  bloqueado: "Bloqueado",
+  bloqueado: "Cerrado",
   descripcion: "Descripción",
   kg_co2e: "kg CO₂e por unidad",
+  emision_kg_co2e: "Emisión (kg CO₂e)",
   vigente_desde: "Vigente desde",
   vigente_hasta: "Vigente hasta",
   fuente: "Fuente",
   fuente_anio: "Año de la fuente",
+  motivo: "Motivo",
+  registros: "Registros",
+  sin_calcular: "Sin calcular",
+  sin_factor: "Sin factor aplicable",
+  total_tco2e: "Total (tCO₂e)",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).
@@ -72,22 +80,41 @@ function cambiosDe(e: EntradaAuditoria): Cambio[] {
     }));
 }
 
+// Lista campo → valor. En una edición, el valor anterior va tachado y luego el nuevo;
+// en una creación solo el valor inicial; en una eliminación solo el valor que tenía.
 function Cambios({ entrada }: { entrada: EntradaAuditoria }) {
   const cambios = cambiosDe(entrada);
-  if (cambios.length === 0) return <span className="categoria__alcance">Sin detalle</span>;
+  if (cambios.length === 0) return <span className="historial__sin-detalle">Sin detalle</span>;
   return (
-    <ul className="historial__cambios">
+    <dl className="historial__cambios">
       {cambios.map((c) => (
-        <li key={c.campo}>
-          <strong>{c.campo}:</strong>{" "}
-          {c.antes !== undefined && <del>{c.antes}</del>}
-          {c.antes !== undefined && c.despues !== undefined && " → "}
-          {c.despues !== undefined && <span>{c.despues}</span>}
-        </li>
+        <div key={c.campo} className="historial__cambio">
+          <dt>{c.campo}</dt>
+          <dd>
+            {c.antes !== undefined && c.despues !== undefined ? (
+              <>
+                <del>{c.antes}</del>
+                <span className="historial__flecha" aria-hidden="true">→</span>
+                <span className="solo-lectores"> cambió a </span>
+                <ins>{c.despues}</ins>
+              </>
+            ) : (
+              <span>{c.despues ?? c.antes}</span>
+            )}
+          </dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   );
 }
+
+// Color de la etiqueta según el tipo de acción (además del texto, que siempre se muestra).
+const TONO_ACCION: Record<string, string> = {
+  crear: "estado--ok",
+  eliminar: "estado--alerta",
+  bloquear: "estado--alerta",
+  reabrir: "estado--aviso",
+};
 
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
 
@@ -103,6 +130,15 @@ export default function Historial() {
   const [textoDesde, setTextoDesde] = useState("");
   const [textoHasta, setTextoHasta] = useState("");
   const [errorFecha, setErrorFecha] = useState<string | null>(null);
+  // Filas con el detalle de campos desplegado.
+  const [abiertas, setAbiertas] = useState<Set<number>>(new Set());
+  const alternar = (id: number) =>
+    setAbiertas((a) => {
+      const nuevas = new Set(a);
+      if (nuevas.has(id)) nuevas.delete(id);
+      else nuevas.add(id);
+      return nuevas;
+    });
 
   const cargar = useCallback(async (f: FiltroAuditoria, p: number) => {
     setCargando(true);
@@ -205,33 +241,53 @@ export default function Historial() {
         <p className="vacio">No hay cambios registrados con esos filtros.</p>
       ) : (
         <div className="tabla__envoltorio">
-          <table className="tabla">
+          <table className="tabla historial__tabla">
             <caption className="solo-lectores">Historial de cambios, del más reciente al más antiguo</caption>
             <thead>
               <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Persona</th>
-                <th scope="col">Qué</th>
-                <th scope="col">Acción</th>
+                <th scope="col">Cuándo</th>
+                <th scope="col">Dónde</th>
                 <th scope="col">Cambios</th>
               </tr>
             </thead>
             <tbody>
-              {lista.map((e) => (
-                <tr key={e.id}>
-                  <td className="historial__fecha">{formatoFechaHoraCorta(e.fecha)}</td>
-                  <td>
-                    {e.usuario.nombre || e.usuario.email}
-                    <small className="categoria__alcance">{e.usuario.email}</small>
-                  </td>
-                  <td>
-                    {ENTIDADES[e.entidad] ?? e.entidad}
-                    <small className="categoria__alcance">N.º {e.entidadId}</small>
-                  </td>
-                  <td><span className="estado">{ACCIONES[e.accion] ?? e.accion}</span></td>
-                  <td><Cambios entrada={e} /></td>
-                </tr>
-              ))}
+              {lista.map((e) => {
+                const [dia, hora] = formatoFechaHoraCorta(e.fecha).split(" ");
+                const abierta = abiertas.has(e.id);
+                const conDetalle = cambiosDe(e).length > 0;
+                return (
+                  <tr key={e.id}>
+                    <td className="historial__cuando">
+                      {dia}
+                      <small>{hora}</small>
+                    </td>
+                    <td className="historial__donde">
+                      {ENTIDADES[e.entidad] ?? e.entidad}
+                      <small>N.º {e.entidadId}</small>
+                    </td>
+                    <td className="historial__que">
+                      <div className="historial__resumen">
+                        <span className={`estado ${TONO_ACCION[e.accion] ?? ""}`}>{ACCIONES[e.accion] ?? e.accion}</span>
+                        <span className="historial__quien" title={e.usuario.email}>
+                          por {e.usuario.nombre || e.usuario.email}
+                        </span>
+                        {conDetalle && (
+                          <button type="button" className="historial__ver" aria-expanded={abierta}
+                            aria-controls={`detalle-${e.id}`} onClick={() => alternar(e.id)}>
+                            {abierta ? "Ocultar detalles" : "Ver detalles"}
+                            <span className="historial__chevron" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                      {conDetalle && (
+                        <div id={`detalle-${e.id}`} className="historial__detalle" hidden={!abierta}>
+                          <Cambios entrada={e} />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

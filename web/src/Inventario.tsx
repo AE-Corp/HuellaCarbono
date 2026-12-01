@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { formatoKg } from "./formato";
 import { api, ErrorApi, type FormatoExportacion } from "./api";
 import { Banda } from "./componentes/Banda";
 import { FormRegistro } from "./componentes/FormRegistro";
 import { NuevoPeriodo } from "./componentes/NuevoPeriodo";
+import { CierrePeriodo } from "./componentes/CierrePeriodo";
 import { Dialogo } from "./componentes/Dialogo";
+import { EliminarRegistro } from "./componentes/EliminarRegistro";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
 import { TablaRegistros } from "./componentes/TablaRegistros";
@@ -38,6 +41,7 @@ export default function Inventario() {
   const [editando, setEditando] = useState<Registro | null>(null);
   // Panel lateral con el formulario: se abre para crear o editar un registro.
   const [panelAbierto, setPanelAbierto] = useState(false);
+  const [porEliminar, setPorEliminar] = useState<Registro | null>(null);
   const [avisoEdicion, setAvisoEdicion] = useState<string | null>(null);
   const [exportando, setExportando] = useState<FormatoExportacion | null>(null);
 
@@ -161,7 +165,7 @@ export default function Inventario() {
             {usuario?.organizacion.nombre}
             {periodo && (
               <span className={periodo.bloqueado ? "estado estado--alerta" : "estado estado--ok"}>
-                {periodo.bloqueado ? "Período bloqueado" : "Período abierto"}
+                {periodo.bloqueado ? "Período cerrado" : "Período abierto"}
               </span>
             )}
           </p>
@@ -191,6 +195,18 @@ export default function Inventario() {
                 ))}
               </select>
             </label>
+          )}
+          {esAdmin && periodo && (
+            <CierrePeriodo
+              key={periodo.id}
+              periodo={periodo}
+              onCambio={(bloqueado, aviso) => {
+                setPeriodos((ps) => ps.map((p) => (p.id === periodo.id ? { ...p, bloqueado } : p)));
+                cerrarPanel();
+                setUltimoCalculo(null);
+                setAvisoEdicion(aviso);
+              }}
+            />
           )}
           {esAdmin && periodos.length > 0 && (
             <NuevoPeriodo existentes={periodos.map((p) => p.anio)} onCreado={periodoCreado} />
@@ -286,7 +302,7 @@ export default function Inventario() {
                 {puedeEscribir && (
                   <button className="boton" type="button" onClick={() => abrirPanel(null)}
                     disabled={periodo.bloqueado}
-                    title={periodo.bloqueado ? "El período está bloqueado" : undefined}>
+                    title={periodo.bloqueado ? "El período está cerrado" : undefined}>
                     <Icono nombre="mas" />
                     Nuevo registro
                   </button>
@@ -300,7 +316,23 @@ export default function Inventario() {
                 periodoBloqueado={periodo.bloqueado}
                 puedeEditar={puedeEscribir}
                 onEditar={(r) => abrirPanel(r)}
+                onEliminar={(r) => { setAvisoEdicion(null); setPorEliminar(r); }}
               />
+
+            <EliminarRegistro
+              registro={porEliminar}
+              onCerrar={() => setPorEliminar(null)}
+              onEliminado={(r, kg) => {
+                setPorEliminar(null);
+                if (editando?.id === r.id) cerrarPanel();
+                setUltimoCalculo((u) => (u ? { ...u, sinFactor: u.sinFactor.filter((x) => x !== r.id) } : u));
+                setAvisoEdicion(kg !== null
+                  ? `Registro eliminado. El total del período bajó ${formatoKg(kg)} kg CO₂e.`
+                  : "Registro eliminado. No estaba incluido en el total.");
+                // Recarga los registros y el resumen: el total ya no incluye el registro eliminado.
+                setVersion((v) => v + 1);
+              }}
+            />
           </section>
 
           {puedeEscribir && (
@@ -338,7 +370,7 @@ export default function Inventario() {
           )}
           <button className="boton calcular-flotante__boton" type="button" onClick={calcular}
             disabled={calculando || periodo.bloqueado}
-            title={periodo.bloqueado ? "El período está bloqueado" : undefined}>
+            title={periodo.bloqueado ? "El período está cerrado" : undefined}>
             <Icono nombre="calcular" />
             {calculando ? "Calculando…" : "Calcular período"}
             {!calculando && pendientes > 0 && (

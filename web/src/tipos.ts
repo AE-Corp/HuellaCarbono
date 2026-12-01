@@ -124,6 +124,16 @@ export type FactorEmision = {
   propio: boolean;
 };
 
+// Estado de un período antes de cerrarlo: lo que quedaría fuera del total.
+export type DiagnosticoCierre = {
+  bloqueado: boolean;
+  registros: number;
+  sinCalcular: number;
+  sinFactor: number;
+  totalTCo2e: number;
+  advertencias: string[];
+};
+
 export type NuevoFactor = {
   categoriaId: number;
   descripcion: string;

@@ -190,6 +190,10 @@ public static class InventarioEndpoints
             var u = user.Usuario();
             if (n.Cantidad <= 0 || n.FechaFin < n.FechaInicio || string.IsNullOrWhiteSpace(n.Unidad) || n.Unidad.Length > 20)
                 return Resp.Error(400, "datos_invalidos", "Revisa la cantidad, la unidad y las fechas");
+            var documento = ServicioRegistros.NormalizarDocumento(n.ReferenciaDoc);
+            if (documento is { Length: > ServicioRegistros.LargoMaximoDocumento })
+                return Resp.Error(400, "datos_invalidos",
+                    $"El número de factura no puede superar los {ServicioRegistros.LargoMaximoDocumento} caracteres.");
 
             var pertenencia = await Pertenencia(ds, u.OrganizacionId, n.InstalacionId, n.PeriodoId, n.ProveedorId);
             if (!pertenencia.InstalacionOk || pertenencia.PeriodoBloqueado is null || !pertenencia.ProveedorOk)
@@ -199,14 +203,21 @@ public static class InventarioEndpoints
 
             try
             {
-                await using var cmd = ds.Comando(
+                await using var conn = await ds.OpenConnectionAsync();
+                await using var tx = await conn.BeginTransactionAsync();
+                if (documento is not null
+                    && await ServicioRegistros.BuscarDocumentoAsync(conn, tx, u.OrganizacionId, documento, null) is { } duplicado)
+                    return Resp.Error(409, "documento_duplicado", ServicioRegistros.MensajeDocumentoDuplicado(duplicado));
+
+                await using var cmd = conn.Comando(tx,
                     "insert into registro_actividad " +
                     "(instalacion_id, periodo_id, categoria_id, proveedor_id, fecha_inicio, fecha_fin, cantidad, unidad, referencia_doc, creado_por) " +
                     "values (@i, @p, @c, @pr, @fi, @ff, @q, @u, @d, @uid) returning id",
                     ("i", n.InstalacionId), ("p", n.PeriodoId), ("c", (short)n.CategoriaId), ("pr", n.ProveedorId),
                     ("fi", n.FechaInicio), ("ff", n.FechaFin), ("q", n.Cantidad), ("u", n.Unidad.Trim()),
-                    ("d", n.ReferenciaDoc), ("uid", u.Id));
+                    ("d", documento), ("uid", u.Id));
                 var id = (long)(await cmd.ExecuteScalarAsync())!;
+                await tx.CommitAsync();
                 return Results.Created($"/api/v1/registros/{id}", new { id });
             }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
@@ -224,11 +235,20 @@ public static class InventarioEndpoints
             if (e.Cantidad <= 0 || e.FechaFin < e.FechaInicio || string.IsNullOrWhiteSpace(e.Unidad) || e.Unidad.Length > 20)
                 return Resp.Error(400, "datos_invalidos", "Revisa la cantidad, la unidad y las fechas");
 
+            var documento = ServicioRegistros.NormalizarDocumento(e.ReferenciaDoc);
+            if (documento is { Length: > ServicioRegistros.LargoMaximoDocumento })
+                return Resp.Error(400, "datos_invalidos",
+                    $"El número de factura no puede superar los {ServicioRegistros.LargoMaximoDocumento} caracteres.");
+
             var u = user.Usuario();
             try
             {
-                return await ServicioRegistros.EditarAsync(ds, u.OrganizacionId, u.Id, id, e with { Unidad = e.Unidad.Trim() }) switch
+                var (resultado, duplicado) = await ServicioRegistros.EditarAsync(ds, u.OrganizacionId, u.Id, id,
+                    e with { Unidad = e.Unidad.Trim(), ReferenciaDoc = documento });
+                return resultado switch
                 {
+                    ResultadoEdicion.DocumentoDuplicado =>
+                        Resp.Error(409, "documento_duplicado", ServicioRegistros.MensajeDocumentoDuplicado(duplicado!)),
                     ResultadoEdicion.Actualizado => Results.NoContent(),
                     ResultadoEdicion.NoExiste => Resp.Error(404, "no_existe", "El registro no existe"),
                     ResultadoEdicion.PeriodoBloqueado => Resp.Error(409, "periodo_bloqueado", "El período está bloqueado y no admite cambios"),
@@ -244,6 +264,22 @@ public static class InventarioEndpoints
             {
                 return Resp.Error(400, "datos_invalidos", ex.MessageText);
             }
+        });
+
+        // Elimina un registro (mismas reglas que la edición). El total del período se actualiza solo:
+        // los cálculos del registro se borran con él.
+        escritura.MapDelete("/registros/{id:long}", async (long id, ClaimsPrincipal user, NpgsqlDataSource ds) =>
+        {
+            var u = user.Usuario();
+            var (resultado, kg) = await ServicioRegistros.EliminarAsync(ds, u.OrganizacionId, u.Id, id);
+            return resultado switch
+            {
+                ResultadoEliminacion.Eliminado => Results.Ok(new { kgDescontados = kg }),
+                ResultadoEliminacion.NoExiste => Resp.Error(404, "no_existe", "El registro no existe"),
+                ResultadoEliminacion.PeriodoBloqueado => Resp.Error(409, "periodo_bloqueado", "El período está cerrado y no admite cambios"),
+                ResultadoEliminacion.TieneEvidencia => Resp.Error(409, "tiene_evidencia", "El registro tiene evidencias adjuntas y no se puede eliminar"),
+                _ => Resp.Error(409, "estado_no_editable", "Solo se pueden eliminar registros en borrador o revisados"),
+            };
         });
 
         escritura.MapPost("/periodos/{id:long}/calcular", async (long id, ClaimsPrincipal user, NpgsqlDataSource ds) =>

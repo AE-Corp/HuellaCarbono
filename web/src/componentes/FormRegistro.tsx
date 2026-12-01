@@ -233,7 +233,9 @@ export function FormRegistro({
 
       <label className="campo">
         <span>Número de factura o documento</span>
-        <input value={documento} onChange={(e) => setDocumento(e.target.value)} placeholder="FAC-005" />
+        <input value={documento} onChange={(e) => setDocumento(e.target.value)} placeholder="FAC-005" maxLength={100}
+          aria-describedby="ayuda-documento" />
+        <small id="ayuda-documento" className="ayuda">Cada factura se registra una sola vez en tu organización.</small>
       </label>
 
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}

@@ -161,13 +161,6 @@ h1, h2, p { margin: 0; }
 /* Exportar: los dos formatos van juntos, separados de la acción principal */
 .exportar { display: flex; gap: 0.5rem; }
 
-.columnas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 21rem;
-  gap: 3rem;
-  margin-top: 2.5rem;
-}
-
 .seccion__titulo {
   font-family: var(--fuente-titulo);
   font-weight: 600;
@@ -429,10 +422,6 @@ h1, h2, p { margin: 0; }
 .vacio { margin-top: 1.25rem; color: var(--tinta-suave); max-width: 52ch; }
 
 /* Pantallas angostas */
-@media (max-width: 960px) {
-  .columnas { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
-}
-
 @media (max-width: 640px) {
   .pagina { padding: 1.25rem 1rem 3rem; }
   .acciones { width: 100%; flex-wrap: wrap; }
@@ -521,9 +510,77 @@ h1, h2, p { margin: 0; }
   background-size: 0.35rem 0.35rem;
   background-repeat: no-repeat;
 }
-.historial__cambios { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
-.historial__cambios li + li { margin-top: 0.2rem; }
-.historial__cambios del { color: var(--tinta-suave); }
+/* Tabla del historial: cuándo, dónde y cambios (con el detalle de campos desplegable) */
+.historial__tabla td { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+.historial__cuando { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.historial__cuando small,
+.historial__donde small { display: block; font-size: 0.8125rem; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.historial__donde { width: 14rem; font-weight: 500; }
+.historial__donde small { font-weight: 400; }
+
+.historial__resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; }
+.historial__quien { font-size: 0.875rem; color: var(--tinta-suave); }
+
+.historial__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  padding: 0.25rem 0.5rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radio-1);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.historial__ver:hover { background: var(--nav-activo); border-color: var(--linea); }
+.historial__ver:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.historial__chevron {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 150ms ease;
+}
+.historial__ver[aria-expanded="true"] .historial__chevron { transform: translateY(1px) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .historial__chevron { transition: none; } }
+
+.historial__detalle {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-2);
+}
+.historial__detalle[hidden] { display: none; }
+
+.historial__cambios {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.historial__cambio { display: contents; }
+.historial__cambios dt { color: var(--tinta-suave); }
+.historial__cambios dd { margin: 0; overflow-wrap: anywhere; }
+.historial__cambios del { color: var(--tinta-suave); text-decoration-color: var(--tinta-suave); }
+.historial__cambios ins { text-decoration: none; font-weight: 500; }
+.historial__flecha { margin: 0 0.375rem; color: var(--tinta-suave); }
+.historial__sin-detalle { font-size: 0.875rem; color: var(--tinta-suave); }
+
+.estado--aviso { border-color: var(--alcance-3); background: var(--aviso-fondo); color: var(--tinta); }
+
+@media (max-width: 640px) {
+  .historial__cambios { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .historial__cambio + .historial__cambio dt { margin-top: 0.375rem; }
+  .historial__donde { width: auto; }
+  .historial__ver { margin-left: 0; }
+}
 .historial__mas { margin-top: 1rem; text-align: center; }
 
 /* Crear período */
@@ -600,3 +657,31 @@ h1, h2, p { margin: 0; }
 
 /* Columna Origen: etiqueta más compacta, alineada con la primera línea de la fila */
 .factores__origen .estado { padding: 0.05rem 0.5rem; font-size: 0.75rem; font-weight: 500; }
+
+/* Usuarios: el último acceso es un dato secundario, en texto más chico */
+.usuarios__acceso { font-size: 0.8125rem; color: var(--tinta-suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Áreas de texto con el mismo aspecto que los campos */
+.campo textarea {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  background: var(--campo);
+  color: var(--tinta);
+  border: 1px solid var(--borde-campo);
+  border-radius: 4px;
+  font: inherit;
+  resize: vertical;
+}
+.campo textarea:hover { border-color: var(--tinta); }
+.campo textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* Diálogo de cierre de período */
+.cierre__datos { margin-top: 0; }
+.cierre__advertencias { margin: 0.375rem 0 0; padding-left: 1.25rem; }
+.cierre__advertencias li + li { margin-top: 0.25rem; }
+
+/* Acciones destructivas */
+.boton.boton--peligro { background: var(--alerta); border-color: var(--alerta); color: var(--accion-texto); }
+.boton.boton--peligro:hover:not(:disabled) { background: var(--alerta); border-color: var(--alerta); filter: brightness(0.92); }
+.boton.boton--peligro-suave:not(:disabled) { color: var(--alerta); }
+.boton.boton--peligro-suave:hover:not(:disabled) { border-color: var(--alerta); background: var(--alerta-fondo); }

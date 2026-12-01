@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
+import { Dialogo } from "./componentes/Dialogo";
+import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
 import { ROLES, formatoFechaHora } from "./formato";
 import { useSesion } from "./sesion";
 import type { Rol, UsuarioOrg } from "./tipos";
 
+// El formulario se abre en un panel lateral; "cerrado" deja la tabla sola a todo el ancho.
 type Panel =
+  | { tipo: "cerrado" }
   | { tipo: "nuevo" }
   | { tipo: "editar"; usuario: UsuarioOrg }
   | { tipo: "clave"; usuario: UsuarioOrg };
@@ -28,7 +32,7 @@ function SelectorRol({ valor, onCambio }: { valor: Rol; onCambio: (rol: Rol) => 
 
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
 
-function FormNuevo({ onListo }: { onListo: (aviso: string) => void }) {
+function FormNuevo({ onListo, onCancelar }: { onListo: (aviso: string) => void; onCancelar: () => void }) {
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
   const [rol, setRol] = useState<Rol>("analista");
@@ -68,9 +72,14 @@ function FormNuevo({ onListo }: { onListo: (aviso: string) => void }) {
         <small className="ayuda">Mínimo 10 caracteres. La persona deberá cambiarla en su primer ingreso.</small>
       </label>
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
-      <button className="boton boton--ancho" type="submit" disabled={enviando}>
-        {enviando ? "Creando…" : "Crear usuario"}
-      </button>
+      <div className="formulario__acciones">
+        <button className="boton boton--ancho" type="submit" disabled={enviando}>
+          {enviando ? "Creando…" : "Crear usuario"}
+        </button>
+        <button className="boton boton--secundario" type="button" onClick={onCancelar} disabled={enviando}>
+          Cancelar
+        </button>
+      </div>
     </form>
   );
 }
@@ -176,7 +185,8 @@ function FormClave({ usuario, onListo, onCancelar }: {
 export default function Usuarios() {
   const { usuario: yo } = useSesion();
   const [lista, setLista] = useState<UsuarioOrg[]>([]);
-  const [panel, setPanel] = useState<Panel>({ tipo: "nuevo" });
+  const [panel, setPanel] = useState<Panel>({ tipo: "cerrado" });
+  const cerrar = () => setPanel({ tipo: "cerrado" });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -198,14 +208,14 @@ export default function Usuarios() {
 
   const listo = (mensaje: string) => {
     setAviso(mensaje);
-    setPanel({ tipo: "nuevo" });
+    cerrar();
     cargar();
   };
 
   const titulo =
-    panel.tipo === "nuevo" ? "Nuevo usuario"
-    : panel.tipo === "editar" ? `Editar a ${panel.usuario.nombre}`
-    : `Restablecer contraseña de ${panel.usuario.nombre}`;
+    panel.tipo === "editar" ? `Editar a ${panel.usuario.nombre}`
+    : panel.tipo === "clave" ? `Restablecer contraseña de ${panel.usuario.nombre}`
+    : "Nuevo usuario";
 
   return (
     <Marco>
@@ -215,14 +225,24 @@ export default function Usuarios() {
           <h1 className="cabecera__titulo">Usuarios</h1>
           <p className="cabecera__texto">Las personas de tu organización y lo que pueden hacer en el inventario.</p>
         </div>
+        <div className="encabezado__acciones">
+          <button className="boton" type="button" onClick={() => { setAviso(null); setPanel({ tipo: "nuevo" }); }}>
+            <Icono nombre="mas" />
+            Nuevo usuario
+          </button>
+        </div>
       </header>
 
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
       {aviso && <p className="mensaje mensaje--ok" role="status">{aviso}</p>}
 
-      <div className="columnas">
-        <section aria-labelledby="titulo-lista">
-          <h2 id="titulo-lista" className="seccion__titulo">Equipo</h2>
+      <section className="seccion" aria-labelledby="titulo-lista">
+          <div className="seccion__barra">
+            <h2 id="titulo-lista" className="seccion__titulo">
+              Equipo
+              <span className="seccion__contador">{lista.length}</span>
+            </h2>
+          </div>
           {cargando ? (
             <p className="vacio">Cargando usuarios…</p>
           ) : (
@@ -243,7 +263,8 @@ export default function Usuarios() {
                     <tr
                       key={u.id}
                       className={
-                        (panel.tipo !== "nuevo" && panel.usuario.id === u.id) ? "tabla__fila--editando" : undefined
+                        ((panel.tipo === "editar" || panel.tipo === "clave") && panel.usuario.id === u.id)
+                          ? "tabla__fila--editando" : undefined
                       }
                     >
                       <td>
@@ -260,7 +281,7 @@ export default function Usuarios() {
                           <span className="estado estado--ok">Activa</span>
                         )}
                       </td>
-                      <td>{formatoFechaHora(u.ultimoAcceso)}</td>
+                      <td className="usuarios__acceso">{formatoFechaHora(u.ultimoAcceso)}</td>
                       <td className="tabla__acciones">
                         <button type="button" className="boton boton--chico boton--secundario"
                           aria-label={`Editar a ${u.nombre}`}
@@ -279,21 +300,18 @@ export default function Usuarios() {
               </table>
             </div>
           )}
-        </section>
+      </section>
 
-        <aside aria-labelledby="titulo-panel">
-          <h2 id="titulo-panel" className="seccion__titulo">{titulo}</h2>
-          {panel.tipo === "nuevo" && <FormNuevo key="nuevo" onListo={listo} />}
-          {panel.tipo === "editar" && (
-            <FormEditar key={`e-${panel.usuario.id}`} usuario={panel.usuario} esYo={panel.usuario.id === yo?.id}
-              onListo={listo} onCancelar={() => setPanel({ tipo: "nuevo" })} />
-          )}
-          {panel.tipo === "clave" && (
-            <FormClave key={`c-${panel.usuario.id}`} usuario={panel.usuario}
-              onListo={listo} onCancelar={() => setPanel({ tipo: "nuevo" })} />
-          )}
-        </aside>
-      </div>
+      <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} titulo={titulo} variante="lateral">
+        {panel.tipo === "nuevo" && <FormNuevo key="nuevo" onListo={listo} onCancelar={cerrar} />}
+        {panel.tipo === "editar" && (
+          <FormEditar key={`e-${panel.usuario.id}`} usuario={panel.usuario} esYo={panel.usuario.id === yo?.id}
+            onListo={listo} onCancelar={cerrar} />
+        )}
+        {panel.tipo === "clave" && (
+          <FormClave key={`c-${panel.usuario.id}`} usuario={panel.usuario} onListo={listo} onCancelar={cerrar} />
+        )}
+      </Dialogo>
     </div>
     </Marco>
   );

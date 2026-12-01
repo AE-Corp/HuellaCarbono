@@ -34,8 +34,6 @@
 .tabla__acciones { white-space: nowrap; }
 .tabla__acciones .boton + .boton { margin-left: 0.4rem; }
 
-.columnas--una { grid-template-columns: minmax(0, 1fr); }
-
 @media (max-width: 640px) {
   .datos div { grid-template-columns: 1fr; gap: 0; }
 }

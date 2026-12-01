@@ -1,5 +1,5 @@
 import type {
-  Categoria, DatosInstalacion, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, DatosInstalacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -106,7 +106,15 @@ export const api = {
   resumen: (periodo: number) => pedir<Resumen>(`/api/v1/dashboard/resumen?periodo=${periodo}`),
   calcular: (periodo: number) =>
     pedir<ResultadoCalculo>(`/api/v1/periodos/${periodo}/calcular`, { method: "POST" }),
+  // Cierre y reapertura del período (administradores)
+  diagnosticoCierre: (periodo: number) => pedir<DiagnosticoCierre>(`/api/v1/periodos/${periodo}/cierre`),
+  cerrarPeriodo: (periodo: number, aceptarAdvertencias: boolean) =>
+    pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/cerrar`, enviar("POST", { aceptarAdvertencias })),
+  reabrirPeriodo: (periodo: number, motivo: string) =>
+    pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/reabrir`, enviar("POST", { motivo })),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
+  eliminarRegistro: (id: number) =>
+    pedir<{ kgDescontados: number | null }>(`/api/v1/registros/${id}`, { method: "DELETE" }),
   crearRegistro: (nuevo: NuevoRegistro) => pedir<{ id: number }>("/api/v1/registros", enviar("POST", nuevo)),
   exportar: (periodo: number, formato: FormatoExportacion) =>
     pedirArchivo(`/api/v1/periodos/${periodo}/exportar?formato=${formato}`, `inventario-emisiones.${formato}`),
