@@ -1,3 +1,5 @@
+
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -158,12 +160,12 @@ export default function Inventario() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.fondo }}>
+    <View style={{ flex: 1, backgroundColor: t.fondo}}>
       <Stack.Screen options={{
         title: periodo ? `Inventario ${periodo.anio}` : "Inventario",
         headerRight: () => (
           <Pressable onPress={confirmarSalida} accessibilityRole="button" hitSlop={12}>
-            <Text style={{ color: t.tinta, fontSize: 16 }}>Salir</Text>
+            <Ionicons name="exit-outline" size={24} color={t.tinta} />
           </Pressable>
         ),
       }} />

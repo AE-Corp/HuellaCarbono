@@ -156,7 +156,7 @@ public static partial class ValidadorImportacion
             {
                 if (!AliasUnidades.TryGetValue(Normalizar(textoUnidad).Replace(" ", ""), out unidad))
                     Error("unidad", $"La unidad «{textoUnidad}» no se reconoce. Usa, por ejemplo: l, gal, m3, kwh, km, kg, t o usd.");
-                // Solo se puede comprobar el factor si la instalación, la categoría y la fecha son válidas.
+                // Solo se puede comprobar el factor si la instalación, la categoria y la fecha son validas
                 else if (instalacion is not null && categoria is not null && inicio is not null)
                 {
                     var aplicables = MotorCalculo.UnidadesAplicables(ctx.Factores, categoria.Id, inicio.Value, instalacion.Region);
