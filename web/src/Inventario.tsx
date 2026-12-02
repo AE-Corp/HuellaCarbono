@@ -9,6 +9,7 @@ import { Dialogo } from "./componentes/Dialogo";
 import { EliminarRegistro } from "./componentes/EliminarRegistro";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
+import { ImportarRegistros } from "./componentes/ImportarRegistros";
 import { TablaRegistros } from "./componentes/TablaRegistros";
 import { useSesion } from "./sesion";
 import type {
@@ -44,6 +45,7 @@ export default function Inventario() {
   const [porEliminar, setPorEliminar] = useState<Registro | null>(null);
   const [avisoEdicion, setAvisoEdicion] = useState<string | null>(null);
   const [exportando, setExportando] = useState<FormatoExportacion | null>(null);
+  const [importarAbierto, setImportarAbierto] = useState(false);
 
   // Datos de referencia: se cargan una vez.
   useEffect(() => {
@@ -300,6 +302,14 @@ export default function Inventario() {
                   </button>
                 </div>
                 {puedeEscribir && (
+                  <button className="boton boton--secundario" type="button"
+                    onClick={() => { setAvisoEdicion(null); cerrarPanel(); setImportarAbierto(true); }}
+                    disabled={periodo.bloqueado}
+                    title={periodo.bloqueado ? "El período está cerrado" : undefined}>
+                    Importar Excel o CSV
+                  </button>
+                )}
+                {puedeEscribir && (
                   <button className="boton" type="button" onClick={() => abrirPanel(null)}
                     disabled={periodo.bloqueado}
                     title={periodo.bloqueado ? "El período está cerrado" : undefined}>
@@ -319,6 +329,25 @@ export default function Inventario() {
                 onEditar={(r) => abrirPanel(r)}
                 onEliminar={(r) => { setAvisoEdicion(null); setPorEliminar(r); }}
               />
+
+            {puedeEscribir && (
+              <ImportarRegistros
+                key={periodo.id}
+                abierto={importarAbierto}
+                periodo={periodo}
+                instalaciones={instalaciones}
+                categorias={categorias}
+                onCerrar={() => setImportarAbierto(false)}
+                onImportado={(creados) => {
+                  setImportarAbierto(false);
+                  setUltimoCalculo(null);
+                  setAvisoEdicion(creados === 1
+                    ? "Se importó 1 registro en borrador. Calcula el período para incluirlo en el total."
+                    : `Se importaron ${creados} registros en borrador. Calcula el período para incluirlos en el total.`);
+                  setVersion((v) => v + 1);
+                }}
+              />
+            )}
 
             <EliminarRegistro
               registro={porEliminar}

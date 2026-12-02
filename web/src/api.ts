@@ -1,5 +1,5 @@
 import type {
-  Categoria, DatosInstalacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -69,6 +69,13 @@ const enviar = (metodo: string, cuerpo: unknown): RequestInit => ({
   body: JSON.stringify(cuerpo),
 });
 
+// Un CSV viaja como texto; un .xlsx, en base64.
+export type ArchivoImportacion = { nombre: string; formato: "csv" | "xlsx"; contenido: string };
+const cuerpoImportacion = (a: ArchivoImportacion, confirmar: boolean) =>
+  a.formato === "xlsx"
+    ? { archivo: a.nombre, formato: "xlsx", contenidoBase64: a.contenido, confirmar }
+    : { archivo: a.nombre, formato: "csv", contenido: a.contenido, confirmar };
+
 export const api = {
   // Sesión
   yo: () => pedir<Sesion>("/api/v1/auth/yo"),
@@ -120,6 +127,14 @@ export const api = {
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
   eliminarRegistro: (id: number) =>
     pedir<{ kgDescontados: number | null }>(`/api/v1/registros/${id}`, { method: "DELETE" }),
+  // Importación CSV o Excel: confirmar=false solo valida; confirmar=true importa (todo o nada).
+  validarImportacion: (periodo: number, archivo: ArchivoImportacion) =>
+    pedir<InformeImportacion>(`/api/v1/periodos/${periodo}/importar`, enviar("POST", cuerpoImportacion(archivo, false))),
+  importar: (periodo: number, archivo: ArchivoImportacion) =>
+    pedir<{ loteId: number; creados: number }>(`/api/v1/periodos/${periodo}/importar`,
+      enviar("POST", cuerpoImportacion(archivo, true))),
+  plantillaImportacion: (periodo: number) =>
+    pedirArchivo(`/api/v1/periodos/${periodo}/importar/plantilla`, "plantilla-registros.xlsx"),
   crearRegistro: (nuevo: NuevoRegistro) => pedir<{ id: number }>("/api/v1/registros", enviar("POST", nuevo)),
   exportar: (periodo: number, formato: FormatoExportacion) =>
     pedirArchivo(`/api/v1/periodos/${periodo}/exportar?formato=${formato}`, `inventario-emisiones.${formato}`),

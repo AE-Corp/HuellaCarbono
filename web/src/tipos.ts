@@ -172,3 +172,13 @@ export type FiltroAuditoria = {
   desde?: string;
   hasta?: string;
 };
+
+export type ErrorImportacion = { fila: number; columna: string | null; mensaje: string };
+
+export type InformeImportacion = {
+  filas: number;
+  validas: number;
+  totalErrores: number;
+  errores: ErrorImportacion[];
+  resumen: { categoria: string; unidad: string; filas: number; cantidad: number }[];
+};

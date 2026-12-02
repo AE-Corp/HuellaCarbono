@@ -48,6 +48,8 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/periodos/{id}/calcular` | Job asíncrono; recalcula, marca cálculos previos como no vigentes |
+| POST | `/periodos/{id}/importar` | Admin y analista. Cuerpo `{ archivo, formato, contenido | contenidoBase64, confirmar }`: `formato: "csv"` (por defecto) con el texto en `contenido`, o `formato: "xlsx"` con el archivo en base64 en `contenidoBase64` (se lee la hoja «Registros» o la primera visible; .xls no: 400 `archivo_invalido`). Máx. 2 MB y 2.000 filas. `confirmar: false` solo valida y responde `{ filas, validas, totalErrores, errores: [{ fila, columna, mensaje }], resumen }`. `confirmar: true` importa todo o nada: 201 `{ loteId, creados }`; con errores 422 (mismo informe); período cerrado 409; mismo archivo ya importado 409 `archivo_ya_importado`. Columnas: `instalacion;categoria;fecha_inicio;fecha_fin;cantidad;unidad;documento` |
+| GET | `/periodos/{id}/importar/plantilla` | Admin y analista. Plantilla .xlsx del período con listas desplegables de instalaciones, categorías y unidades |
 | GET | `/jobs/{id}` | Estado del job |
 | GET | `/registros/sin-factor?periodo=` | Registros sin factor asignable (alertas) |
 

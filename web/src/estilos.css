@@ -751,3 +751,21 @@ h1, h2, p { margin: 0; }
 .boton.boton--peligro:hover:not(:disabled) { background: var(--alerta); border-color: var(--alerta); filter: brightness(0.92); }
 .boton.boton--peligro-suave:not(:disabled) { color: var(--alerta); }
 .boton.boton--peligro-suave:hover:not(:disabled) { border-color: var(--alerta); background: var(--alerta-fondo); }
+
+/* Importar registros desde CSV */
+.importar__titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.importar__columnas { display: grid; gap: 0.35rem; margin: 0; font-size: 0.875rem; }
+.importar__columnas > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; }
+.importar__columnas dd { margin: 0; color: var(--tinta-suave); }
+.importar code { font-size: 0.8125rem; }
+.importar__codigos { font-size: 0.875rem; }
+.importar__codigos summary { cursor: pointer; color: var(--tinta-suave); }
+.importar__codigos ul { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.importar__errores { max-height: 18rem; overflow: auto; }
+.importar__errores .tabla { font-size: 0.875rem; }
+.importar__resumen { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; font-size: 0.9375rem; }
+.importar__resumen li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--linea); }
+.importar__cifra { color: var(--tinta-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .importar__columnas > div { grid-template-columns: 1fr; gap: 0; }
+}

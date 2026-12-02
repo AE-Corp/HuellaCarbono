@@ -20,6 +20,6 @@ Detalle, criterios de aceptación y dependencias en `tasks/plan.md`.
 - [ ] Checkpoint 3: de cualquier cifra del PDF a la fuente oficial
 
 ## Fase 4 — Escala y análisis (detallar tras el checkpoint 3)
-- [ ] T7a. Importación CSV: API con validación por fila
-- [ ] T7b. Importación CSV: pantalla, plantilla e informe de errores
+- [x] T7a. Importación CSV: API con validación por fila
+- [x] T7b. Importación CSV: pantalla, plantilla e informe de errores
 - [ ] T8. Dashboards por instalación, categoría y serie mensual

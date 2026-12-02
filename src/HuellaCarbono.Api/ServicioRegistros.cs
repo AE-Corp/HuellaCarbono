@@ -19,12 +19,7 @@ public static class ServicioRegistros
     public static async Task<RegistroConDocumento?> BuscarDocumentoAsync(NpgsqlConnection conn, NpgsqlTransaction tx,
         long organizacionId, string documento, long? excluirId)
     {
-        await using (var bloquear = conn.Comando(tx,
-            "select pg_advisory_xact_lock(hashtext('registro_actividad.referencia_doc'), @org::int)",
-            ("org", (int)organizacionId)))
-        {
-            await bloquear.ExecuteNonQueryAsync();
-        }
+        await BloquearDocumentosAsync(conn, tx, organizacionId);
 
         await using var cmd = conn.Comando(tx,
             "select r.id, p.anio, r.referencia_doc from registro_actividad r join periodo_reporte p on p.id = r.periodo_id " +
@@ -33,6 +28,34 @@ public static class ServicioRegistros
             ("org", organizacionId), ("d", documento), ("excluir", excluirId));
         await using var r = await cmd.ExecuteReaderAsync();
         return await r.ReadAsync() ? new RegistroConDocumento(r.GetInt64(0), r.GetInt16(1), r.GetString(2)) : null;
+    }
+
+    // Un bloqueo por organización hasta el fin de la transacción: dos personas no pueden guardar la misma
+    // factura a la vez (formulario o importación).
+    public static async Task BloquearDocumentosAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long organizacionId)
+    {
+        await using var bloquear = conn.Comando(tx,
+            "select pg_advisory_xact_lock(hashtext('registro_actividad.referencia_doc'), @org::int)",
+            ("org", (int)organizacionId));
+        await bloquear.ExecuteNonQueryAsync();
+    }
+
+    // Facturas de la lista que ya están registradas en la organización, por factura en minúsculas.
+    public static async Task<Dictionary<string, RegistroConDocumento>> BuscarDocumentosAsync(NpgsqlConnection conn,
+        NpgsqlTransaction tx, long organizacionId, IReadOnlyCollection<string> documentos)
+    {
+        var encontrados = new Dictionary<string, RegistroConDocumento>();
+        if (documentos.Count == 0) return encontrados;
+        await BloquearDocumentosAsync(conn, tx, organizacionId);
+        await using var cmd = conn.Comando(tx,
+            "select r.id, p.anio, r.referencia_doc, lower(trim(r.referencia_doc)) from registro_actividad r " +
+            "join periodo_reporte p on p.id = r.periodo_id " +
+            "where p.organizacion_id = @org and lower(trim(r.referencia_doc)) = any(@docs) order by r.id",
+            ("org", organizacionId), ("docs", documentos.Select(d => d.ToLowerInvariant()).ToArray()));
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+            encontrados.TryAdd(r.GetString(3), new RegistroConDocumento(r.GetInt64(0), r.GetInt16(1), r.GetString(2)));
+        return encontrados;
     }
 
     public sealed record RegistroConDocumento(long Id, int AnioPeriodo, string Documento);
