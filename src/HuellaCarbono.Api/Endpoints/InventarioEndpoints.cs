@@ -8,8 +8,6 @@ using Npgsql;
 
 namespace HuellaCarbono.Api.Endpoints;
 
-// Todo lo que se lee o escribe aquí queda limitado a la organización del usuario autenticado.
-// Un recurso de otra organización se trata como inexistente (404), sin revelar que existe.
 public static class InventarioEndpoints
 {
     public static void MapInventario(this RouteGroupBuilder api)
@@ -18,8 +16,6 @@ public static class InventarioEndpoints
         var escritura = api.MapGroup("").RequireAuthorization("Escritura");
         var administracion = api.MapGroup("").RequireAuthorization("Admin");
 
-        // Crea el período de un año para la organización (p. ej. el año anterior, que es el que se reporta,
-        // o el año base). Desde 1990 hasta el año siguiente al actual.
         administracion.MapPost("/periodos", async (NuevoPeriodo n, ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
             var maximo = DateTime.UtcNow.Year + 1;
@@ -81,7 +77,6 @@ public static class InventarioEndpoints
             return Results.Ok(lista);
         });
 
-        // El catálogo de categorías es común a todas las organizaciones.
         lectura.MapGet("/categorias", async (NpgsqlDataSource ds) =>
         {
             await using var cmd = ds.Comando("select id, alcance::text, codigo, nombre from categoria_emision order by id");
@@ -92,8 +87,6 @@ public static class InventarioEndpoints
             return Results.Ok(lista);
         });
 
-        // Unidades con las que un registro encontrará factor al calcular: mismas reglas que el cálculo
-        // (categoría, región de la instalación y vigencia a la fecha de inicio). Si no hay, `motivo` dice qué falta.
         lectura.MapGet("/unidades-aplicables", async (int categoria, long instalacion, DateOnly fecha,
             ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
@@ -117,7 +110,6 @@ public static class InventarioEndpoints
             });
         });
 
-        // Registros del período con su emisión vigente (null si aún no se calcula).
         lectura.MapGet("/registros", async (long periodo, ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
             await using var cmd = ds.Comando(
@@ -266,8 +258,6 @@ public static class InventarioEndpoints
             }
         });
 
-        // Elimina un registro (mismas reglas que la edición). El total del período se actualiza solo:
-        // los cálculos del registro se borran con él.
         escritura.MapDelete("/registros/{id:long}", async (long id, ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
             var u = user.Usuario();
