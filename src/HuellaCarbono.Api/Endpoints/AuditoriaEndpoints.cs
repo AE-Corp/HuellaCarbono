@@ -43,7 +43,6 @@ public static class AuditoriaEndpoints
         (string, object?)[] filtro =
             [("org", user.Usuario().OrganizacionId), ("e", entidad), ("i", id), ("d", desde), ("h", hasta)];
 
-        // Total de entradas con el filtro, para que la pantalla muestre "X–Y de Z" y el número de páginas.
         int total;
         await using (var contar = ds.Comando("select count(*) " + DesdeYFiltro, filtro))
             total = (int)(long)(await contar.ExecuteScalarAsync())!;

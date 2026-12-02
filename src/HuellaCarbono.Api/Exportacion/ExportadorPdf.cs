@@ -4,12 +4,6 @@ using QuestPDF.Infrastructure;
 
 namespace HuellaCarbono.Api.Exportacion;
 
-// Informe PDF del período (A4 horizontal), diseño "cabecera oscura":
-// - Primera página: banda oscura con el título, el total y una barra con el peso de cada alcance.
-// - Tarjetas por alcance y tabla de registros agrupada por alcance, con subtotales y total final.
-// - Cada alcance conserva su color en todo el informe (los mismos de la pantalla de Inventario).
-// - Páginas siguientes: cabecera breve, encabezado de tabla repetido y pie con número de página.
-// Medidas en puntos (1 pt = 4/3 px). QuestPDF se usa con su licencia Community
 // (gratuita para organizaciones que facturan menos de 1 M USD al año).
 public static class ExportadorPdf
 {

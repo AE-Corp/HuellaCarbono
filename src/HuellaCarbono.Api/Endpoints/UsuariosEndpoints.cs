@@ -98,7 +98,7 @@ public static class UsuariosEndpoints
             activoActual = r.GetBoolean(1);
         }
 
-        // Siempre debe quedar al menos un administrador activo en la organización.
+        // Siempre debe quedar al menos un administrador activo en la organizacion.
         var dejaDeSerAdminActivo = rolActual == Roles.Admin && activoActual && (e.Rol != Roles.Admin || !activo);
         if (dejaDeSerAdminActivo)
         {
@@ -109,7 +109,7 @@ public static class UsuariosEndpoints
                 return Resp.Error(409, "ultimo_admin", "Debe quedar al menos un administrador activo.");
         }
 
-        // Si cambia el rol o el estado se sube la versión de sesión: sus sesiones abiertas se cierran.
+        // Si se cambio el rol o estado se sube la version de sesionpara invalidar tokens de acceso.
         await using (var actualizar = conn.Comando(tx,
             "update usuario set nombre = @n, rol = @r::rol_usuario, activo = @a, " +
             "version_sesion = case when rol::text <> @r or activo <> @a then version_sesion + 1 else version_sesion end " +

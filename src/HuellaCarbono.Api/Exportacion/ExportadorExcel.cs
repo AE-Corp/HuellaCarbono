@@ -2,13 +2,6 @@ using ClosedXML.Excel;
 
 namespace HuellaCarbono.Api.Exportacion;
 
-// Libro con el mismo lenguaje visual que el PDF (Paleta):
-// - Resumen: banda oscura con el título, bloque con el total y tabla por alcance con su color,
-//   porcentaje con barra de datos y fila de total.
-// - Registros: una fila por registro, sin subtotales intercalados para que se pueda filtrar y ordenar.
-//   El alcance va marcado con su color y un registro sin cálculo deja la celda de kg vacía en rojo.
-// Cifras y fechas van como valores (no texto) y los textos se asignan como texto:
-// un valor que empieza con "=" nunca se convierte en fórmula.
 public static class ExportadorExcel
 {
     private const string FormatoKg = "#,##0.00";
@@ -64,7 +57,6 @@ public static class ExportadorExcel
         LineaBanda(hoja, 4, $"{informe.Organizacion} · Período {informe.Anio} {estado} · Generado el {generado} UTC",
             Paleta.BandaSecundario, 10, negrita: false, alto: 18);
 
-        // Total del período (filas 7 y 8)
         var bloqueTotal = hoja.Range(7, 1, 8, ColUltima);
         bloqueTotal.Style.Fill.SetBackgroundColor(C(Paleta.FondoTotal));
         hoja.Range(7, 1, 7, ColUltima).Merge();

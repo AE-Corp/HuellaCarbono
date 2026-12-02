@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace HuellaCarbono.Api.Exportacion;
 
-// Datos de un período listos para exportar. No depende de la base de datos ni del formato de salida.
 public sealed record FilaInforme(
     long Id,
     string Alcance,
@@ -32,7 +31,6 @@ public sealed record InformeInventario(
         ["3"] = "Alcance 3 · Cadena de valor",
     };
 
-    // Siempre los tres alcances, en orden, aunque alguno no tenga registros.
     public IReadOnlyList<TotalAlcance> PorAlcance => NombresAlcance
         .Select(a => new TotalAlcance(a.Key, a.Value,
             Registros.Count(r => r.Alcance == a.Key),
