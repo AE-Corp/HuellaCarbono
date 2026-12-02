@@ -9,7 +9,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls("http://localhost:5080");
+// Por defecto solo escucha en este equipo. Para probar la app móvil desde un teléfono en la misma red:
+//   dotnet run --project src/HuellaCarbono.Api -- --Api:Urls=http://0.0.0.0:5080
+builder.WebHost.UseUrls(builder.Configuration["Api:Urls"] ?? "http://localhost:5080");
 
 var cadena = builder.Configuration.GetConnectionString("Huella")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:Huella");

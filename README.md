@@ -121,3 +121,8 @@ Resultado esperado del resumen: Alcance 1 = 3,694 tCO2e, Alcance 2 = 1,750, Alca
 - `tests/HuellaCarbono.Motor.Tests` tests xunit del motor
 - `web/` frontend (Vite + React + TypeScript)
 - `docs/api.md` diseño completo de la API (lo implementado es un subconjunto)
+
+## App móvil
+En `mobile/` está la app para iOS y Android (Expo) para el trabajo de terreno: consultar el inventario y
+registrar actividad. Cómo ejecutarla: `mobile/README.md`.
+

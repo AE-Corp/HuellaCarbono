@@ -1,0 +1,62 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, avisarSesionExpirada, ErrorApi } from "./api";
+import type { Sesion } from "./tipos";
+
+type Valor = {
+  usuario: Sesion | null;
+  cargando: boolean;
+  ingresar: (email: string, clave: string) => Promise<void>;
+  salir: () => Promise<void>;
+};
+
+const Contexto = createContext<Valor | null>(null);
+
+export class ClaveTemporalError extends Error {}
+
+export function ProveedorSesion({ children }: { children: ReactNode }) {
+  const [usuario, setUsuario] = useState<Sesion | null>(null);
+  const [cargando, setCargando] = useState(true);
+
+  // Al abrir la app se recupera la sesión guardada (cookie), si sigue vigente.
+  useEffect(() => {
+    api.yo()
+      .then((s) => setUsuario(s.debeCambiarClave ? null : s))
+      .catch(() => setUsuario(null))
+      .finally(() => setCargando(false));
+    avisarSesionExpirada(() => setUsuario(null));
+    return () => avisarSesionExpirada(null);
+  }, []);
+
+  const ingresar = useCallback(async (email: string, clave: string) => {
+    const s = await api.login(email, clave);
+    if (s.debeCambiarClave) {
+      // El cambio de contraseña temporal se hace en la web (la app móvil es solo para el trabajo de terreno).
+      await api.salir().catch(() => undefined);
+      throw new ClaveTemporalError(
+        "Tu contraseña es temporal. Ingresa primero en la versión web para cambiarla y luego vuelve a la app.");
+    }
+    setUsuario(s);
+  }, []);
+
+  const salir = useCallback(async () => {
+    try {
+      await api.salir();
+    } catch (e) {
+      if (!(e instanceof ErrorApi)) throw e;
+    } finally {
+      setUsuario(null);
+    }
+  }, []);
+
+  const valor = useMemo(() => ({ usuario, cargando, ingresar, salir }), [usuario, cargando, ingresar, salir]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+export function useSesion(): Valor {
+  const v = useContext(Contexto);
+  if (!v) throw new Error("useSesion fuera de ProveedorSesion");
+  return v;
+}
+
+// Administradores y analistas registran; revisores y auditores solo consultan (igual que la web).
+export const puedeEscribir = (s: Sesion | null) => s?.rol === "admin" || s?.rol === "analista";
