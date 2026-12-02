@@ -35,6 +35,12 @@ Para los factores propios de cada organización (página «Factores de emisión�
 docker exec -i pg-huella psql -U postgres -d huella < db/10_factores_organizacion.sql
 ```
 
+Para mantener el catálogo común de factores (el que comparten todas las organizaciones y la app no deja editar),
+instala las funciones de mantenimiento y sigue la guía `docs/catalogo-comun.md`:
+```bash
+docker exec -i pg-huella psql -U postgres -d huella < db/11_mantenimiento_catalogo.sql
+```
+
 **3. Tests del motor**
 ```bash
 dotnet test

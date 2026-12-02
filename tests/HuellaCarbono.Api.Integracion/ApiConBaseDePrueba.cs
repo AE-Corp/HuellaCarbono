@@ -62,6 +62,14 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
         return c;
     }
 
+    // Conexión directa a la base de prueba, para probar funciones SQL de mantenimiento (db/11).
+    public async Task<NpgsqlConnection> ConexionAsync()
+    {
+        var conn = new NpgsqlConnection(Cadena(_base));
+        await conn.OpenAsync();
+        return conn;
+    }
+
     public const string Clave = "Clave-de-prueba-2026";
 
     // Crea una organización nueva con su administrador y devuelve el cliente ya autenticado.
