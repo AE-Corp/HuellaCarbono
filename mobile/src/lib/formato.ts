@@ -1,4 +1,4 @@
-import type { CodigoAlcance } from "./tipos";
+import type { CodigoAlcance, Rol } from "./tipos";
 
 const kg = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
 const toneladas = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 3 });
@@ -7,6 +7,11 @@ const cantidad = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 4 });
 export const formatoKg = (v: number) => kg.format(v);
 export const formatoTonelada = (v: number) => toneladas.format(v);
 export const formatoCantidad = (v: number) => cantidad.format(v);
+
+// Mismos nombres que la web (web/src/formato.ts).
+export const NOMBRE_ROL: Record<Rol, string> = {
+  admin: "Administrador", analista: "Analista", revisor: "Revisor", auditor: "Auditor",
+};
 
 export const NOMBRE_ALCANCE: Record<CodigoAlcance, string> = { "1": "Alcance 1", "2": "Alcance 2", "3": "Alcance 3" };
 

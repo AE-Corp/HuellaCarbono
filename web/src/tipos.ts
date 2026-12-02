@@ -72,7 +72,8 @@ export type Sesion = {
   nombre: string;
   email: string;
   rol: Rol;
-  organizacion: { id: number; nombre: string };
+  // logo: URL de la imagen en la API, o null si la organización no tiene.
+  organizacion: { id: number; nombre: string; logo: string | null };
   debeCambiarClave: boolean;
 };
 
@@ -104,7 +105,7 @@ export type DatosInstalacion = {
   region: string | null;
 };
 
-export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor";
+export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion";
 
 // Factor de emisión: del catálogo común (propio = false) o de la organización (propio = true).
 export type FactorEmision = {

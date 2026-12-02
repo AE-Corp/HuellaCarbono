@@ -1,5 +1,5 @@
 import type {
-  Categoria, DatosRegistro, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UnidadesAplicables,
+  Categoria, DatosRegistro, InformeImportacion, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UnidadesAplicables,
 } from "./tipos";
 
 // Dirección de la API. En desarrollo, la IP del computador en la red wifi (el teléfono no ve "localhost"):
@@ -74,4 +74,18 @@ export const api = {
   editarRegistro: (id: number, datos: DatosRegistro) => pedir<void>(`/registros/${id}`, { method: "PUT", body: datos }),
   eliminarRegistro: (id: number) => pedir<{ kgDescontados: number | null }>(`/registros/${id}`, { method: "DELETE" }),
   calcular: (periodo: number) => pedir<ResultadoCalculo>(`/periodos/${periodo}/calcular`, { method: "POST" }),
+
+  // Importación en dos pasos, igual que la web: validar (no guarda nada) y luego importar (todo o nada).
+  validarImportacion: (periodo: number, archivo: ArchivoImportacion) =>
+    pedir<InformeImportacion>(`/periodos/${periodo}/importar`, { method: "POST", body: cuerpoImportacion(archivo, false) }),
+  importar: (periodo: number, archivo: ArchivoImportacion) =>
+    pedir<{ loteId: number; creados: number }>(`/periodos/${periodo}/importar`,
+      { method: "POST", body: cuerpoImportacion(archivo, true) }),
 };
+
+// Un CSV viaja como texto; un .xlsx, en base64.
+export type ArchivoImportacion = { nombre: string; formato: "csv" | "xlsx"; contenido: string };
+const cuerpoImportacion = (a: ArchivoImportacion, confirmar: boolean) =>
+  a.formato === "xlsx"
+    ? { archivo: a.nombre, formato: "xlsx", contenidoBase64: a.contenido, confirmar }
+    : { archivo: a.nombre, formato: "csv", contenido: a.contenido, confirmar };

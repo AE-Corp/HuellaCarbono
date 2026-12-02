@@ -4,19 +4,21 @@ namespace HuellaCarbono.Api.Datos;
 
 public sealed record FilaUsuario(
     long Id, long OrganizacionId, string OrganizacionNombre, string Nombre, string Email, string Rol,
-    bool Activo, bool DebeCambiarClave, int Version, string Hash, int Intentos, DateTime? BloqueadoHasta);
+    bool Activo, bool DebeCambiarClave, int Version, string Hash, int Intentos, DateTime? BloqueadoHasta,
+    DateTime? LogoActualizado = null);
 
 public static class RepoUsuarios
 {
     private const string Seleccion =
         "select u.id, u.organizacion_id, o.nombre, u.nombre, u.email, u.rol::text, u.activo, u.debe_cambiar_clave, " +
-        "u.version_sesion, u.hash_clave, u.intentos_fallidos, u.bloqueado_hasta " +
+        "u.version_sesion, u.hash_clave, u.intentos_fallidos, u.bloqueado_hasta, o.logo_actualizado " +
         "from usuario u join organizacion o on o.id = u.organizacion_id ";
 
     private static FilaUsuario Leer(NpgsqlDataReader r) => new(
         r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5),
         r.GetBoolean(6), r.GetBoolean(7), r.GetInt32(8), r.GetString(9), r.GetInt16(10),
-        r.IsDBNull(11) ? null : r.GetFieldValue<DateTime>(11));
+        r.IsDBNull(11) ? null : r.GetFieldValue<DateTime>(11),
+        r.IsDBNull(12) ? null : r.GetFieldValue<DateTime>(12));
 
     public static async Task<FilaUsuario?> PorEmailAsync(NpgsqlDataSource ds, string email)
     {

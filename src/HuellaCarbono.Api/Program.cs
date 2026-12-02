@@ -107,6 +107,7 @@ api.MapAuditoria();
 api.MapFactores();
 api.MapCierrePeriodo();
 api.MapImportacion();
+api.MapOrganizacion();
 
 if (app.Environment.IsDevelopment())
     await Arranque.PrepararUsuarioDemoAsync(fuente, app.Configuration, app.Logger);

@@ -5,9 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Boton } from "@/componentes/Boton";
+import { LogoOrganizacion } from "@/componentes/LogoOrganizacion";
+import { MenuPrincipal } from "@/componentes/MenuPrincipal";
 import { Mensaje } from "@/componentes/Mensaje";
 import { api } from "@/lib/api";
-import { ESTADOS, NOMBRE_ALCANCE, fechaVisible, formatoCantidad, formatoKg, formatoTonelada, unidadVisible } from "@/lib/formato";
+import { ESTADOS, NOMBRE_ALCANCE, NOMBRE_ROL, fechaVisible, formatoCantidad, formatoKg, formatoTonelada, unidadVisible } from "@/lib/formato";
 import { puedeEscribir, useSesion } from "@/lib/sesion";
 import { useTema, type Tema } from "@/lib/tema";
 import type { CodigoAlcance, Periodo, Registro, Resumen } from "@/lib/tipos";
@@ -19,6 +21,7 @@ export default function Inventario() {
   const insets = useSafeAreaInsets();
   const { usuario, cargando: cargandoSesion, salir } = useSesion();
   const escribe = puedeEscribir(usuario);
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [periodoId, setPeriodoId] = useState<number | null>(null);
@@ -110,7 +113,6 @@ export default function Inventario() {
 
   const encabezado = (
     <View style={estilos.encabezado}>
-      <Text style={{ color: t.tintaSuave, fontSize: 14 }}>{usuario.organizacion.nombre}</Text>
 
       {periodos.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.periodos}
@@ -163,12 +165,28 @@ export default function Inventario() {
     <View style={{ flex: 1, backgroundColor: t.fondo}}>
       <Stack.Screen options={{
         title: periodo ? `Inventario ${periodo.anio}` : "Inventario",
+        headerTitle: ({ children }) => (
+          <View style={estilos.titulo} accessible accessibilityRole="header"
+            accessibilityLabel={`${children}. Sesión de ${usuario.nombre}, ${NOMBRE_ROL[usuario.rol]}`}>
+            <Text style={{ color: t.tinta, fontSize: 17, fontWeight: "700" }} numberOfLines={1}>{children}</Text>
+            <Text style={{ color: t.tintaSuave, fontSize: 12 }} numberOfLines={1}>
+              {usuario.nombre} · {NOMBRE_ROL[usuario.rol]}
+            </Text>
+          </View>
+        ),
+        headerLeft: () => <LogoOrganizacion organizacion={usuario.organizacion} />,
         headerRight: () => (
-          <Pressable onPress={confirmarSalida} accessibilityRole="button" hitSlop={12}>
-            <Ionicons name="exit-outline" size={24} color={t.tinta} />
+          <Pressable onPress={() => setMenuAbierto(true)} accessibilityRole="button" accessibilityLabel="Menú" hitSlop={12}>
+            <Ionicons name="menu" size={26} color={t.tinta} />
           </Pressable>
         ),
       }} />
+
+      <MenuPrincipal visible={menuAbierto} onCerrar={() => setMenuAbierto(false)} onSalir={confirmarSalida}
+        onImportar={escribe && periodo && !periodo.bloqueado ? () => {
+          setAviso(null);
+          router.push({ pathname: "/importar", params: { periodoId: String(periodo.id), anio: String(periodo.anio) } });
+        } : null} />
 
       {cargando ? (
         <Centro><ActivityIndicator color={t.tinta} /></Centro>
@@ -281,6 +299,7 @@ function Centro({ children }: { children: React.ReactNode }) {
 
 const estilos = StyleSheet.create({
   encabezado: { gap: 14, marginBottom: 12 },
+  titulo: { alignItems: "center", maxWidth: 240 },
   periodos: { gap: 8 },
   chip: { paddingHorizontal: 16, minHeight: 40, justifyContent: "center", borderRadius: 20, borderWidth: 1 },
   tarjeta: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },

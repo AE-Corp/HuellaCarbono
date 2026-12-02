@@ -208,6 +208,7 @@ if [ "$TIENE_ESQUEMA" != "t" ]; then
   psql_bd < db/02_seed.sql
 fi
 psql_bd < db/03_auth.sql
+psql_bd < db/12_logo_organizacion.sql
 ok "esquema y usuarios al día"
 
 if [ ! -d web/node_modules ]; then

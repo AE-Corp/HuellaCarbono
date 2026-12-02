@@ -428,3 +428,6 @@
 /* En la barra lateral ocupa todo el ancho */
 .tema--lateral { display: flex; }
 .tema--lateral .tema__opcion { flex: 1; }
+
+/* Logo de la organización en lugar de las iniciales; fondo claro fijo porque muchos logos son oscuros o transparentes */
+.perfil__avatar--logo { padding: 2px; border: 1px solid var(--linea); border-radius: var(--radio-1); background: #fff; object-fit: contain; }

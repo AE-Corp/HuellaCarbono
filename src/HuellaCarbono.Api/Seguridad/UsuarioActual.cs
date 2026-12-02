@@ -50,7 +50,13 @@ public static class Sesion
         nombre = u.Nombre,
         email = u.Email,
         rol = u.Rol,
-        organizacion = new { id = u.OrganizacionId, nombre = u.OrganizacionNombre },
+        organizacion = new
+        {
+            id = u.OrganizacionId,
+            nombre = u.OrganizacionNombre,
+            // La versión en la URL evita que el navegador muestre un logo anterior guardado en caché.
+            logo = u.LogoActualizado is { } v ? $"/api/v1/organizacion/logo?v={v.Ticks}" : null,
+        },
         debeCambiarClave = u.DebeCambiarClave,
     };
 }

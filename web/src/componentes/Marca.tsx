@@ -9,7 +9,7 @@ export function Marca({ href = "#/" }: { href?: string }) {
         <i style={{ flexGrow: 3, background: "var(--alcance-2)" }} />
         <i style={{ flexGrow: 2, background: "var(--alcance-3)" }} />
       </span>
-      Inventario de emisiones
+      HUELLA
     </a>
   );
 }

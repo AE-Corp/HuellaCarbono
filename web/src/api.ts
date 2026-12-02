@@ -85,6 +85,11 @@ export const api = {
   cambiarClave: (claveActual: string, claveNueva: string) =>
     pedir<Sesion>("/api/v1/auth/cambiar-clave", enviar("POST", { claveActual, claveNueva })),
 
+  // Organización (administradores). El logo viaja en base64, sin el prefijo "data:…;base64,".
+  editarOrganizacion: (nombre: string) => pedir<void>("/api/v1/organizacion", enviar("PUT", { nombre })),
+  subirLogo: (contenidoBase64: string) => pedir<void>("/api/v1/organizacion/logo", enviar("PUT", { contenidoBase64 })),
+  quitarLogo: () => pedir<void>("/api/v1/organizacion/logo", { method: "DELETE" }),
+
   // Usuarios de la organización (administradores)
   usuarios: () => pedir<UsuarioOrg[]>("/api/v1/usuarios"),
   crearUsuario: (datos: NuevoUsuario) => pedir<{ id: number }>("/api/v1/usuarios", enviar("POST", datos)),

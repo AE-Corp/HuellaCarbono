@@ -39,3 +39,25 @@
 }
 
 .instalaciones__nota { margin-top: 1rem; max-width: 52ch; }
+
+/* Campo de logo: vista previa y botones para elegir o quitar la imagen */
+.logo-campo { display: flex; align-items: center; gap: 1rem; }
+.logo-campo__vista {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border: 1px dashed var(--borde-campo);
+  border-radius: var(--radio-1);
+  background: var(--campo);
+  color: var(--tinta-suave);
+}
+.logo-campo__vista img { width: 100%; height: 100%; object-fit: contain; }
+.logo-campo__acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.logo-campo__acciones label { display: inline-flex; align-items: center; }
+/* El input de archivo está oculto: el foco del teclado se muestra en su etiqueta-botón */
+.logo-campo__acciones label:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
+.logo-campo__opcional { font-weight: 400; color: var(--tinta-suave); }
+.boton--inactivo { opacity: 0.55; pointer-events: none; }

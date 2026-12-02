@@ -41,6 +41,12 @@ instala las funciones de mantenimiento y sigue la guía `docs/catalogo-comun.md`
 docker exec -i pg-huella psql -U postgres -d huella < db/11_mantenimiento_catalogo.sql
 ```
 
+Para el logo de la organización (sección «Organización» de «Mi cuenta», solo administradores) aplica esta migración. Es obligatoria:
+sin ella falla el ingreso. `./iniciar.sh` ya la aplica en cada arranque.
+```bash
+docker exec -i pg-huella psql -U postgres -d huella < db/12_logo_organizacion.sql
+```
+
 **3. Tests del motor**
 ```bash
 dotnet test

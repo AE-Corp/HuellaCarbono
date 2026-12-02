@@ -96,7 +96,9 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
         <div className="marco__pie">
           <SelectorTema className="tema--lateral" />
           <div className="perfil">
-            <span className="perfil__avatar" aria-hidden="true">{iniciales}</span>
+            {usuario.organizacion.logo
+              ? <img className="perfil__avatar perfil__avatar--logo" src={usuario.organizacion.logo} alt="" />
+              : <span className="perfil__avatar" aria-hidden="true">{iniciales}</span>}
             <p className="perfil__datos">
               <strong>{usuario.nombre}</strong>
               <span>{usuario.organizacion.nombre} · {ROLES[usuario.rol].nombre}</span>

@@ -7,7 +7,8 @@ export type Sesion = {
   nombre: string;
   email: string;
   rol: Rol;
-  organizacion: { id: number; nombre: string };
+  // logo: ruta de la imagen en la API (/api/v1/organizacion/logo?v=…), o null si la organización no tiene.
+  organizacion: { id: number; nombre: string; logo: string | null };
   debeCambiarClave: boolean;
 };
 
@@ -58,4 +59,14 @@ export type DatosRegistro = {
   cantidad: number;
   unidad: string;
   referenciaDoc: string | null;
+};
+
+export type ErrorImportacion = { fila: number; columna: string | null; mensaje: string };
+
+export type InformeImportacion = {
+  filas: number;
+  validas: number;
+  totalErrores: number;
+  errores: ErrorImportacion[];
+  resumen: { categoria: string; unidad: string; filas: number; cantidad: number }[];
 };

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
+import { FormOrganizacion } from "./componentes/FormOrganizacion";
 import { Marco } from "./componentes/Marco";
 import { ROLES } from "./formato";
 import { useSesion } from "./sesion";
@@ -57,6 +58,13 @@ export default function Cuenta() {
             <div><dt>Organización</dt><dd>{usuario.organizacion.nombre}</dd></div>
             <div><dt>Rol</dt><dd>{ROLES[usuario.rol].nombre}</dd></div>
           </dl>
+        )}
+
+        {!forzado && usuario.rol === "admin" && (
+          <>
+            <h2 className="seccion__titulo acceso__subtitulo">Organización</h2>
+            <FormOrganizacion />
+          </>
         )}
 
         <h2 className="seccion__titulo acceso__subtitulo">Cambiar contraseña</h2>

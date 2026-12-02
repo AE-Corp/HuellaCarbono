@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Boton } from "@/componentes/Boton";
 import { Campo } from "@/componentes/Campo";
+import { Marca } from "@/componentes/Marca";
 import { Mensaje } from "@/componentes/Mensaje";
 import { URL_API } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
@@ -40,8 +41,7 @@ export default function Ingresar() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
           <View style={estilos.marca}>
-            <View style={[estilos.logo, { backgroundColor: t.alcance["1"] }]} />
-            <Text style={[estilos.nombre, { color: t.tinta }]}>Huella Carbono</Text>
+            <Marca t={t} />
           </View>
           <Text style={[estilos.titulo, { color: t.tinta }]}>Ingresar</Text>
           <Text style={{ color: t.tintaSuave, fontSize: 15, lineHeight: 21 }}>
@@ -65,9 +65,7 @@ export default function Ingresar() {
 
 const estilos = StyleSheet.create({
   contenido: { padding: 24, gap: 18, flexGrow: 1, justifyContent: "center" },
-  marca: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
-  logo: { width: 28, height: 28, borderRadius: 8 },
-  nombre: { fontSize: 18, fontWeight: "700" },
+  marca: { marginBottom: 12 },
   titulo: { fontSize: 30, fontWeight: "800" },
   servidor: { fontSize: 12, textAlign: "center", marginTop: 8 },
 });

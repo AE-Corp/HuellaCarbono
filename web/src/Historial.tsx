@@ -11,6 +11,7 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   usuario: "Usuario",
   periodo: "Período",
   factor: "Factor de emisión",
+  organizacion: "Organización",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -35,6 +36,7 @@ const CAMPOS: Record<string, string> = {
   referencia_doc: "Documento",
   estado: "Estado",
   nombre: "Nombre",
+  logo: "Logo",
   tipo: "Tipo",
   pais: "País",
   region: "Región",
