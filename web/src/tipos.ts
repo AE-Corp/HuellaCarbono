@@ -158,7 +158,13 @@ export type EntradaAuditoria = {
   usuario: { id: number; nombre: string; email: string };
 };
 
-export type PaginaAuditoria = { elementos: EntradaAuditoria[]; pagina: number; hayMas: boolean };
+export type PaginaAuditoria = {
+  elementos: EntradaAuditoria[];
+  pagina: number;
+  tamano: number;
+  total: number;
+  hayMas: boolean;
+};
 
 export type FiltroAuditoria = {
   entidad?: EntidadAuditada | "";

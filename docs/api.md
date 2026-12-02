@@ -8,6 +8,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 | POST | `/auth/login` | Emite token |
 | GET/PUT | `/organizacion` | Datos y enfoque de límite organizacional |
 | CRUD | `/instalaciones` | Instalaciones y centros de costo |
+| DELETE | `/instalaciones/{id}` | Solo admin. Solo si no tiene registros de actividad (si los tiene: 409 `tiene_registros`) |
 | CRUD | `/proveedores` | Proveedores |
 | CRUD | `/usuarios` | Solo admin |
 
@@ -21,6 +22,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/factores?categoria=&region=&anio=` | Consulta de factores |
+| PUT / DELETE | `/factores/{id}` | Solo admin y solo factores propios (catálogo común: 403). Usado en un período cerrado: 409 `usado_en_periodo_cerrado`. Responde `{ calculosAnulados }`: los cálculos de períodos abiertos que lo usaban quedan sin calcular |
 | GET | `/fuentes-factor` | Fuentes y versiones |
 | POST | `/fuentes-factor/importar` | Carga CSV de una fuente nueva (nueva versión) |
 
@@ -70,7 +72,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Auditoría
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/auditoria?entidad=&id=&desde=&hasta=` | Consulta del log (rol auditor) |
+| GET | `/auditoria?entidad=&id=&desde=&hasta=&pagina=&tamano=` | Consulta del log (admin y auditor). Paginada: `tamano` 1–100 (50 por defecto); responde `{ elementos, pagina, tamano, total, hayMas }` |
 
 ## Convenciones
 - Errores: `{ "codigo": "...", "mensaje": "...", "detalle": [...] }`.

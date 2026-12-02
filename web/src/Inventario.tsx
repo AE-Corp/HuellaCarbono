@@ -310,6 +310,7 @@ export default function Inventario() {
               </div>
             </div>
             <TablaRegistros
+                key={periodo.id}
                 registros={registros}
                 sinFactor={sinFactor}
                 editandoId={panelAbierto ? editando?.id ?? null : null}

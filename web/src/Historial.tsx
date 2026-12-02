@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Marco } from "./componentes/Marco";
+import { Paginacion } from "./componentes/Paginacion";
 import { formatoFechaHoraCorta, isoDesdeFechaCorta, mascaraFechaCorta } from "./formato";
 import type { EntidadAuditada, EntradaAuditoria, FiltroAuditoria } from "./tipos";
 
@@ -119,6 +120,8 @@ const TONO_ACCION: Record<string, string> = {
   reabrir: "estado--aviso",
 };
 
+const TAMANO_INICIAL = 25;
+
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
 
 export default function Historial() {
@@ -126,7 +129,9 @@ export default function Historial() {
   const [filtro, setFiltro] = useState<FiltroAuditoria>(borrador);
   const [lista, setLista] = useState<EntradaAuditoria[]>([]);
   const [pagina, setPagina] = useState(1);
-  const [hayMas, setHayMas] = useState(false);
+  const [tamano, setTamano] = useState(TAMANO_INICIAL);
+  const [total, setTotal] = useState(0);
+  const arribaDeLaTabla = useRef<HTMLDivElement>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Fechas del filtro tal como se escriben (dd/mm/aa); al filtrar se convierten a ISO para la API.
@@ -143,13 +148,20 @@ export default function Historial() {
       return nuevas;
     });
 
-  const cargar = useCallback(async (f: FiltroAuditoria, p: number) => {
+  const cargar = useCallback(async (f: FiltroAuditoria, p: number, t: number) => {
     setCargando(true);
     try {
-      const res = await api.auditoria(f, p);
-      setLista((previa) => (p === 1 ? res.elementos : [...previa, ...res.elementos]));
+      const res = await api.auditoria(f, p, t);
+      // Si entre tanto se borraron entradas y la página quedó fuera de rango, se va a la última.
+      const ultima = Math.max(1, Math.ceil(res.total / res.tamano));
+      if (res.elementos.length === 0 && res.pagina > ultima) {
+        await cargar(f, ultima, t);
+        return;
+      }
+      setLista(res.elementos);
       setPagina(res.pagina);
-      setHayMas(res.hayMas);
+      setTotal(res.total);
+      setAbiertas(new Set());
       setError(null);
     } catch (e) {
       setError(mensajeDe(e, "No se pudo cargar el historial."));
@@ -158,9 +170,16 @@ export default function Historial() {
     }
   }, []);
 
+  // Un filtro nuevo o un cambio de filas por página vuelven a la primera página.
   useEffect(() => {
-    cargar(filtro, 1);
-  }, [cargar, filtro]);
+    cargar(filtro, 1, tamano);
+  }, [cargar, filtro, tamano]);
+
+  async function irAPagina(p: number) {
+    await cargar(filtro, p, tamano);
+    // La página nueva empieza arriba de la tabla (los controles quedan abajo).
+    arribaDeLaTabla.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
 
   function filtrar(e: FormEvent) {
     e.preventDefault();
@@ -243,7 +262,7 @@ export default function Historial() {
       ) : lista.length === 0 ? (
         <p className="vacio">No hay cambios registrados con esos filtros.</p>
       ) : (
-        <div className="tabla__envoltorio">
+        <div ref={arribaDeLaTabla} className="tabla__envoltorio historial__envoltorio" aria-busy={cargando}>
           <table className="tabla historial__tabla">
             <caption className="solo-lectores">Historial de cambios, del más reciente al más antiguo</caption>
             <thead>
@@ -296,13 +315,9 @@ export default function Historial() {
         </div>
       )}
 
-      {hayMas && (
-        <p className="historial__mas">
-          <button className="boton boton--secundario" type="button" disabled={cargando}
-            onClick={() => cargar(filtro, pagina + 1)}>
-            {cargando ? "Cargando…" : "Ver más"}
-          </button>
-        </p>
+      {total > 0 && (
+        <Paginacion etiqueta="Páginas del historial" pagina={pagina} tamano={tamano} total={total}
+          cargando={cargando} onPagina={irAPagina} onTamano={setTamano} />
       )}
     </div>
     </Marco>

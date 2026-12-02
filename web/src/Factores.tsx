@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { ConfirmarEliminar } from "./componentes/ConfirmarEliminar";
 import { Dialogo } from "./componentes/Dialogo";
 import { FormFactor } from "./componentes/FormFactor";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
+import { Paginacion } from "./componentes/Paginacion";
+import { usePaginacion } from "./componentes/usePaginacion";
 import { ALCANCES, formatoCantidad, formatoFechaCorta } from "./formato";
 import type { Categoria, FactorEmision } from "./tipos";
 
@@ -46,6 +49,9 @@ export default function Factores() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [panelAbierto, setPanelAbierto] = useState(false);
+  const [editando, setEditando] = useState<FactorEmision | null>(null);
+  const [porEliminar, setPorEliminar] = useState<FactorEmision | null>(null);
+  const cerrarPanel = () => { setPanelAbierto(false); setEditando(null); };
 
   const cargar = useCallback(async () => {
     try {
@@ -81,6 +87,8 @@ export default function Factores() {
     return true;
   });
   const hayFiltros = JSON.stringify(filtros) !== JSON.stringify(FILTROS_VACIOS);
+  // Un filtro nuevo vuelve a la primera página.
+  const paginacion = usePaginacion(visibles, 25, JSON.stringify(filtros));
 
   return (
     <Marco>
@@ -178,7 +186,8 @@ export default function Factores() {
             )}
           </div>
         ) : (
-          <div className="tabla__envoltorio">
+          <>
+          <div ref={paginacion.arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
             <table className="tabla">
               <caption className="solo-lectores">Factores de emisión disponibles para tu organización</caption>
               <thead>
@@ -189,11 +198,12 @@ export default function Factores() {
                   <th scope="col" className="tabla__num">kg CO₂e por unidad</th>
                   <th scope="col">Vigencia</th>
                   <th scope="col">Origen</th>
+                  <th scope="col"><span className="solo-lectores">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((f) => (
-                  <tr key={f.id}>
+                {paginacion.visibles.map((f) => (
+                  <tr key={f.id} className={editando?.id === f.id ? "tabla__fila--editando" : undefined}>
                     <td>
                       <span className="categoria">
                         <span className="categoria__marca" style={{ background: ALCANCES[f.alcance].color }} />
@@ -222,33 +232,94 @@ export default function Factores() {
                         {f.propio ? "Propio" : "Catálogo común"}
                       </span>
                     </td>
+                    <td className="tabla__acciones">
+                      {f.propio && (
+                        <>
+                          <button type="button" className="boton boton--chico boton--secundario"
+                            aria-label={`Editar ${f.descripcion}`}
+                            onClick={() => { setAviso(null); setEditando(f); }}>
+                            Editar
+                          </button>
+                          <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
+                            aria-label={`Eliminar ${f.descripcion}`}
+                            onClick={() => { setAviso(null); setPorEliminar(f); }}>
+                            Eliminar
+                          </button>
+                        </>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <Paginacion etiqueta="Páginas de factores" {...paginacion.props} />
+          </>
         )}
         <p className="ayuda instalaciones__nota">
-          Los factores del catálogo común son de solo lectura. Un factor propio no cambia los cálculos ya hechos:
-          vuelve a calcular los períodos abiertos para aplicarlo.
+          Los factores del catálogo común son de solo lectura. Un factor propio nuevo no cambia los cálculos ya hechos:
+          vuelve a calcular los períodos abiertos para aplicarlo. Un factor usado en un período cerrado no se puede
+          editar ni eliminar.
         </p>
       </section>
 
-      <Dialogo abierto={panelAbierto} onCerrar={() => setPanelAbierto(false)} titulo="Nuevo factor" variante="lateral"
-        descripcion="Solo lo verá y usará tu organización. Al calcular, reemplaza al del catálogo común.">
+      <Dialogo abierto={panelAbierto || editando !== null} onCerrar={cerrarPanel} variante="lateral"
+        titulo={editando ? "Editar factor" : "Nuevo factor"}
+        descripcion={editando
+          ? "Los cálculos de períodos abiertos que usan este factor se anularán: tendrás que volver a calcular."
+          : "Solo lo verá y usará tu organización. Al calcular, reemplaza al del catálogo común."}>
         <FormFactor
+          key={editando ? `e-${editando.id}` : "nuevo"}
           categorias={categorias}
           regiones={regiones}
-          onCancelar={() => setPanelAbierto(false)}
-          onCreado={() => {
-            setPanelAbierto(false);
-            // Muestra el factor recién creado aunque no sea vigente hoy.
-            setFiltros({ ...FILTROS_VACIOS, origen: "propios", vigencia: "todas" });
-            setAviso("Factor agregado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros.");
+          factor={editando ?? undefined}
+          onCancelar={cerrarPanel}
+          onListo={(anulados) => {
+            const editado = editando !== null;
+            cerrarPanel();
+            if (editado) {
+              setAviso(anulados
+                ? `Factor actualizado. ${anulados === 1 ? "1 cálculo quedó" : `${anulados} cálculos quedaron`} sin calcular: vuelve a calcular los períodos abiertos.`
+                : "Factor actualizado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros.");
+            } else {
+              // Muestra el factor recién creado aunque no sea vigente hoy.
+              setFiltros({ ...FILTROS_VACIOS, origen: "propios", vigencia: "todas" });
+              setAviso("Factor agregado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros.");
+            }
             cargar();
           }}
         />
       </Dialogo>
+
+      <ConfirmarEliminar
+        abierto={porEliminar !== null}
+        titulo="Eliminar factor"
+        textoBoton="Eliminar factor"
+        onCerrar={() => setPorEliminar(null)}
+        eliminar={async () => {
+          if (!porEliminar) return;
+          const { calculosAnulados } = await api.eliminarFactor(porEliminar.id);
+          setPorEliminar(null);
+          setAviso(calculosAnulados
+            ? `Factor eliminado. ${calculosAnulados === 1 ? "1 registro quedó" : `${calculosAnulados} registros quedaron`} sin calcular: vuelve a calcular para usar otro factor.`
+            : "Factor eliminado.");
+          cargar();
+        }}
+      >
+        {porEliminar && (
+          <>
+            <p>
+              Se eliminará <strong>{porEliminar.descripcion}</strong>: {porEliminar.categoria},{" "}
+              {formatoCantidad(porEliminar.kgCo2e)} kg CO₂e por {unidadVisible(porEliminar.unidad)}
+              {porEliminar.region ? `, región ${porEliminar.region}` : ""}.
+            </p>
+            <p className="mensaje mensaje--aviso">
+              Los registros de períodos abiertos calculados con este factor quedarán sin calcular. Al volver a
+              calcular usarán el del catálogo común, si hay uno aplicable.
+            </p>
+          </>
+        )}
+      </ConfirmarEliminar>
     </div>
     </Marco>
   );

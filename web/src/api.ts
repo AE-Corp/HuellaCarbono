@@ -90,10 +90,15 @@ export const api = {
     pedir<{ id: number }>("/api/v1/instalaciones", enviar("POST", datos)),
   editarInstalacion: (id: number, datos: DatosInstalacion) =>
     pedir<{ calculosAnulados: number }>(`/api/v1/instalaciones/${id}`, enviar("PUT", datos)),
+  eliminarInstalacion: (id: number) => pedir<void>(`/api/v1/instalaciones/${id}`, { method: "DELETE" }),
 
   // Factores de emisión (administradores): catálogo común + propios de la organización
   factores: () => pedir<FactorEmision[]>("/api/v1/factores"),
   crearFactor: (datos: NuevoFactor) => pedir<{ id: number }>("/api/v1/factores", enviar("POST", datos)),
+  editarFactor: (id: number, datos: NuevoFactor) =>
+    pedir<{ calculosAnulados: number }>(`/api/v1/factores/${id}`, enviar("PUT", datos)),
+  eliminarFactor: (id: number) =>
+    pedir<{ calculosAnulados: number }>(`/api/v1/factores/${id}`, { method: "DELETE" }),
 
   // Inventario
   periodos: () => pedir<Periodo[]>("/api/v1/periodos"),
@@ -120,8 +125,8 @@ export const api = {
     pedirArchivo(`/api/v1/periodos/${periodo}/exportar?formato=${formato}`, `inventario-emisiones.${formato}`),
 
   // Historial de auditoría (administradores y auditores)
-  auditoria: (filtro: FiltroAuditoria, pagina: number) => {
-    const q = new URLSearchParams({ pagina: String(pagina) });
+  auditoria: (filtro: FiltroAuditoria, pagina: number, tamano: number) => {
+    const q = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
     if (filtro.entidad) q.set("entidad", filtro.entidad);
     if (filtro.id?.trim()) q.set("id", filtro.id.trim());
     if (filtro.desde) q.set("desde", filtro.desde);

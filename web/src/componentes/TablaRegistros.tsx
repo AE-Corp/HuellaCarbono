@@ -1,5 +1,7 @@
 import type { Registro } from "../tipos";
 import { ALCANCES, formatoCantidad, formatoFecha, formatoKg } from "../formato";
+import { Paginacion } from "./Paginacion";
+import { usePaginacion } from "./usePaginacion";
 
 type Props = {
   registros: Registro[];
@@ -18,6 +20,8 @@ const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o re
 export function TablaRegistros({
   registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar, onEliminar,
 }: Props) {
+  const { visibles, arriba, props } = usePaginacion(registros);
+
   if (registros.length === 0) {
     return (
       <p className="vacio">
@@ -29,7 +33,8 @@ export function TablaRegistros({
   }
 
   return (
-    <div className="tabla__envoltorio">
+    <>
+    <div ref={arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
       <table className="tabla">
         <caption className="solo-lectores">Registros de actividad del período</caption>
         <thead>
@@ -43,7 +48,7 @@ export function TablaRegistros({
           </tr>
         </thead>
         <tbody>
-          {registros.map((r) => {
+          {visibles.map((r) => {
             const editable = !periodoBloqueado && ESTADOS_EDITABLES.includes(r.estado);
             const nombre = r.referenciaDoc ?? `registro ${r.id}`;
             return (
@@ -101,5 +106,7 @@ export function TablaRegistros({
         </tbody>
       </table>
     </div>
+    <Paginacion etiqueta="Páginas de registros" {...props} />
+    </>
   );
 }

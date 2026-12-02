@@ -3,6 +3,8 @@ import { api } from "./api";
 import { Dialogo } from "./componentes/Dialogo";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
+import { Paginacion } from "./componentes/Paginacion";
+import { usePaginacion } from "./componentes/usePaginacion";
 import { ROLES, formatoFechaHora } from "./formato";
 import { useSesion } from "./sesion";
 import type { Rol, UsuarioOrg } from "./tipos";
@@ -185,6 +187,7 @@ function FormClave({ usuario, onListo, onCancelar }: {
 export default function Usuarios() {
   const { usuario: yo } = useSesion();
   const [lista, setLista] = useState<UsuarioOrg[]>([]);
+  const paginacion = usePaginacion(lista);
   const [panel, setPanel] = useState<Panel>({ tipo: "cerrado" });
   const cerrar = () => setPanel({ tipo: "cerrado" });
   const [cargando, setCargando] = useState(true);
@@ -246,7 +249,8 @@ export default function Usuarios() {
           {cargando ? (
             <p className="vacio">Cargando usuarios…</p>
           ) : (
-            <div className="tabla__envoltorio">
+            <>
+            <div ref={paginacion.arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
               <table className="tabla">
                 <caption className="solo-lectores">Usuarios de la organización</caption>
                 <thead>
@@ -259,7 +263,7 @@ export default function Usuarios() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lista.map((u) => (
+                  {paginacion.visibles.map((u) => (
                     <tr
                       key={u.id}
                       className={
@@ -299,6 +303,8 @@ export default function Usuarios() {
                 </tbody>
               </table>
             </div>
+            <Paginacion etiqueta="Páginas de usuarios" {...paginacion.props} />
+            </>
           )}
       </section>
 

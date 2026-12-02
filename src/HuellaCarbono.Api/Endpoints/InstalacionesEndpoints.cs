@@ -17,6 +17,7 @@ public static class InstalacionesEndpoints
         var g = api.MapGroup("/instalaciones").RequireAuthorization("Admin");
         g.MapPost("", Crear);
         g.MapPut("/{id:long}", Editar);
+        g.MapDelete("/{id:long}", Eliminar);
     }
 
     private static (string? Error, Normalizados? Datos) Validar(DatosInstalacion d)
@@ -118,5 +119,40 @@ public static class InstalacionesEndpoints
             JsonSerializer.Serialize(new { nombre = datos.Nombre, tipo = datos.Tipo, pais = datos.Pais, region = datos.Region }));
         await tx.CommitAsync();
         return Results.Ok(new { calculosAnulados });
+    }
+
+    // Solo se elimina una instalación sin registros de actividad (en ningún período): los registros dependen
+    // de ella y borrarla cambiaría inventarios ya hechos. El historial guarda la instalación completa.
+    private static async Task<IResult> Eliminar(long id, ClaimsPrincipal user, NpgsqlDataSource ds)
+    {
+        var u = user.Usuario();
+        await using var conn = await ds.OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+
+        string antes;
+        await using (var leer = conn.Comando(tx,
+            "select to_jsonb(i)::text from instalacion i where i.id = @id and i.organizacion_id = @org for update",
+            ("id", id), ("org", u.OrganizacionId)))
+        {
+            if (await leer.ExecuteScalarAsync() is not string fila)
+                return Resp.Error(404, "no_existe", "La instalación no existe.");
+            antes = fila;
+        }
+
+        long registros;
+        await using (var contar = conn.Comando(tx,
+            "select count(*) from registro_actividad where instalacion_id = @id", ("id", id)))
+            registros = (long)(await contar.ExecuteScalarAsync())!;
+        if (registros > 0)
+            return Resp.Error(409, "tiene_registros", registros == 1
+                ? "La instalación tiene 1 registro de actividad. Elimínalo o muévelo a otra instalación antes de eliminarla."
+                : $"La instalación tiene {registros} registros de actividad. Elimínalos o muévelos a otra instalación antes de eliminarla.");
+
+        await using (var borrar = conn.Comando(tx, "delete from instalacion where id = @id", ("id", id)))
+            await borrar.ExecuteNonQueryAsync();
+
+        await Db.AuditarAsync(conn, tx, u.Id, "instalacion", id, "eliminar", antes, null);
+        await tx.CommitAsync();
+        return Results.NoContent();
     }
 }

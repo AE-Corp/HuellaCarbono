@@ -14,6 +14,15 @@ public static class AuditoriaEndpoints
     private const int TamanoPorDefecto = 50;
     private const int TamanoMaximo = 100;
 
+    // La tabla no guarda la organización: se filtra por la del usuario que hizo el cambio.
+    private const string DesdeYFiltro =
+        "from log_auditoria l join usuario u on u.id = l.usuario_id " +
+        "where u.organizacion_id = @org " +
+        "and (@e::text is null or l.entidad = @e::text) " +
+        "and (@i::bigint is null or l.entidad_id = @i::bigint) " +
+        "and (@d::date is null or l.creado_en >= @d::date) " +
+        "and (@h::date is null or l.creado_en < @h::date + 1)";
+
     public static void MapAuditoria(this RouteGroupBuilder api)
     {
         api.MapGet("/auditoria", Listar).RequireAuthorization("Auditoria");
@@ -31,19 +40,19 @@ public static class AuditoriaEndpoints
         var pag = Math.Max(pagina ?? 1, 1);
         var tam = Math.Clamp(tamano ?? TamanoPorDefecto, 1, TamanoMaximo);
 
-        // Se pide una fila de más para saber si hay otra página.
+        (string, object?)[] filtro =
+            [("org", user.Usuario().OrganizacionId), ("e", entidad), ("i", id), ("d", desde), ("h", hasta)];
+
+        // Total de entradas con el filtro, para que la pantalla muestre "X–Y de Z" y el número de páginas.
+        int total;
+        await using (var contar = ds.Comando("select count(*) " + DesdeYFiltro, filtro))
+            total = (int)(long)(await contar.ExecuteScalarAsync())!;
+
         await using var cmd = ds.Comando(
             "select l.id, l.creado_en, l.entidad, l.entidad_id, l.accion, l.antes::text, l.despues::text, " +
-            "u.id, u.nombre, u.email " +
-            "from log_auditoria l join usuario u on u.id = l.usuario_id " +
-            "where u.organizacion_id = @org " +
-            "and (@e::text is null or l.entidad = @e::text) " +
-            "and (@i::bigint is null or l.entidad_id = @i::bigint) " +
-            "and (@d::date is null or l.creado_en >= @d::date) " +
-            "and (@h::date is null or l.creado_en < @h::date + 1) " +
-            "order by l.creado_en desc, l.id desc limit @lim offset @off",
-            ("org", user.Usuario().OrganizacionId), ("e", entidad), ("i", id), ("d", desde), ("h", hasta),
-            ("lim", tam + 1), ("off", (pag - 1) * tam));
+            "u.id, u.nombre, u.email " + DesdeYFiltro +
+            " order by l.creado_en desc, l.id desc limit @lim offset @off",
+            [.. filtro, ("lim", tam), ("off", (pag - 1) * tam)]);
 
         await using var r = await cmd.ExecuteReaderAsync();
         var elementos = new List<object>();
@@ -62,8 +71,7 @@ public static class AuditoriaEndpoints
             });
         }
 
-        var hayMas = elementos.Count > tam;
-        if (hayMas) elementos.RemoveAt(elementos.Count - 1);
-        return Results.Ok(new { elementos, pagina = pag, hayMas });
+        var hayMas = (long)pag * tam < total;
+        return Results.Ok(new { elementos, pagina = pag, tamano = tam, total, hayMas });
     }
 }

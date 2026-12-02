@@ -581,7 +581,73 @@ h1, h2, p { margin: 0; }
   .historial__donde { width: auto; }
   .historial__ver { margin-left: 0; }
 }
-.historial__mas { margin-top: 1rem; text-align: center; }
+/* Mientras carga otra página se mantiene la anterior, atenuada. */
+.historial__envoltorio[aria-busy="true"] { opacity: 0.55; transition: opacity 0.15s; }
+.historial__envoltorio { scroll-margin-top: 1rem; }
+.tabla__envoltorio--paginada { scroll-margin-top: 1rem; }
+
+/* Paginación de tablas */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+}
+.paginacion__resumen { margin: 0; color: var(--tinta-suave); font-size: 0.9375rem; }
+.paginacion__resumen strong { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.paginacion__tamano { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--tinta-suave); }
+.paginacion__tamano select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-1);
+  background: var(--campo);
+  color: var(--tinta);
+  font: inherit;
+}
+.paginacion__paginas {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.paginacion__boton {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radio-1);
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.paginacion__boton--paso { border-color: var(--borde-campo); }
+.paginacion__boton:hover:not(:disabled):not([aria-current]) { background: var(--superficie); border-color: var(--tinta); }
+.paginacion__boton[aria-current="page"] {
+  background: var(--accion);
+  border-color: var(--accion);
+  color: var(--accion-texto);
+  font-weight: 600;
+  cursor: default;
+}
+.paginacion__boton:disabled:not([aria-current]) { opacity: 0.45; cursor: not-allowed; }
+.paginacion__boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.paginacion__salto { min-width: 1.5rem; text-align: center; color: var(--tinta-suave); }
+.paginacion__indicador { display: none; padding: 0 0.5rem; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+
+/* En pantallas chicas: solo Anterior · 3 / 12 · Siguiente, a todo el ancho. */
+@media (max-width: 640px) {
+  .paginacion__paginas { width: 100%; margin-left: 0; justify-content: space-between; }
+  .paginacion__numero, .paginacion__salto { display: none; }
+  .paginacion__indicador { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) { .historial__envoltorio[aria-busy="true"] { transition: none; } }
 
 /* Crear período */
 .nuevo-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }

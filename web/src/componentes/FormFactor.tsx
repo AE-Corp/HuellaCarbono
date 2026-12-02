@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
-import { ALCANCES, isoDesdeFechaCorta, mascaraFechaCorta } from "../formato";
-import type { Categoria, CodigoAlcance } from "../tipos";
+import { ALCANCES, formatoFechaCorta, isoDesdeFechaCorta, mascaraFechaCorta } from "../formato";
+import type { Categoria, CodigoAlcance, FactorEmision } from "../tipos";
 
 // Unidades en que puede expresarse un factor (las mismas que acepta la API).
 const UNIDADES: [string, string][] = [
@@ -16,22 +16,25 @@ type Props = {
   categorias: Categoria[];
   // Regiones de las instalaciones de la organización: se sugieren al escribir la región.
   regiones: string[];
-  onCreado: () => void;
+  // Con un factor, el formulario lo edita; sin él, crea uno nuevo.
+  factor?: FactorEmision;
+  // calculosAnulados: solo al editar, cuántos cálculos de períodos abiertos quedaron por recalcular.
+  onListo: (calculosAnulados?: number) => void;
   onCancelar: () => void;
 };
 
-export function FormFactor({ categorias, regiones, onCreado, onCancelar }: Props) {
+export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }: Props) {
   const anio = new Date().getFullYear();
-  const [categoriaId, setCategoriaId] = useState(String(categorias[0]?.id ?? ""));
-  const [descripcion, setDescripcion] = useState("");
-  const [kg, setKg] = useState("");
-  const [unidad, setUnidad] = useState("kwh");
-  const [region, setRegion] = useState("");
-  const [desde, setDesde] = useState(`01/01/${String(anio).slice(2)}`);
-  const [hasta, setHasta] = useState("");
-  const [fuente, setFuente] = useState("");
-  const [fuenteAnio, setFuenteAnio] = useState(String(anio));
-  const [fuenteUrl, setFuenteUrl] = useState("");
+  const [categoriaId, setCategoriaId] = useState(String(factor?.categoriaId ?? categorias[0]?.id ?? ""));
+  const [descripcion, setDescripcion] = useState(factor?.descripcion ?? "");
+  const [kg, setKg] = useState(factor ? String(factor.kgCo2e).replace(".", ",") : "");
+  const [unidad, setUnidad] = useState(factor?.unidad.toLowerCase() ?? "kwh");
+  const [region, setRegion] = useState(factor?.region ?? "");
+  const [desde, setDesde] = useState(factor ? formatoFechaCorta(factor.vigenteDesde) : `01/01/${String(anio).slice(2)}`);
+  const [hasta, setHasta] = useState(factor?.vigenteHasta ? formatoFechaCorta(factor.vigenteHasta) : "");
+  const [fuente, setFuente] = useState(factor?.fuente ?? "");
+  const [fuenteAnio, setFuenteAnio] = useState(String(factor?.fuenteAnio ?? anio));
+  const [fuenteUrl, setFuenteUrl] = useState(factor?.fuenteUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -59,7 +62,7 @@ export function FormFactor({ categorias, regiones, onCreado, onCancelar }: Props
 
     setEnviando(true);
     try {
-      await api.crearFactor({
+      const datos = {
         categoriaId: Number(categoriaId),
         descripcion: descripcion.trim(),
         region: region.trim() || null,
@@ -70,8 +73,12 @@ export function FormFactor({ categorias, regiones, onCreado, onCancelar }: Props
         fuente: fuente.trim(),
         fuenteAnio: Number(fuenteAnio),
         fuenteUrl: fuenteUrl.trim() || null,
-      });
-      onCreado();
+      };
+      if (factor) onListo((await api.editarFactor(factor.id, datos)).calculosAnulados);
+      else {
+        await api.crearFactor(datos);
+        onListo();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar el factor.");
     } finally {
@@ -169,7 +176,7 @@ export function FormFactor({ categorias, regiones, onCreado, onCancelar }: Props
 
       <div className="formulario__acciones">
         <button className="boton boton--ancho" type="submit" disabled={enviando}>
-          {enviando ? "Guardando…" : "Agregar factor"}
+          {enviando ? "Guardando…" : factor ? "Guardar cambios" : "Agregar factor"}
         </button>
         <button className="boton boton--secundario" type="button" onClick={onCancelar} disabled={enviando}>
           Cancelar

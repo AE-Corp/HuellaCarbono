@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
+import { ConfirmarEliminar } from "./componentes/ConfirmarEliminar";
 import { Dialogo } from "./componentes/Dialogo";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
+import { Paginacion } from "./componentes/Paginacion";
+import { usePaginacion } from "./componentes/usePaginacion";
 import { PAISES } from "./formato";
 import type { Instalacion } from "./tipos";
 
@@ -113,12 +116,14 @@ function Formulario({ instalacion, onListo, onCancelar }: {
 
 export default function Instalaciones() {
   const [lista, setLista] = useState<Instalacion[]>([]);
+  const paginacion = usePaginacion(lista);
   const [panel, setPanel] = useState<Panel>({ tipo: "cerrado" });
   const cerrar = () => setPanel({ tipo: "cerrado" });
   const abrir = (p: Panel) => { setAviso(null); setPanel(p); };
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [porEliminar, setPorEliminar] = useState<Instalacion | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -180,7 +185,8 @@ export default function Instalaciones() {
               </button>
             </div>
           ) : (
-            <div className="tabla__envoltorio">
+            <>
+            <div ref={paginacion.arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
               <table className="tabla">
                 <caption className="solo-lectores">Instalaciones de la organización</caption>
                 <thead>
@@ -193,7 +199,7 @@ export default function Instalaciones() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lista.map((i) => (
+                  {paginacion.visibles.map((i) => (
                     <tr
                       key={i.id}
                       className={panel.tipo === "editar" && panel.instalacion.id === i.id ? "tabla__fila--editando" : undefined}
@@ -202,7 +208,7 @@ export default function Instalaciones() {
                       <td>{i.tipo ?? "Sin tipo"}</td>
                       <td>{nombrePais(i.pais)}</td>
                       <td>{i.region ?? "Sin región"}</td>
-                      <td>
+                      <td className="tabla__acciones">
                         <button
                           type="button"
                           className="boton boton--chico boton--secundario"
@@ -211,17 +217,49 @@ export default function Instalaciones() {
                         >
                           Editar
                         </button>
+                        <button
+                          type="button"
+                          className="boton boton--chico boton--secundario boton--peligro-suave"
+                          aria-label={`Eliminar ${i.nombre}`}
+                          onClick={() => { setAviso(null); setPorEliminar(i); }}
+                        >
+                          Eliminar
+                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <Paginacion etiqueta="Páginas de instalaciones" {...paginacion.props} />
+            </>
           )}
           <p className="ayuda instalaciones__nota">
-            Las instalaciones no se pueden eliminar porque los registros de actividad dependen de ellas.
+            Solo se pueden eliminar instalaciones sin registros de actividad: los registros dependen de ellas.
           </p>
       </section>
+
+      <ConfirmarEliminar
+        abierto={porEliminar !== null}
+        titulo="Eliminar instalación"
+        textoBoton="Eliminar instalación"
+        onCerrar={() => setPorEliminar(null)}
+        eliminar={async () => {
+          if (!porEliminar) return;
+          await api.eliminarInstalacion(porEliminar.id);
+          setPorEliminar(null);
+          setAviso(`Se eliminó la instalación «${porEliminar.nombre}».`);
+          cargar();
+        }}
+      >
+        {porEliminar && (
+          <p>
+            Se eliminará <strong>{porEliminar.nombre}</strong> ({nombrePais(porEliminar.pais)}
+            {porEliminar.region && porEliminar.region !== porEliminar.pais ? `, región ${porEliminar.region}` : ""}).
+            Si tiene registros de actividad no se podrá eliminar.
+          </p>
+        )}
+      </ConfirmarEliminar>
 
       <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} variante="lateral"
         titulo={panel.tipo === "editar" ? `Editar ${panel.instalacion.nombre}` : "Nueva instalación"}

@@ -37,6 +37,8 @@ public static class FactoresEndpoints
         var g = api.MapGroup("/factores").RequireAuthorization("Admin");
         g.MapGet("", Listar);
         g.MapPost("", Crear);
+        g.MapPut("/{id:long}", Editar);
+        g.MapDelete("/{id:long}", Eliminar);
     }
 
     private static async Task<IResult> Listar(ClaimsPrincipal user, NpgsqlDataSource ds)
@@ -134,15 +136,7 @@ public static class FactoresEndpoints
                 return Resp.Error(400, "datos_invalidos", "La categoría no existe.");
         }
 
-        // Las fuentes de una organización no se comparten: la versión las separa de las de otras
-        // organizaciones y del catálogo común (fuente_factor exige nombre, año y versión únicos).
-        short fuenteId;
-        await using (var fuente = conn.Comando(tx,
-            "insert into fuente_factor (nombre, anio, version, url) values (@n, @a, @v, @url) " +
-            "on conflict (nombre, anio, version) do update set url = coalesce(excluded.url, fuente_factor.url) " +
-            "returning id",
-            ("n", datos.Fuente), ("a", (short)datos.FuenteAnio), ("v", $"organizacion-{u.OrganizacionId}"), ("url", datos.FuenteUrl)))
-            fuenteId = (short)(await fuente.ExecuteScalarAsync())!;
+        var fuenteId = await FuenteAsync(conn, tx, u.OrganizacionId, datos);
 
         long id;
         try
@@ -162,19 +156,151 @@ public static class FactoresEndpoints
                 "Tu organización ya tiene un factor de esa categoría, unidad y región que rige desde la misma fecha.");
         }
 
-        await Db.AuditarAsync(conn, tx, u.Id, "factor", id, "crear", null, JsonSerializer.Serialize(new
-        {
-            categoria_id = datos.CategoriaId,
-            descripcion = datos.Descripcion,
-            region = datos.Region,
-            unidad = datos.Unidad,
-            kg_co2e = datos.KgCo2e,
-            vigente_desde = datos.Desde,
-            vigente_hasta = datos.Hasta,
-            fuente = datos.Fuente,
-            fuente_anio = datos.FuenteAnio,
-        }));
+        await Db.AuditarAsync(conn, tx, u.Id, "factor", id, "crear", null, ParaHistorial(datos));
         await tx.CommitAsync();
         return Results.Created($"/api/v1/factores/{id}", new { id });
+    }
+
+    // Mismos campos en crear, editar y eliminar, para que el historial compare igual.
+    private static string ParaHistorial(Normalizados d) => JsonSerializer.Serialize(new
+    {
+        categoria_id = d.CategoriaId,
+        descripcion = d.Descripcion,
+        region = d.Region,
+        unidad = d.Unidad,
+        kg_co2e = d.KgCo2e,
+        vigente_desde = d.Desde,
+        vigente_hasta = d.Hasta,
+        fuente = d.Fuente,
+        fuente_anio = d.FuenteAnio,
+    });
+
+    // Las fuentes de una organización no se comparten: la versión las separa de las de otras
+    // organizaciones y del catálogo común (fuente_factor exige nombre, año y versión únicos).
+    private static async Task<short> FuenteAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long org, Normalizados d)
+    {
+        await using var fuente = conn.Comando(tx,
+            "insert into fuente_factor (nombre, anio, version, url) values (@n, @a, @v, @url) " +
+            "on conflict (nombre, anio, version) do update set url = coalesce(excluded.url, fuente_factor.url) " +
+            "returning id",
+            ("n", d.Fuente), ("a", (short)d.FuenteAnio), ("v", $"organizacion-{org}"), ("url", d.FuenteUrl));
+        return (short)(await fuente.ExecuteScalarAsync())!;
+    }
+
+    private enum Acceso { NoExiste, CatalogoComun, UsadoEnPeriodoCerrado, Permitido }
+
+    // Bloquea el factor y dice si la organización puede modificarlo. Si puede, devuelve sus datos para el historial.
+    // Un factor de otra organización se trata como inexistente (404), sin revelar que existe.
+    private static async Task<(Acceso Acceso, string? Antes)> AccesoAsync(NpgsqlConnection conn, NpgsqlTransaction tx,
+        long org, long id)
+    {
+        bool comun;
+        string antes;
+        await using (var leer = conn.Comando(tx,
+            "select f.organizacion_id is null, jsonb_build_object(" +
+            "'categoria_id', f.categoria_id, 'descripcion', f.descripcion, 'region', f.region, " +
+            "'unidad', f.unidad_actividad, 'kg_co2e', f.kg_co2e, 'vigente_desde', f.vigente_desde, " +
+            "'vigente_hasta', f.vigente_hasta, 'fuente', ff.nombre, 'fuente_anio', ff.anio)::text " +
+            "from factor_emision f join fuente_factor ff on ff.id = f.fuente_id " +
+            "where f.id = @id and (f.organizacion_id is null or f.organizacion_id = @org) for update of f",
+            ("id", id), ("org", org)))
+        {
+            await using var r = await leer.ExecuteReaderAsync();
+            if (!await r.ReadAsync()) return (Acceso.NoExiste, null);
+            comun = r.GetBoolean(0);
+            antes = r.GetString(1);
+        }
+        if (comun) return (Acceso.CatalogoComun, null);
+
+        // Cualquier cálculo (vigente o no) de un período cerrado: sus cifras deben seguir apuntando a este factor.
+        await using (var cerrado = conn.Comando(tx,
+            "select exists(select 1 from calculo_emision ce " +
+            "join registro_actividad r on r.id = ce.registro_id join periodo_reporte p on p.id = r.periodo_id " +
+            "where ce.factor_id = @id and p.bloqueado)", ("id", id)))
+        {
+            if ((bool)(await cerrado.ExecuteScalarAsync())!) return (Acceso.UsadoEnPeriodoCerrado, null);
+        }
+        return (Acceso.Permitido, antes);
+    }
+
+    private static IResult? ErrorDeAcceso(Acceso acceso, string verbo) => acceso switch
+    {
+        Acceso.NoExiste => Resp.Error(404, "no_existe", "El factor no existe."),
+        Acceso.CatalogoComun => Resp.Error(403, "catalogo_comun",
+            $"Los factores del catálogo común no se pueden {verbo}. Agrega uno propio: al calcular tiene prioridad."),
+        Acceso.UsadoEnPeriodoCerrado => Resp.Error(409, "usado_en_periodo_cerrado",
+            $"El factor se usó en un período cerrado y no se puede {verbo}. Si cambió, agrega uno nuevo con otra vigencia."),
+        _ => null,
+    };
+
+    // Edita un factor propio. Los cálculos vigentes que lo usan en períodos abiertos se anulan: hay que recalcular.
+    private static async Task<IResult> Editar(long id, DatosFactor d, ClaimsPrincipal user, NpgsqlDataSource ds)
+    {
+        var u = user.Usuario();
+        var (error, datos) = Validar(d);
+        if (error is not null) return Resp.Error(400, "datos_invalidos", error);
+
+        await using var conn = await ds.OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+
+        var (acceso, antes) = await AccesoAsync(conn, tx, u.OrganizacionId, id);
+        if (ErrorDeAcceso(acceso, "editar") is { } denegado) return denegado;
+
+        await using (var existe = conn.Comando(tx, "select exists(select 1 from categoria_emision where id = @c)",
+            ("c", (short)datos!.CategoriaId)))
+        {
+            if (!(bool)(await existe.ExecuteScalarAsync())!)
+                return Resp.Error(400, "datos_invalidos", "La categoría no existe.");
+        }
+
+        var fuenteId = await FuenteAsync(conn, tx, u.OrganizacionId, datos);
+        try
+        {
+            await using var cmd = conn.Comando(tx,
+                "update factor_emision set fuente_id = @f, categoria_id = @c, descripcion = @d, region = @r, " +
+                "unidad_actividad = @u, kg_co2e = @k, vigente_desde = @desde, vigente_hasta = @hasta where id = @id",
+                ("f", fuenteId), ("c", (short)datos.CategoriaId), ("d", datos.Descripcion), ("r", datos.Region),
+                ("u", datos.Unidad), ("k", datos.KgCo2e), ("desde", datos.Desde), ("hasta", datos.Hasta), ("id", id));
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return Resp.Error(409, "duplicado",
+                "Tu organización ya tiene un factor de esa categoría, unidad y región que rige desde la misma fecha.");
+        }
+
+        int calculosAnulados;
+        await using (var anular = conn.Comando(tx,
+            "update calculo_emision set vigente = false where factor_id = @id and vigente", ("id", id)))
+            calculosAnulados = await anular.ExecuteNonQueryAsync();
+
+        await Db.AuditarAsync(conn, tx, u.Id, "factor", id, "editar", antes, ParaHistorial(datos));
+        await tx.CommitAsync();
+        return Results.Ok(new { calculosAnulados });
+    }
+
+    // Elimina un factor propio. Sus cálculos en períodos abiertos se borran con él (los registros quedan
+    // sin calcular); el historial guarda el factor completo.
+    private static async Task<IResult> Eliminar(long id, ClaimsPrincipal user, NpgsqlDataSource ds)
+    {
+        var u = user.Usuario();
+        await using var conn = await ds.OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+
+        var (acceso, antes) = await AccesoAsync(conn, tx, u.OrganizacionId, id);
+        if (ErrorDeAcceso(acceso, "eliminar") is { } denegado) return denegado;
+
+        long calculosAnulados;
+        await using (var contar = conn.Comando(tx,
+            "select count(*) from calculo_emision where factor_id = @id and vigente", ("id", id)))
+            calculosAnulados = (long)(await contar.ExecuteScalarAsync())!;
+        await using (var calculos = conn.Comando(tx, "delete from calculo_emision where factor_id = @id", ("id", id)))
+            await calculos.ExecuteNonQueryAsync();
+        await using (var borrar = conn.Comando(tx, "delete from factor_emision where id = @id", ("id", id)))
+            await borrar.ExecuteNonQueryAsync();
+
+        await Db.AuditarAsync(conn, tx, u.Id, "factor", id, "eliminar", antes, null);
+        await tx.CommitAsync();
+        return Results.Ok(new { calculosAnulados });
     }
 }
