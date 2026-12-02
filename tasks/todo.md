@@ -4,7 +4,7 @@ Detalle, criterios de aceptación y dependencias en `tasks/plan.md`.
 
 ## Fase 1 — Que una organización nueva pueda usar la app
 - [x] T1. Crear períodos desde la app (admin) + pruebas de integración de API (el período automático al crear cuenta ya existía)
-- [ ] T2. Auditar creación de registros y cálculo de períodos
+- [x] T2. Auditar creación de registros y cálculo de períodos
 - [ ] T0. Actualizar README (migraciones 04–09, pruebas, fuentes de factores)
 - [ ] Checkpoint 1: cuenta nueva → período → registro → cálculo → Historial → exportar
 

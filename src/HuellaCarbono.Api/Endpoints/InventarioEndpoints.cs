@@ -209,6 +209,17 @@ public static class InventarioEndpoints
                     ("fi", n.FechaInicio), ("ff", n.FechaFin), ("q", n.Cantidad), ("u", n.Unidad.Trim()),
                     ("d", documento), ("uid", u.Id));
                 var id = (long)(await cmd.ExecuteScalarAsync())!;
+
+                // En la misma transacción: si el historial no se puede escribir, el registro tampoco se guarda.
+                await using (var auditar = conn.Comando(tx,
+                    "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
+                    "select @u, 'registro_actividad', r.id, 'crear', null, to_jsonb(r) " +
+                    "from registro_actividad r where r.id = @id",
+                    ("u", u.Id), ("id", id)))
+                {
+                    await auditar.ExecuteNonQueryAsync();
+                }
+
                 await tx.CommitAsync();
                 return Results.Created($"/api/v1/registros/{id}", new { id });
             }
@@ -280,7 +291,8 @@ public static class InventarioEndpoints
             var bloqueado = await cmd.ExecuteScalarAsync();
             if (bloqueado is null) return Resp.Error(404, "no_existe", "El período no existe");
             if ((bool)bloqueado) return Resp.Error(409, "periodo_bloqueado", "El período está bloqueado y no admite cambios");
-            return Results.Ok(await ServicioCalculo.CalcularPeriodoAsync(ds, id, user.Usuario().OrganizacionId));
+            var u = user.Usuario();
+            return Results.Ok(await ServicioCalculo.CalcularPeriodoAsync(ds, id, u.OrganizacionId, u.Id));
         });
     }
 

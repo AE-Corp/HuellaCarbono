@@ -5,8 +5,10 @@ namespace HuellaCarbono.Api;
 
 public static class ServicioCalculo
 {
-    // El período debe pertenecer a organizacionId (lo verifica quien llama).
-    public static async Task<ResumenCalculo> CalcularPeriodoAsync(NpgsqlDataSource ds, long periodoId, long organizacionId)
+    // El período debe pertenecer a organizacionId (lo verifica quien llama). El cálculo queda en el historial
+    // (entidad periodo, acción calcular) con el resumen, en la misma transacción que los cálculos.
+    public static async Task<ResumenCalculo> CalcularPeriodoAsync(NpgsqlDataSource ds, long periodoId, long organizacionId,
+        long usuarioId)
     {
         var factores = await CargarFactoresAsync(ds, organizacionId);
         var registros = await CargarRegistrosAsync(ds, periodoId);
@@ -62,6 +64,24 @@ public static class ServicioCalculo
             insertar.Parameters.AddWithValue("k", resultado.KgCo2e);
             await insertar.ExecuteNonQueryAsync();
             calculados++;
+        }
+
+        // Total con el mismo redondeo que /dashboard/resumen, para que el historial y el panel coincidan.
+        await using (var auditar = new NpgsqlCommand(
+            "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
+            "select @u, 'periodo', @p, 'calcular', null, jsonb_build_object(" +
+            "'calculados', @calculados, 'sin_factor', @sinFactor, 'errores', @errores, " +
+            "'total_tco2e', coalesce(round(sum(ce.kg_co2e) / 1000, 3), 0)) " +
+            "from calculo_emision ce join registro_actividad r on r.id = ce.registro_id " +
+            "where ce.vigente and r.periodo_id = @p",
+            conn, tx))
+        {
+            auditar.Parameters.AddWithValue("u", usuarioId);
+            auditar.Parameters.AddWithValue("p", periodoId);
+            auditar.Parameters.AddWithValue("calculados", calculados);
+            auditar.Parameters.AddWithValue("sinFactor", sinFactor.Count);
+            auditar.Parameters.AddWithValue("errores", errores.Count);
+            await auditar.ExecuteNonQueryAsync();
         }
 
         await tx.CommitAsync();

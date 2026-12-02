@@ -20,6 +20,7 @@ const ACCIONES: Record<string, string> = {
   bloquear: "Cierre",
   reabrir: "Reapertura",
   eliminar: "Eliminación",
+  calcular: "Cálculo",
 };
 
 const CAMPOS: Record<string, string> = {
@@ -52,6 +53,8 @@ const CAMPOS: Record<string, string> = {
   registros: "Registros",
   sin_calcular: "Sin calcular",
   sin_factor: "Sin factor aplicable",
+  calculados: "Calculados",
+  errores: "Con error",
   total_tco2e: "Total (tCO₂e)",
 };
 
