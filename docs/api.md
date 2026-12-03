@@ -95,6 +95,20 @@ conexión → 429 con `Retry-After`; más de `Entrada:LlavesInvalidasPorMinuto` 
 |---|---|---|
 | GET | `/entrada/ping` | `{ organizacion, conexion }`: prueba de la conexión |
 
+## Reglas de facturas
+Spec: `SPEC-reglas-asignacion.md`. Solo admin (sesión + cabecera CSRF).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/reglas` | `{ proveedores: [{ id, rutEmisor, nombre, itemContiene, categoriaId, categoria, unidad, instalacionId, instalacion }], instalaciones: [{ id, campo, valor, rutEmisor, instalacionId, instalacion, proveedor }] }` |
+| POST / PUT / DELETE | `/reglas/proveedores[/{id}]` | `{ rutEmisor, nombre?, itemContiene?, categoriaId, unidad?, instalacionId? }`. 400 RUT inválido, categoría o unidad inexistente, instalación ajena; 409 `regla_duplicada` (mismo RUT e ítem) |
+| POST / PUT / DELETE | `/reglas/instalaciones[/{id}]` | `{ campo: codigo_cliente \| direccion \| item, valor, rutEmisor?, instalacionId }`. Textos de al menos 3 caracteres; 409 `regla_duplicada` |
+| POST | `/reglas/probar` | `{ archivo, contenidoBase64 }` (XML de DTE, máx. 2 MB). No guarda nada. `{ documentos: [{ clave, tipo, folio, emisor, receptor, items, registros, pendientes: [{ codigo, mensaje, linea, item }], ignorados }], errores }` |
+
+Motivos pendientes: `sin_regla_proveedor`, `sin_instalacion`, `instalacion_ambigua`, `sin_cantidad`,
+`cantidad_no_positiva`, `unidad_desconocida`, `unidad_no_aplicable`. Historial: entidades `regla_proveedor` y
+`regla_instalacion`. Eliminar una instalación usada por reglas → 409 `tiene_reglas`.
+
 ## Convenciones
 - Errores: `{ "codigo": "...", "mensaje": "...", "detalle": [...] }`.
 - Paginación: `?pagina=&tamano=`.

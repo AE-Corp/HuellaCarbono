@@ -155,6 +155,7 @@ api.MapCierrePeriodo();
 api.MapImportacion();
 api.MapOrganizacion();
 api.MapConexiones();
+api.MapReglas();
 app.MapEntrada();
 
 if (app.Environment.IsDevelopment())

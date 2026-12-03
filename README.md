@@ -34,7 +34,7 @@ sus propios factores (página «Factores de emisión»); el catálogo común se 
 unzip HuellaCarbono.zip && cd HuellaCarbono
 ```
 
-**2. Base de datos** (en una base nueva aplica automáticamente todos los scripts de `db/`, del `01` al `13`, en orden)
+**2. Base de datos** (en una base nueva aplica automáticamente todos los scripts de `db/`, del `01` al `14`, en orden)
 ```bash
 docker rm -f pg-huella 2>/dev/null   # elimina el contenedor creado a mano antes, si existe
 docker compose up -d
@@ -43,9 +43,9 @@ docker exec pg-huella psql -U postgres -d huella -c "select count(*) from regist
 Debe devolver `4`. Para reiniciar desde cero: `docker compose down -v && docker compose up -d`.
 
 **Si ya tenías la base creada** (los scripts de `db/` solo corren solos en una base vacía), aplica las migraciones
-del `03` al `13`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
+del `03` al `14`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
 ```bash
-for f in db/0[3-9]_*.sql db/1[0-3]_*.sql; do
+for f in db/0[3-9]_*.sql db/1[0-4]_*.sql; do
   docker exec -i pg-huella psql -U postgres -d huella -v ON_ERROR_STOP=1 < "$f" || break
 done
 ```
@@ -60,16 +60,17 @@ done
 | `11_mantenimiento_catalogo.sql` | Funciones para mantener el catálogo común (guía en `docs/catalogo-comun.md`) |
 | `12_logo_organizacion.sql` | Logo de la organización. **Obligatoria**: sin ella falla el ingreso |
 | `13_conexiones.sql` | Conexiones con herramientas externas (página «Conexiones») |
+| `14_reglas_asignacion.sql` | Reglas para convertir facturas en registros (página «Reglas de facturas») |
 
-`./iniciar.sh` solo aplica `03`, `12` y `13` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
+`./iniciar.sh` solo aplica `03`, `12`, `13` y `14` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
 
 **3. Pruebas**
 ```bash
 dotnet test
 ```
-Deben pasar las 243 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 91 de exportación, importación, llaves
-de conexión y lectura de facturas electrónicas (`HuellaCarbono.Api.Tests`) y 125 de integración de la API
-(`HuellaCarbono.Api.Integracion`).
+Deben pasar las 273 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 110 de exportación, importación, llaves
+de conexión, lectura de facturas electrónicas y reglas de asignación (`HuellaCarbono.Api.Tests`) y 136 de
+integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
 `Host=localhost;Port=5433;Username=postgres;Password=dev`).
@@ -101,7 +102,7 @@ Cada usuario pertenece a una organización y solo ve y modifica los datos de esa
 
 | Rol | Puede |
 |---|---|
-| Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios y conexiones con herramientas externas |
+| Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios, conexiones con herramientas externas y reglas de facturas |
 | Analista | Ver, agregar, importar (CSV/Excel), editar y eliminar registros, y calcular el período |
 | Auditor | Consultar el inventario y el «Historial de cambios» |
 | Revisor | Solo consultar el inventario (todavía no existe el flujo de revisión y aprobación) |
@@ -136,6 +137,13 @@ Responde con el nombre de la organización y de la conexión.
   (por ejemplo `https://huella.miempresa.cl`). Zapier o Make no pueden llegar a `localhost`: en desarrollo prueba
   con curl o con n8n en tu equipo.
 - Lo que envíe cada conexión figura en el historial con el nombre de la conexión como autor.
+
+### Reglas de facturas
+En **«Reglas de facturas»** el administrador indica cómo convertir las facturas electrónicas de cada proveedor en
+registros: qué **categoría** son y qué **ítem** trae el consumo (por RUT del proveedor), y a qué **instalación**
+corresponden (por N.º de cliente, texto del ítem o dirección). Con **«Probar con una factura»** se sube un XML del
+SII y se ve qué registros se crearían o qué regla falta, sin guardar nada. Para probar con datos de ejemplo:
+`herramientas/erp-demo/` (base `erp_demo`, vista `factura_xml`).
 
 La recepción automática de facturas se está construyendo por módulos: ver `MAPA-facturas-automaticas.md`.
 
@@ -176,7 +184,7 @@ Si tu base no tiene las migraciones `05`–`09`, el resultado será distinto (us
 - Los registros sin factor aplicable aparecen señalados en el panel y en `sinFactor` de la respuesta de `/calcular`.
 
 ## Estructura
-- `db/` esquema, datos de ejemplo y migraciones (`01`–`13`, ver paso 2)
+- `db/` esquema, datos de ejemplo y migraciones (`01`–`14`, ver paso 2)
 - `src/HuellaCarbono.Motor` motor de cálculo (sin dependencias)
 - `src/HuellaCarbono.Api` API (Npgsql directo, sin ORM): `Seguridad/` (contraseñas, validaciones, sesión), `Datos/`,
   `Endpoints/`, `Importacion/` (CSV/Excel), `Exportacion/` (Excel/PDF)

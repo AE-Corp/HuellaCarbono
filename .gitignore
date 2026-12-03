@@ -527,3 +527,4 @@ mobile/credentials/
 
 # ERP de prueba: el SQL se genera con herramientas/erp-demo/generar.py
 herramientas/erp-demo/erp_demo.sql
+herramientas/erp-demo/xml/

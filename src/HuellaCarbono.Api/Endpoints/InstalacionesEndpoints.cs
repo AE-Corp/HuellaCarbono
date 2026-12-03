@@ -148,6 +148,17 @@ public static class InstalacionesEndpoints
                 ? "La instalación tiene 1 registro de actividad. Elimínalo o muévelo a otra instalación antes de eliminarla."
                 : $"La instalación tiene {registros} registros de actividad. Elimínalos o muévelos a otra instalación antes de eliminarla.");
 
+        // Las reglas de facturas que apuntan a la instalación dejarían de funcionar: hay que cambiarlas primero.
+        long reglas;
+        await using (var contar = conn.Comando(tx,
+            "select (select count(*) from regla_proveedor where instalacion_id = @id) + " +
+            "(select count(*) from regla_instalacion where instalacion_id = @id)", ("id", id)))
+            reglas = (long)(await contar.ExecuteScalarAsync())!;
+        if (reglas > 0)
+            return Resp.Error(409, "tiene_reglas", reglas == 1
+                ? "Una regla de facturas usa esta instalación. Cámbiala o elimínala en «Reglas de facturas» antes de eliminar la instalación."
+                : $"{reglas} reglas de facturas usan esta instalación. Cámbialas o elimínalas en «Reglas de facturas» antes de eliminar la instalación.");
+
         await using (var borrar = conn.Comando(tx, "delete from instalacion where id = @id", ("id", id)))
             await borrar.ExecuteNonQueryAsync();
 

@@ -35,6 +35,22 @@ En la pestaña PostgreSQL, marca «Show all databases» si quieres ver también 
 Al **modificar** una factura (cantidad, total o XML) un trigger la marca como pendiente otra vez: así se
 simula «se actualizó la factura».
 
+## Probar las reglas de facturas
+Exporta los XML a archivos y súbelos en «Reglas de facturas» → «Probar con una factura»:
+```bash
+herramientas/erp-demo/exportar_xml.sh     # deja 61 archivos en herramientas/erp-demo/xml/
+```
+Con estas reglas las 61 facturas dan registros sin pendientes:
+
+| Proveedor (RUT) | Ítem contiene | Categoría |
+|---|---|---|
+| 76111111-6 | energia activa | Electricidad adquirida |
+| 76333333-7 | diesel | Combustión móvil · Diésel |
+| 76444444-2 | gasolina | Combustión móvil · Gasolina |
+| 96555555-2 | gas natural | Combustión móvil · Gas natural (GNV) |
+
+Y una regla de instalación «N.º de cliente» por cada fila de `servicio_contratado`.
+
 ## Probar la conexión hoy
 Por ahora Huella Carbono solo expone la prueba de la llave. Crea una conexión en la app («Conexiones»,
 como administrador del usuario demo) y:

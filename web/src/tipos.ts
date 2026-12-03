@@ -106,7 +106,79 @@ export type DatosInstalacion = {
 };
 
 export type EntidadAuditada =
-  "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion";
+  "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion"
+  | "regla_proveedor" | "regla_instalacion";
+
+// Reglas de facturas (SPEC-reglas-asignacion.md).
+export type ReglaProveedor = {
+  id: number;
+  rutEmisor: string;
+  nombre: string | null;
+  itemContiene: string;
+  categoriaId: number;
+  categoria: string;
+  unidad: string | null;
+  instalacionId: number | null;
+  instalacion: string | null;
+};
+export type DatosReglaProveedor = {
+  rutEmisor: string;
+  nombre: string | null;
+  itemContiene: string;
+  categoriaId: number | null;
+  unidad: string | null;
+  instalacionId: number | null;
+};
+export type CampoReglaInstalacion = "codigo_cliente" | "direccion" | "item";
+export type ReglaInstalacion = {
+  id: number;
+  campo: CampoReglaInstalacion;
+  valor: string;
+  rutEmisor: string | null;
+  instalacionId: number;
+  instalacion: string;
+  proveedor: string | null;
+};
+export type DatosReglaInstalacion = {
+  campo: CampoReglaInstalacion;
+  valor: string;
+  rutEmisor: string | null;
+  instalacionId: number | null;
+};
+export type Reglas = { proveedores: ReglaProveedor[]; instalaciones: ReglaInstalacion[] };
+export type RegistroPropuesto = {
+  categoriaId: number;
+  categoria: string | null;
+  instalacionId: number;
+  instalacion: string;
+  cantidad: number;
+  unidad: string;
+  fechaInicio: string;
+  fechaFin: string;
+  lineas: number[];
+  documento: string;
+  origenInstalacion: "codigo_cliente" | "item" | "direccion" | "defecto" | "unica";
+};
+export type DocumentoProbado = {
+  indice: number;
+  clave: string;
+  tipo: number;
+  nombreTipo: string;
+  folio: number;
+  fechaEmision: string;
+  periodoDesde: string | null;
+  periodoHasta: string | null;
+  emisor: { rut: string; razonSocial: string | null };
+  receptor: { rut: string; razonSocial: string | null; codigoInterno: string | null; direccion: string | null };
+  items: { linea: number; nombre: string; descripcion: string | null; cantidad: number | null; unidadOriginal: string | null; unidad: string | null }[];
+  registros: RegistroPropuesto[];
+  pendientes: { codigo: string; mensaje: string; linea: number | null; item: string | null }[];
+  ignorados: { linea: number; nombre: string }[];
+};
+export type ResultadoPrueba = {
+  documentos: DocumentoProbado[];
+  errores: { codigo: string; mensaje: string; indice: number | null; campo: string | null }[];
+};
 
 // Conexión con una herramienta externa. La llave solo llega al crearla o rotarla (LlaveNueva).
 export type ConexionHerramienta = {

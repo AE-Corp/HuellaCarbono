@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from "react";
+import { base64 } from "../archivos";
 import { api, type ArchivoImportacion } from "../api";
 import { formatoCantidad } from "../formato";
 import type { Categoria, InformeImportacion, Instalacion, Periodo } from "../tipos";
@@ -50,16 +51,6 @@ function leerTexto(bytes: ArrayBuffer): string {
   } catch {
     return new TextDecoder("windows-1252").decode(bytes);
   }
-}
-
-function base64(bytes: ArrayBuffer): string {
-  const arreglo = new Uint8Array(bytes);
-  let binario = "";
-  // Por tramos: String.fromCharCode con millones de argumentos desborda la pila.
-  for (let i = 0; i < arreglo.length; i += 0x8000) {
-    binario += String.fromCharCode(...arreglo.subarray(i, i + 0x8000));
-  }
-  return btoa(binario);
 }
 
 async function leerArchivo(archivo: File): Promise<ArchivoImportacion> {

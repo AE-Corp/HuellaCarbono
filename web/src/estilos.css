@@ -785,3 +785,12 @@ h1, h2, p { margin: 0; }
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* Reglas de facturas: resultado de «Probar con una factura». */
+.probar { display: flex; flex-direction: column; gap: 1rem; }
+.probar__resultado { display: flex; flex-direction: column; gap: 1rem; }
+.probar__documento { display: flex; flex-direction: column; gap: 0.75rem; }
+.probar__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+.probar__titulo { margin: 0; font-size: 1rem; }
+.probar__pendientes { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.probar__pendientes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }

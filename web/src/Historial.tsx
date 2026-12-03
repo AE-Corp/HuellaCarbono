@@ -13,6 +13,8 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   factor: "Factor de emisión",
   organizacion: "Organización",
   conexion: "Conexión",
+  regla_proveedor: "Regla de proveedor",
+  regla_instalacion: "Regla de instalación",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -63,6 +65,10 @@ const CAMPOS: Record<string, string> = {
   errores: "Con error",
   total_tco2e: "Total (tCO₂e)",
   prefijo: "Inicio de la llave",
+  rut_emisor: "RUT del proveedor",
+  item_contiene: "Ítem contiene",
+  campo: "Se reconoce por",
+  valor: "Valor",
   activa: "Activa",
 };
 

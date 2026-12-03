@@ -1,5 +1,5 @@
 import type {
-  Categoria, ConexionHerramienta, LlaveNueva, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -124,6 +124,19 @@ export const api = {
     pedir<{ id: number; nombre: string }>(`/api/v1/conexiones/${id}`, enviar("PUT", { nombre })),
   rotarConexion: (id: number) => pedir<LlaveNueva>(`/api/v1/conexiones/${id}/rotar`, { method: "POST" }),
   revocarConexion: (id: number) => pedir<void>(`/api/v1/conexiones/${id}/revocar`, { method: "POST" }),
+
+  // Reglas de facturas (solo administradores)
+  reglas: () => pedir<Reglas>("/api/v1/reglas"),
+  crearReglaProveedor: (d: DatosReglaProveedor) => pedir<{ id: number }>("/api/v1/reglas/proveedores", enviar("POST", d)),
+  editarReglaProveedor: (id: number, d: DatosReglaProveedor) =>
+    pedir<{ id: number }>(`/api/v1/reglas/proveedores/${id}`, enviar("PUT", d)),
+  eliminarReglaProveedor: (id: number) => pedir<void>(`/api/v1/reglas/proveedores/${id}`, { method: "DELETE" }),
+  crearReglaInstalacion: (d: DatosReglaInstalacion) => pedir<{ id: number }>("/api/v1/reglas/instalaciones", enviar("POST", d)),
+  editarReglaInstalacion: (id: number, d: DatosReglaInstalacion) =>
+    pedir<{ id: number }>(`/api/v1/reglas/instalaciones/${id}`, enviar("PUT", d)),
+  eliminarReglaInstalacion: (id: number) => pedir<void>(`/api/v1/reglas/instalaciones/${id}`, { method: "DELETE" }),
+  probarFactura: (archivo: string, contenidoBase64: string) =>
+    pedir<ResultadoPrueba>("/api/v1/reglas/probar", enviar("POST", { archivo, contenidoBase64 })),
   categorias: () => pedir<Categoria[]>("/api/v1/categorias"),
   unidadesAplicables: (categoria: number, instalacion: number, fecha: string) =>
     pedir<UnidadesAplicables>(`/api/v1/unidades-aplicables?categoria=${categoria}&instalacion=${instalacion}&fecha=${fecha}`),
