@@ -482,3 +482,45 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+##
+## Proyecto Huella Carbono
+##
+
+# Documentos internos de trabajo (plan, tareas, instrucciones para agentes de IA).
+# Se quedan en disco pero no van al repositorio. Los .md de uso (README, docs/) sí se versionan.
+tasks/
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secretos y configuración local
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Production.json
+secrets.json
+*.secrets.json
+# Cookies de sesión que crean los ejemplos con curl del README
+cookies.txt
+cookies*.txt
+
+# Certificados, llaves y credenciales de firma (web, API y apps móviles)
+*.pem
+*.key
+*.crt
+*.p12
+*.p8
+*.cer
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+mobile/credentials/
+
+# Respaldos de la base de datos (pueden contener datos reales y hashes de contraseñas)
+*.dump
+*.backup
+*.sql.gz
+*.sql.zip
