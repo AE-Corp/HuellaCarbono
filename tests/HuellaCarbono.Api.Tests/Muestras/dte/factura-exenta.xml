@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DTE version="1.0" xmlns="http://www.sii.cl/SiiDte">
+  <Documento ID="E7T34">
+    <Encabezado>
+      <IdDoc><TipoDTE>34</TipoDTE><Folio>7</Folio><FchEmis>2026-02-05</FchEmis></IdDoc>
+      <Emisor><RUTEmisor>96555555-2</RUTEmisor><RznSoc>Transportes Demo S.A.</RznSoc><GiroEmis>Distribución de energía eléctrica</GiroEmis><Acteco>351020</Acteco><DirOrigen>Av. Libertad 1234</DirOrigen><CmnaOrigen>Chillán</CmnaOrigen></Emisor>
+      <Receptor><RUTRecep>77.222.222-k</RUTRecep><CdgIntRecep>CLI-0045871</CdgIntRecep><RznSocRecep>Compañía Demo SpA</RznSocRecep><GiroRecep>Manufactura</GiroRecep><DirRecep>Camino a Ñipas km 4</DirRecep><CmnaRecep>Ránquil</CmnaRecep></Receptor>
+      <Totales><MntExe>150000</MntExe><MntTotal>150000</MntTotal></Totales>
+    </Encabezado>
+    <Detalle><NroLinDet>1</NroLinDet><IndExe>1</IndExe><NmbItem>Transporte de pasajeros</NmbItem><QtyItem>320</QtyItem><UnmdItem>KM</UnmdItem><MontoItem>150000</MontoItem></Detalle>
+
+    <TED version="1.0"><DD><RE>96555555-2</RE><TD>34</TD><F>7</F></DD><FRMT algoritmo="SHA1withRSA">dGltYnJl</FRMT></TED>
+    <TmstFirma>2026-02-05T10:15:00</TmstFirma>
+  </Documento>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#E7T34"><DigestValue>QUJDREVGR0g=</DigestValue></Reference></SignedInfo><SignatureValue>ZmlybWEtZGUtcHJ1ZWJh</SignatureValue></Signature>
+</DTE>

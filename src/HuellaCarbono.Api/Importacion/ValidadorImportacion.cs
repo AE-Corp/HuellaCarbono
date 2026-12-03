@@ -44,18 +44,6 @@ public static partial class ValidadorImportacion
         ["factura"] = "documento", ["n_factura"] = "documento", ["referencia_doc"] = "documento", ["referencia"] = "documento",
     };
 
-    // Nombres de unidad aceptados → unidad que entiende el motor.
-    private static readonly Dictionary<string, string> AliasUnidades = new()
-    {
-        ["l"] = "l", ["lt"] = "l", ["lts"] = "l", ["litro"] = "l", ["litros"] = "l",
-        ["gal"] = "gal", ["galon"] = "gal", ["galones"] = "gal",
-        ["m3"] = "m3", ["m³"] = "m3",
-        ["kwh"] = "kwh", ["mwh"] = "mwh", ["gj"] = "gj", ["mmbtu"] = "mmbtu",
-        ["km"] = "km", ["mi"] = "mi", ["milla"] = "mi", ["millas"] = "mi",
-        ["kg"] = "kg", ["t"] = "t", ["ton"] = "t", ["tonelada"] = "t", ["toneladas"] = "t", ["lb"] = "lb",
-        ["usd"] = "usd", ["us$"] = "usd",
-    };
-
     private static readonly string[] FormatosFecha =
         ["yyyy-MM-dd", "d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "d/M/yy", "d-M-yy"];
 
@@ -154,7 +142,8 @@ public static partial class ValidadorImportacion
             string? unidad = null;
             if (Obligatoria("unidad") is { } textoUnidad)
             {
-                if (!AliasUnidades.TryGetValue(Normalizar(textoUnidad).Replace(" ", ""), out unidad))
+                unidad = Unidades.Normalizar(textoUnidad);
+                if (unidad is null)
                     Error("unidad", $"La unidad «{textoUnidad}» no se reconoce. Usa, por ejemplo: l, gal, m3, kwh, km, kg, t o usd.");
                 // Solo se puede comprobar el factor si la instalación, la categoria y la fecha son validas
                 else if (instalacion is not null && categoria is not null && inicio is not null)

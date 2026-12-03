@@ -67,8 +67,9 @@ done
 ```bash
 dotnet test
 ```
-Deben pasar las 214 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 62 de exportación, importación y
-llaves de conexión (`HuellaCarbono.Api.Tests`) y 125 de integración de la API (`HuellaCarbono.Api.Integracion`).
+Deben pasar las 243 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 91 de exportación, importación, llaves
+de conexión y lectura de facturas electrónicas (`HuellaCarbono.Api.Tests`) y 125 de integración de la API
+(`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
 `Host=localhost;Port=5433;Username=postgres;Password=dev`).
@@ -185,6 +186,7 @@ Si tu base no tiene las migraciones `05`–`09`, el resultado será distinto (us
 - `web/` frontend (Vite + React + TypeScript)
 - `mobile/` app móvil (Expo)
 - `iniciar.sh` arranca base, API y frontend con un comando
+- `docs/dte.md` lectura de facturas electrónicas (DTE del SII) y cómo agregar muestras
 - `docs/api.md` diseño de la API (lo implementado es un subconjunto); `docs/catalogo-comun.md` mantenimiento del catálogo común de factores
 
 ## App móvil

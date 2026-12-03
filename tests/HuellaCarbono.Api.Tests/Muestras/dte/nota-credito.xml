@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DTE version="1.0" xmlns="http://www.sii.cl/SiiDte">
+  <Documento ID="N55T61">
+    <Encabezado>
+      <IdDoc><TipoDTE>61</TipoDTE><Folio>55</Folio><FchEmis>2026-02-05</FchEmis></IdDoc>
+      <Emisor><RUTEmisor>76111111-6</RUTEmisor><RznSoc>Distribuidora Eléctrica Ñuble Demo S.A.</RznSoc><GiroEmis>Distribución de energía eléctrica</GiroEmis><Acteco>351020</Acteco><DirOrigen>Av. Libertad 1234</DirOrigen><CmnaOrigen>Chillán</CmnaOrigen></Emisor>
+      <Receptor><RUTRecep>77.222.222-k</RUTRecep><CdgIntRecep>CLI-0045871</CdgIntRecep><RznSocRecep>Compañía Demo SpA</RznSocRecep><GiroRecep>Manufactura</GiroRecep><DirRecep>Camino a Ñipas km 4</DirRecep><CmnaRecep>Ránquil</CmnaRecep></Receptor>
+      <Totales><MntNeto>2257</MntNeto><IVA>429</IVA><MntTotal>2686</MntTotal></Totales>
+    </Encabezado>
+    <Detalle><NroLinDet>1</NroLinDet><NmbItem>Ajuste consumo energía activa</NmbItem><QtyItem>34.5</QtyItem><UnmdItem>kWh</UnmdItem><MontoItem>2257</MontoItem></Detalle>
+    <Referencia><NroLinRef>1</NroLinRef><TpoDocRef>33</TpoDocRef><FolioRef>1001</FolioRef><FchRef>2026-02-05</FchRef><CodRef>3</CodRef><RazonRef>Corrige lectura de medidor</RazonRef></Referencia>
+
+    <TED version="1.0"><DD><RE>76111111-6</RE><TD>61</TD><F>55</F></DD><FRMT algoritmo="SHA1withRSA">dGltYnJl</FRMT></TED>
+    <TmstFirma>2026-02-05T10:15:00</TmstFirma>
+  </Documento>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#N55T61"><DigestValue>QUJDREVGR0g=</DigestValue></Reference></SignedInfo><SignatureValue>ZmlybWEtZGUtcHJ1ZWJh</SignatureValue></Signature>
+</DTE>

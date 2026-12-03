@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DTE version="1.0">
+  <Documento ID="F2002T33">
+    <Encabezado>
+      <IdDoc><TipoDTE>33</TipoDTE><Folio>2002</Folio><FchEmis>2026-02-05</FchEmis></IdDoc>
+      <Emisor><RUTEmisor>76333333-7</RUTEmisor><RznSoc>Combustibles Demo Ltda.</RznSoc><GiroEmis>Distribución de energía eléctrica</GiroEmis><Acteco>351020</Acteco><DirOrigen>Av. Libertad 1234</DirOrigen><CmnaOrigen>Chillán</CmnaOrigen></Emisor>
+      <Receptor><RUTRecep>77.222.222-k</RUTRecep><CdgIntRecep>CLI-0045871</CdgIntRecep><RznSocRecep>Compañía Demo SpA</RznSocRecep><GiroRecep>Manufactura</GiroRecep><DirRecep>Camino a Ñipas km 4</DirRecep><CmnaRecep>Ránquil</CmnaRecep></Receptor>
+      <Totales><MntNeto>529664</MntNeto><IVA>100636</IVA><MntTotal>630300</MntTotal></Totales>
+    </Encabezado>
+    <Detalle><NroLinDet>1</NroLinDet><NmbItem>Petróleo diésel</NmbItem><QtyItem>523.125</QtyItem><UnmdItem>LTS</UnmdItem><PrcItem>1012.5</PrcItem><MontoItem>529664</MontoItem></Detalle>
+
+    <TED version="1.0"><DD><RE>76333333-7</RE><TD>33</TD><F>2002</F></DD><FRMT algoritmo="SHA1withRSA">dGltYnJl</FRMT></TED>
+    <TmstFirma>2026-02-05T10:15:00</TmstFirma>
+  </Documento>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#F2002T33"><DigestValue>QUJDREVGR0g=</DigestValue></Reference></SignedInfo><SignatureValue>ZmlybWEtZGUtcHJ1ZWJh</SignatureValue></Signature>
+</DTE>

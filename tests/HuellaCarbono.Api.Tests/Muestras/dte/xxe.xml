@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE DTE [ <!ENTITY secreto SYSTEM "file:///etc/passwd"> ]>
+<DTE version="1.0"><Documento><Encabezado><IdDoc><TipoDTE>33</TipoDTE><Folio>1</Folio><FchEmis>2026-01-01</FchEmis></IdDoc><Emisor><RUTEmisor>76111111-6</RUTEmisor><RznSoc>&secreto;</RznSoc></Emisor></Encabezado></Documento></DTE>
