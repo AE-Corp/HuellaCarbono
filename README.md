@@ -34,7 +34,7 @@ sus propios factores (página «Factores de emisión»); el catálogo común se 
 unzip HuellaCarbono.zip && cd HuellaCarbono
 ```
 
-**2. Base de datos** (en una base nueva aplica automáticamente todos los scripts de `db/`, del `01` al `12`, en orden)
+**2. Base de datos** (en una base nueva aplica automáticamente todos los scripts de `db/`, del `01` al `13`, en orden)
 ```bash
 docker rm -f pg-huella 2>/dev/null   # elimina el contenedor creado a mano antes, si existe
 docker compose up -d
@@ -43,9 +43,9 @@ docker exec pg-huella psql -U postgres -d huella -c "select count(*) from regist
 Debe devolver `4`. Para reiniciar desde cero: `docker compose down -v && docker compose up -d`.
 
 **Si ya tenías la base creada** (los scripts de `db/` solo corren solos en una base vacía), aplica las migraciones
-del `03` al `12`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
+del `03` al `13`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
 ```bash
-for f in db/0[3-9]_*.sql db/1[0-2]_*.sql; do
+for f in db/0[3-9]_*.sql db/1[0-3]_*.sql; do
   docker exec -i pg-huella psql -U postgres -d huella -v ON_ERROR_STOP=1 < "$f" || break
 done
 ```
@@ -59,15 +59,16 @@ done
 | `10_factores_organizacion.sql` | Factores propios de cada organización |
 | `11_mantenimiento_catalogo.sql` | Funciones para mantener el catálogo común (guía en `docs/catalogo-comun.md`) |
 | `12_logo_organizacion.sql` | Logo de la organización. **Obligatoria**: sin ella falla el ingreso |
+| `13_conexiones.sql` | Conexiones con herramientas externas (página «Conexiones») |
 
-`./iniciar.sh` solo aplica `03` y `12` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
+`./iniciar.sh` solo aplica `03`, `12` y `13` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
 
 **3. Pruebas**
 ```bash
 dotnet test
 ```
-Deben pasar las 185 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 51 de exportación e importación
-(`HuellaCarbono.Api.Tests`) y 107 de integración de la API (`HuellaCarbono.Api.Integracion`).
+Deben pasar las 214 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 62 de exportación, importación y
+llaves de conexión (`HuellaCarbono.Api.Tests`) y 125 de integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
 `Host=localhost;Port=5433;Username=postgres;Password=dev`).
@@ -99,7 +100,7 @@ Cada usuario pertenece a una organización y solo ve y modifica los datos de esa
 
 | Rol | Puede |
 |---|---|
-| Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, y usuarios |
+| Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios y conexiones con herramientas externas |
 | Analista | Ver, agregar, importar (CSV/Excel), editar y eliminar registros, y calcular el período |
 | Auditor | Consultar el inventario y el «Historial de cambios» |
 | Revisor | Solo consultar el inventario (todavía no existe el flujo de revisión y aprobación) |
@@ -114,6 +115,28 @@ Cada usuario pertenece a una organización y solo ve y modifica los datos de esa
 - Al cambiar la contraseña, el rol o desactivar una cuenta, las sesiones abiertas de esa persona se cierran.
 - Cada cambio de usuarios, registros (crear, editar, eliminar), cálculos y períodos (crear, cerrar, reabrir) queda en
   `log_auditoria` y se ve en «Historial de cambios», con descarga a Excel y PDF (nunca se guardan contraseñas).
+
+## Conexiones con herramientas externas
+Un administrador autoriza a una herramienta (ERP, CRM, base de datos, script, Zapier, Make, n8n, Power Automate)
+a enviar datos a su organización desde **«Conexiones»**: crea la conexión, copia la URL y la llave secreta (se
+muestra una sola vez) y la configura en la herramienta. La herramienta envía la llave en la cabecera
+`Authorization: Bearer <llave>`; para probarla:
+```bash
+curl -H "Authorization: Bearer hc_…" http://localhost:5080/entrada/ping
+```
+Responde con el nombre de la organización y de la conexión.
+
+- Solo se guarda el hash de la llave. Si se pierde o se filtra, **rótala** (la anterior deja de valer al instante)
+  o **revoca** la conexión (definitivo).
+- Las rutas `/entrada/*` solo aceptan llaves y el resto de la API solo acepta la sesión del navegador.
+- Límites: 10 conexiones activas por organización, 120 peticiones por minuto por conexión
+  (`Entrada:PeticionesPorMinuto`) y 30 llaves inválidas por minuto por IP (`Entrada:LlavesInvalidasPorMinuto`).
+- En producción fija la URL pública que se muestra al crear la conexión con `Entrada:UrlPublica`
+  (por ejemplo `https://huella.miempresa.cl`). Zapier o Make no pueden llegar a `localhost`: en desarrollo prueba
+  con curl o con n8n en tu equipo.
+- Lo que envíe cada conexión figura en el historial con el nombre de la conexión como autor.
+
+La recepción automática de facturas se está construyendo por módulos: ver `MAPA-facturas-automaticas.md`.
 
 ## Seguridad: qué incluye y qué falta
 Incluye: contraseñas con PBKDF2-SHA256 (600.000 iteraciones, sal aleatoria), sesión en cookie `HttpOnly` y `SameSite=Strict` (el JavaScript de la página nunca ve el token), cabecera obligatoria contra CSRF en toda petición que modifica datos, bloqueo de 15 minutos tras 5 intentos fallidos, límite de 10 intentos por minuto por IP en login/registro/cambio de clave, y mensajes de error idénticos para «correo inexistente» y «contraseña incorrecta».
@@ -152,7 +175,7 @@ Si tu base no tiene las migraciones `05`–`09`, el resultado será distinto (us
 - Los registros sin factor aplicable aparecen señalados en el panel y en `sinFactor` de la respuesta de `/calcular`.
 
 ## Estructura
-- `db/` esquema, datos de ejemplo y migraciones (`01`–`12`, ver paso 2)
+- `db/` esquema, datos de ejemplo y migraciones (`01`–`13`, ver paso 2)
 - `src/HuellaCarbono.Motor` motor de cálculo (sin dependencias)
 - `src/HuellaCarbono.Api` API (Npgsql directo, sin ORM): `Seguridad/` (contraseñas, validaciones, sesión), `Datos/`,
   `Endpoints/`, `Importacion/` (CSV/Excel), `Exportacion/` (Excel/PDF)

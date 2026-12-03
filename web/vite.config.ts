@@ -9,6 +9,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:5080",
       "/salud": "http://localhost:5080",
+      "/entrada": "http://localhost:5080",
     },
   },
 });

@@ -42,6 +42,8 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("ConnectionStrings:Huella", Cadena(_base));
         // Las pruebas crean muchas cuentas seguidas desde la misma "IP".
         builder.UseSetting("Auth:IntentosPorMinuto", "10000");
+        // Las pruebas de conexiones envían llaves inválidas a propósito desde la misma "IP".
+        builder.UseSetting("Entrada:LlavesInvalidasPorMinuto", "10000");
     }
 
     public new async Task DisposeAsync()

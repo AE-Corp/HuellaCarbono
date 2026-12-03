@@ -12,6 +12,7 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   periodo: "Período",
   factor: "Factor de emisión",
   organizacion: "Organización",
+  conexion: "Conexión",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -23,6 +24,8 @@ const ACCIONES: Record<string, string> = {
   reabrir: "Reapertura",
   eliminar: "Eliminación",
   calcular: "Cálculo",
+  rotar: "Llave rotada",
+  revocar: "Revocación",
 };
 
 const CAMPOS: Record<string, string> = {
@@ -59,6 +62,8 @@ const CAMPOS: Record<string, string> = {
   calculados: "Calculados",
   errores: "Con error",
   total_tco2e: "Total (tCO₂e)",
+  prefijo: "Inicio de la llave",
+  activa: "Activa",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).
@@ -120,6 +125,8 @@ const TONO_ACCION: Record<string, string> = {
   eliminar: "estado--alerta",
   bloquear: "estado--alerta",
   reabrir: "estado--aviso",
+  revocar: "estado--alerta",
+  rotar: "estado--aviso",
 };
 
 const TAMANO_INICIAL = 25;

@@ -10,7 +10,10 @@ public static class Roles
     public const string Analista = "analista";
     public const string Revisor = "revisor";
     public const string Auditor = "auditor";
+    // Roles que se pueden asignar a personas.
     public static readonly string[] Todos = [Admin, Analista, Revisor, Auditor];
+    // Usuario técnico de una conexión (herramienta externa): no inicia sesión ni aparece en «Usuarios».
+    public const string Conexion = "conexion";
 }
 
 public sealed record UsuarioActual(long Id, long OrganizacionId, string Rol);

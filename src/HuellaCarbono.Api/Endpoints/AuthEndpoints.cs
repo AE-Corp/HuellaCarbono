@@ -31,7 +31,8 @@ public static class AuthEndpoints
         var fila = email is null ? null : await RepoUsuarios.PorEmailAsync(ds, email);
 
         var bloqueada = fila?.BloqueadoHasta is { } hasta && hasta > DateTime.UtcNow;
-        var puedeIntentar = fila is { Activo: true } && !bloqueada && clave.Length <= 128;
+        // El usuario técnico de una conexión nunca inicia sesión (la conexión usa su llave en /entrada).
+        var puedeIntentar = fila is { Activo: true } && fila.Rol != Roles.Conexion && !bloqueada && clave.Length <= 128;
 
         // Siempre se calcula un hash (real o de relleno) para que el tiempo no delate si el correo existe.
         var coincide = HashClave.Verificar(clave, puedeIntentar ? fila!.Hash : HashClave.HashRelleno);

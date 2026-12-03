@@ -769,3 +769,19 @@ h1, h2, p { margin: 0; }
 @media (max-width: 640px) {
   .importar__columnas > div { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Conexiones: valor que se copia (URL, llave, comando). Se parte en cualquier carácter para no
+   desbordar el diálogo en pantallas angostas. */
+.copiable { display: flex; gap: 0.5rem; align-items: flex-start; }
+.copiable__valor {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  background: var(--campo);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

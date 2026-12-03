@@ -22,6 +22,7 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
       { ruta: "#/instalaciones", texto: "Instalaciones", icono: "instalaciones", roles: ["admin"] },
       { ruta: "#/factores", texto: "Factores de emisión", icono: "factor", roles: ["admin"] },
       { ruta: "#/usuarios", texto: "Usuarios", icono: "usuarios", roles: ["admin"] },
+      { ruta: "#/conexiones", texto: "Conexiones", icono: "traza", roles: ["admin"] },
     ],
   },
 ];

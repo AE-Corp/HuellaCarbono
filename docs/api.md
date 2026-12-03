@@ -76,6 +76,25 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 |---|---|---|
 | GET | `/auditoria?entidad=&id=&desde=&hasta=&pagina=&tamano=` | Consulta del log (admin y auditor). Paginada: `tamano` 1–100 (50 por defecto); responde `{ elementos, pagina, tamano, total, hayMas }` |
 
+## Conexiones con herramientas externas
+Spec: `SPEC-conexiones.md`. Administración (solo admin, sesión + cabecera CSRF):
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/conexiones` | `[{ id, nombre, prefijo, activa, creadoEn, ultimoUso, revocadaEn }]`. Nunca incluye la llave |
+| POST | `/conexiones` | `{ nombre }` (2–60). 201 `{ id, nombre, prefijo, llave, urlBase }`: única vez que se ve la llave. 409 `nombre_duplicado` o `limite_conexiones` (10 activas) |
+| PUT | `/conexiones/{id}` | `{ nombre }`. 409 `conexion_revocada` |
+| POST | `/conexiones/{id}/rotar` | 200 `{ id, prefijo, llave, urlBase }`. La llave anterior deja de valer |
+| POST | `/conexiones/{id}/revocar` | Definitivo. 409 si ya estaba revocada |
+
+Rutas para las herramientas, **fuera de `/api/v1`** y solo con `Authorization: Bearer <llave>` (sin cookie ni
+cabecera CSRF). Cualquier llave inválida → 401 `llave_invalida`; más de `Entrada:PeticionesPorMinuto` (120) por
+conexión → 429 con `Retry-After`; más de `Entrada:LlavesInvalidasPorMinuto` (30) llaves inválidas por IP → 429.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/entrada/ping` | `{ organizacion, conexion }`: prueba de la conexión |
+
 ## Convenciones
 - Errores: `{ "codigo": "...", "mensaje": "...", "detalle": [...] }`.
 - Paginación: `?pagina=&tamano=`.

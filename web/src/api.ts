@@ -1,5 +1,5 @@
 import type {
-  Categoria, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, ConexionHerramienta, LlaveNueva, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -116,6 +116,14 @@ export const api = {
   periodos: () => pedir<Periodo[]>("/api/v1/periodos"),
   crearPeriodo: (anio: number) => pedir<Periodo>("/api/v1/periodos", enviar("POST", { anio })),
   instalaciones: () => pedir<Instalacion[]>("/api/v1/instalaciones"),
+
+  // Conexiones con herramientas externas (solo administradores)
+  conexiones: () => pedir<ConexionHerramienta[]>("/api/v1/conexiones"),
+  crearConexion: (nombre: string) => pedir<LlaveNueva>("/api/v1/conexiones", enviar("POST", { nombre })),
+  renombrarConexion: (id: number, nombre: string) =>
+    pedir<{ id: number; nombre: string }>(`/api/v1/conexiones/${id}`, enviar("PUT", { nombre })),
+  rotarConexion: (id: number) => pedir<LlaveNueva>(`/api/v1/conexiones/${id}/rotar`, { method: "POST" }),
+  revocarConexion: (id: number) => pedir<void>(`/api/v1/conexiones/${id}/revocar`, { method: "POST" }),
   categorias: () => pedir<Categoria[]>("/api/v1/categorias"),
   unidadesAplicables: (categoria: number, instalacion: number, fecha: string) =>
     pedir<UnidadesAplicables>(`/api/v1/unidades-aplicables?categoria=${categoria}&instalacion=${instalacion}&fecha=${fecha}`),

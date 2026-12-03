@@ -105,7 +105,20 @@ export type DatosInstalacion = {
   region: string | null;
 };
 
-export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion";
+export type EntidadAuditada =
+  "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion";
+
+// Conexión con una herramienta externa. La llave solo llega al crearla o rotarla (LlaveNueva).
+export type ConexionHerramienta = {
+  id: number;
+  nombre: string;
+  prefijo: string;
+  activa: boolean;
+  creadoEn: string;
+  ultimoUso: string | null;
+  revocadaEn: string | null;
+};
+export type LlaveNueva = { id: number; nombre?: string; prefijo: string; llave: string; urlBase: string };
 
 // Factor de emisión: del catálogo común (propio = false) o de la organización (propio = true).
 export type FactorEmision = {
