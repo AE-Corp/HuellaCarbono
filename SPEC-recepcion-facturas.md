@@ -1,6 +1,6 @@
 # Spec: recepcion-facturas
 
-Módulo 4 de `MAPA-facturas-automaticas.md`. Estado: **borrador, pendiente de aprobación**.
+Módulo 4 de `MAPA-facturas-automaticas.md`. Estado: **aprobada el 03/12/2026 e implementada**.
 
 ## Objetivo
 Que una herramienta conectada envíe una factura con **una sola petición HTTP** y la app la reciba de forma
@@ -172,8 +172,22 @@ modificar una factura en `erp_demo` → solo esa se reenvía y crea una entrega 
 4. Ningún envío de una organización es visible ni consultable desde otra.
 5. `dotnet test` pasa completo.
 
-## Open Questions
-1. **Retención:** las entregas guardan el archivo original (≈ 5–50 KB por factura). ¿Se conservan indefinidamente
-   como evidencia? (Propuesta: sí; la limpieza, si hace falta, se decide aparte.)
-2. **Entregas rechazadas:** propongo registrarlas igual (con su contenido) para que el admin vea en `panel-entregas`
-   qué envió mal su herramienta. ¿De acuerdo, o prefieres no guardar lo que no es una factura?
+## Decisiones (antes «Open Questions»)
+1. **Retención:** las entregas y su archivo original se conservan indefinidamente como evidencia. La limpieza, si
+   hace falta, se decide aparte.
+2. **Entregas rechazadas:** se registran igual (con su contenido) para que el admin vea en `panel-entregas` qué
+   envió mal su herramienta. Reenviar el mismo archivo rechazado devuelve la misma entrega y el mismo `422`.
+
+## Precisiones de la verificación (03/12/2026)
+- El límite de 2 MB es `LectorDte.TamanoMaximo` (2 000 000 bytes) y se aplica al **archivo**; el cuerpo de la
+  petición puede ser algo mayor en multipart y en JSON (base64 ocupa 4/3). El cuerpo se lee con tope: nunca se
+  carga en memoria más de lo permitido.
+- Solo se registra una entrega cuando llega un archivo completo. Sin llave (`401`), formato no soportado (`415`),
+  demasiado grande (`413`), cuerpo vacío o JSON/base64 mal formado (`400`) responden sin guardar nada.
+- Sin nombre de archivo se guarda `sin-nombre`; del nombre recibido solo se usa la parte final (sin carpetas), hasta
+  200 caracteres.
+- La deduplicación usa `insert … on conflict do nothing` sobre `(organizacion_id, hash_sha256)`: el envío
+  simultáneo que pierde lee la entrega ganadora y responde como repetido.
+- Las notas de crédito/débito se reciben como cualquier DTE (`pendiente`); qué hacer con ellas lo decide
+  `procesamiento-automatico`.
+- `iniciar.sh` aplica `db/15_recepcion_facturas.sql` en cada arranque, como las migraciones 12–14.

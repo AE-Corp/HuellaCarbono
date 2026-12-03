@@ -8,20 +8,14 @@ import { Boton } from "@/componentes/Boton";
 import { Mensaje } from "@/componentes/Mensaje";
 import { api, type ArchivoImportacion } from "@/lib/api";
 import { formatoCantidad } from "@/lib/formato";
+import { textos, useTextos } from "@/lib/idioma";
 import { useTema } from "@/lib/tema";
 import type { InformeImportacion } from "@/lib/tipos";
 
 const TAMANO_MAXIMO = 2_000_000; // el mismo tope que la API y la web
 
-const COLUMNAS: [string, string][] = [
-  ["instalacion", "Nombre de la instalación"],
-  ["categoria", "Código (p. ej. S2_ELEC) o nombre"],
-  ["fecha_inicio", "dd/mm/aaaa, dentro del año"],
-  ["fecha_fin", "dd/mm/aaaa, igual o posterior al inicio"],
-  ["cantidad", "Mayor que cero, con coma decimal (1500,5)"],
-  ["unidad", "l, gal, m3, kwh, mwh, km, kg, t, usd…"],
-  ["documento", "Opcional: n.º de factura (no se repite)"],
-];
+// Cabecera del archivo, en orden. Los nombres de columna no se traducen; su descripción sí (lib/i18n).
+const COLUMNAS = ["instalacion", "categoria", "fecha_inicio", "fecha_fin", "cantidad", "unidad", "documento"] as const;
 
 // Algunos gestores de archivos de Android entregan los CSV con tipos poco comunes: se acepta un abanico
 // amplio y se decide por la extensión del nombre.
@@ -45,16 +39,17 @@ async function leerTexto(archivo: File): Promise<string> {
 async function leer(asset: DocumentPicker.DocumentPickerAsset): Promise<ArchivoImportacion> {
   const nombre = asset.name;
   if (/\.xls$/i.test(nombre)) {
-    throw new Error("Los .xls antiguos no se pueden leer. Guárdalo como .xlsx (Libro de Excel) o como CSV.");
+    throw new Error(textos().importar.errores.xlsAntiguo);
   }
   const archivo = new File(asset.uri);
   if (/\.xlsx$/i.test(nombre)) return { nombre, formato: "xlsx", contenido: await archivo.base64() };
   if (/\.(csv|txt)$/i.test(nombre)) return { nombre, formato: "csv", contenido: await leerTexto(archivo) };
-  throw new Error("Elige un archivo Excel (.xlsx) o CSV.");
+  throw new Error(textos().importar.errores.formato);
 }
 
 export default function Importar() {
   const t = useTema();
+  const tx = useTextos();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ periodoId: string; anio: string }>();
   const periodoId = Number(params.periodoId);
@@ -71,7 +66,7 @@ export default function Importar() {
     setArchivo(null);
     setInforme(null);
     if (asset.size !== undefined && asset.size > TAMANO_MAXIMO) {
-      return setError("El archivo supera los 2 MB. Divídelo en varios archivos.");
+      return setError(tx.importar.errores.tamano);
     }
     setEstado("validando");
     try {
@@ -79,7 +74,7 @@ export default function Importar() {
       setArchivo(leido);
       setInforme(await api.validarImportacion(periodoId, leido));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo leer el archivo.");
+      setError(e instanceof Error ? e.message : tx.importar.errores.leer);
     } finally {
       setEstado("inicio");
     }
@@ -93,10 +88,9 @@ export default function Importar() {
       const { creados } = await api.importar(periodoId, archivo);
       // El inventario se recarga solo al volver a mostrarse.
       router.back();
-      Alert.alert("Importación lista",
-        `${creados === 1 ? "Se importó 1 registro" : `Se importaron ${creados} registros`} en borrador. Calcula el período para sumarlos al total.`);
+      Alert.alert(tx.importar.listoTitulo, tx.importar.listoMensaje(creados));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo importar el archivo.");
+      setError(e instanceof Error ? e.message : tx.importar.errores.importar);
       setEstado("inicio");
     }
   }
@@ -108,44 +102,40 @@ export default function Importar() {
   return (
     <ScrollView style={{ backgroundColor: t.fondo }}
       contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + 24 }]}>
-      <Stack.Screen options={{ title: `Importar · ${params.anio}` }} />
+      <Stack.Screen options={{ title: tx.importar.titulo(params.anio) }} />
 
       <Text style={[estilos.texto, { color: t.tintaSuave }]}>
-        Los registros se agregan al período {params.anio} en borrador. Si alguna fila tiene un error no se importa
-        ninguna: corrige el archivo y vuelve a cargarlo.
+        {tx.importar.intro(params.anio)}
       </Text>
 
-      <Text style={[estilos.seccion, { color: t.tinta }]}>1. Prepara el archivo</Text>
+      <Text style={[estilos.seccion, { color: t.tinta }]}>{tx.importar.paso1}</Text>
       <Text style={[estilos.texto, { color: t.tintaSuave }]}>
-        Excel (.xlsx) o CSV, con una fila por registro y esta cabecera. La plantilla con listas desplegables se
-        descarga desde la versión web.
+        {tx.importar.paso1Texto}
       </Text>
       <View style={[estilos.tarjeta, { backgroundColor: t.superficie, borderColor: t.linea }]}>
-        {COLUMNAS.map(([c, d]) => (
+        {COLUMNAS.map((c) => (
           <View key={c} style={estilos.columna}>
             <Text style={[estilos.codigo, { color: t.tinta }]}>{c}</Text>
-            <Text style={{ color: t.tintaSuave, fontSize: 14, flexShrink: 1 }}>{d}</Text>
+            <Text style={{ color: t.tintaSuave, fontSize: 14, flexShrink: 1 }}>{tx.importar.columnas[c]}</Text>
           </View>
         ))}
       </View>
 
-      <Text style={[estilos.seccion, { color: t.tinta }]}>2. Carga y revisa</Text>
-      <Boton texto={archivo ? "Elegir otro archivo" : "Elegir archivo"} variante="secundario" onPress={elegir}
+      <Text style={[estilos.seccion, { color: t.tinta }]}>{tx.importar.paso2}</Text>
+      <Boton texto={archivo ? tx.importar.elegirOtro : tx.importar.elegir} variante="secundario" onPress={elegir}
         cargando={estado === "validando"} deshabilitado={ocupado} />
-      {archivo && <Text style={{ color: t.tintaSuave, fontSize: 14 }} numberOfLines={1}>Archivo: {archivo.nombre}</Text>}
-      {estado === "validando" && <Text style={{ color: t.tintaSuave }}>Revisando el archivo…</Text>}
+      {archivo && <Text style={{ color: t.tintaSuave, fontSize: 14 }} numberOfLines={1}>{tx.importar.archivo(archivo.nombre)}</Text>}
+      {estado === "validando" && <Text style={{ color: t.tintaSuave }}>{tx.importar.revisando}</Text>}
       {error ? <Mensaje tipo="error" texto={error} /> : null}
 
       {informe && conErrores && (
         <>
-          <Mensaje tipo="error" texto={
-            `${filasConError === 1 ? "1 fila tiene" : `${filasConError} filas tienen`} errores (de ${informe.filas}). ` +
-            "Corrige el archivo y vuelve a cargarlo: no se importa nada hasta que no haya errores."} />
+          <Mensaje tipo="error" texto={tx.importar.filasConError(filasConError, informe.filas)} />
           <View style={[estilos.tarjeta, { backgroundColor: t.superficie, borderColor: t.linea }]}>
             {informe.errores.map((e, i) => (
               <View key={i} style={[estilos.error, i > 0 && { borderTopColor: t.linea, borderTopWidth: StyleSheet.hairlineWidth }]}>
                 <Text style={{ color: t.tinta, fontSize: 14, fontWeight: "600" }}>
-                  Fila {e.fila}{e.columna ? ` · ${e.columna}` : ""}
+                  {tx.importar.fila(e.fila, e.columna)}
                 </Text>
                 <Text style={{ color: t.tintaSuave, fontSize: 14 }}>{e.mensaje}</Text>
               </View>
@@ -153,7 +143,7 @@ export default function Importar() {
           </View>
           {informe.totalErrores > informe.errores.length && (
             <Text style={{ color: t.tintaSuave, fontSize: 14 }}>
-              Se muestran los primeros {informe.errores.length} de {informe.totalErrores} errores.
+              {tx.importar.primeros(informe.errores.length, informe.totalErrores)}
             </Text>
           )}
         </>
@@ -161,13 +151,13 @@ export default function Importar() {
 
       {informe && !conErrores && (
         <>
-          <Mensaje tipo="ok" texto={`${informe.validas === 1 ? "1 registro listo" : `${informe.validas} registros listos`} para importar.`} />
+          <Mensaje tipo="ok" texto={tx.importar.listos(informe.validas)} />
           <View style={[estilos.tarjeta, { backgroundColor: t.superficie, borderColor: t.linea }]}>
             {informe.resumen.map((r) => (
               <View key={`${r.categoria}-${r.unidad}`} style={estilos.resumen}>
                 <Text style={{ color: t.tinta, fontSize: 15, flexShrink: 1 }}>{r.categoria}</Text>
                 <Text style={{ color: t.tintaSuave, fontSize: 14, fontVariant: ["tabular-nums"] }}>
-                  {r.filas} {r.filas === 1 ? "fila" : "filas"} · {formatoCantidad(r.cantidad)} {r.unidad}
+                  {tx.importar.filas(r.filas)} · {formatoCantidad(r.cantidad)} {r.unidad}
                 </Text>
               </View>
             ))}
@@ -176,7 +166,7 @@ export default function Importar() {
       )}
 
       <Boton
-        texto={informe && !conErrores ? `Importar ${informe.validas} ${informe.validas === 1 ? "registro" : "registros"}` : "Importar"}
+        texto={tx.importar.boton(informe && !conErrores ? informe.validas : null)}
         onPress={importar} cargando={estado === "importando"}
         deshabilitado={!informe || conErrores || informe.validas === 0 || ocupado} estilo={{ marginTop: 8 }} />
     </ScrollView>

@@ -1,10 +1,7 @@
 namespace HuellaCarbono.Api.Facturas;
 
-// RUT chileno: cuerpo numérico + dígito verificador (módulo 11). El SII exige el dígito correcto, así que un RUT
-// que no lo cumple indica un XML alterado o mal generado.
 public static class Rut
 {
-    // Devuelve el RUT como "12345678-K" (sin puntos, K mayúscula) o null si no es válido.
     public static string? Normalizar(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return null;

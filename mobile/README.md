@@ -40,6 +40,15 @@ npm run typecheck
 npx expo-doctor
 ```
 
+## Idiomas
+Español y coreano. Por defecto la app sigue el idioma del teléfono (si no es uno de esos, español); en el
+menú (☰ → Idioma) se puede fijar otro. Los textos están en `src/lib/i18n/`: `es.ts` es la referencia y
+`ko.ts` debe tener las mismas claves (el typecheck avisa si falta alguna). Para agregar un idioma: crear
+`src/lib/i18n/<código>.ts`, sumarlo en `src/lib/idioma.ts` y en `supportedLocales` de `app.json`.
+
+Los mensajes de error que envía la API, y los nombres de categorías e instalaciones, siguen en español:
+vienen del servidor. La app ya envía `Accept-Language` en cada petición.
+
 ## Sesión
 La app usa la misma sesión que la web: una cookie HttpOnly que el sistema del teléfono guarda y envía sola,
 y la cabecera `X-Requested-With: huella-web` en cada petición. No hay tokens guardados en el código de la app.

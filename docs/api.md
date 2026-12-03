@@ -94,6 +94,18 @@ conexión → 429 con `Retry-After`; más de `Entrada:LlavesInvalidasPorMinuto` 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/entrada/ping` | `{ organizacion, conexion }`: prueba de la conexión |
+| POST | `/entrada/facturas` | Recibe una factura (spec: `SPEC-recepcion-facturas.md`). Ver abajo |
+| GET | `/entrada/facturas/{id}` | Estado de una entrega de la misma organización (otra → 404 `no_existe`) |
+
+`POST /entrada/facturas` según `Content-Type`: `application/xml`, `text/xml`, `application/pdf` u
+`application/octet-stream` con el archivo tal cual (nombre en la cabecera `X-Archivo` o `?archivo=`);
+`multipart/form-data` (primer campo de archivo); `application/json` `{ archivo, contenidoBase64 }`.
+Respuesta (igual en el GET):
+`{ entregaId, estado: recibida | sin_leer | rechazada, repetida, recibidaEn, archivo, documentos: [{ indice, clave, tipo, folio, estado }], errores: [{ codigo, mensaje, indice, campo }] }`.
+- `201`: XML con al menos un DTE válido (`recibida`; los DTE con error van en `errores` con su `indice`) o PDF (`sin_leer`).
+- `422`: `rechazada` (`no_es_xml`, `no_es_dte`, `xml_no_permitido`, `demasiados_documentos`, o ningún DTE válido). Se registra igual.
+- El mismo archivo (SHA-256) dentro de la organización devuelve la misma entrega con `repetida: true` y el mismo código.
+- Sin registrar nada: `400` `archivo_vacio` / `formato_invalido` / `falta_archivo`, `413` `archivo_grande` (más de 2 000 000 bytes), `415` `formato_no_soportado`.
 
 ## Reglas de facturas
 Spec: `SPEC-reglas-asignacion.md`. Solo admin (sesión + cabecera CSRF).

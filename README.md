@@ -61,6 +61,7 @@ done
 | `12_logo_organizacion.sql` | Logo de la organización. **Obligatoria**: sin ella falla el ingreso |
 | `13_conexiones.sql` | Conexiones con herramientas externas (página «Conexiones») |
 | `14_reglas_asignacion.sql` | Reglas para convertir facturas en registros (página «Reglas de facturas») |
+| `15_recepcion_facturas.sql` | Entregas: facturas recibidas de herramientas conectadas, con el archivo original |
 
 `./iniciar.sh` solo aplica `03`, `12`, `13` y `14` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
 
@@ -137,6 +138,18 @@ Responde con el nombre de la organización y de la conexión.
   (por ejemplo `https://huella.miempresa.cl`). Zapier o Make no pueden llegar a `localhost`: en desarrollo prueba
   con curl o con n8n en tu equipo.
 - Lo que envíe cada conexión figura en el historial con el nombre de la conexión como autor.
+
+### Enviar facturas
+La herramienta envía cada factura (XML del SII, o PDF, que por ahora solo se guarda) a `POST /entrada/facturas`:
+```bash
+curl -H "Authorization: Bearer hc_…" -H "Content-Type: application/xml" -H "X-Archivo: factura-1001.xml" \
+     --data-binary @factura-1001.xml http://localhost:5080/entrada/facturas
+```
+También acepta `multipart/form-data` (campo de archivo, lo habitual en Make, Zapier o Power Automate) y JSON
+`{ "archivo": "f.xml", "contenidoBase64": "…" }`. Responde `201` con el N.º de entrega y los documentos leídos,
+o `422` si el archivo no es una factura (queda registrado igual). Reenviar el mismo archivo no duplica nada:
+devuelve la misma entrega con `repetida: true`. Máximo 2 MB por archivo. Ejemplo completo con una base de datos:
+`herramientas/erp-demo/enviar.sh`.
 
 ### Reglas de facturas
 En **«Reglas de facturas»** el administrador indica cómo convertir las facturas electrónicas de cada proveedor en

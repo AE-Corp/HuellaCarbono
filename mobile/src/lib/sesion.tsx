@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, avisarSesionExpirada, ErrorApi } from "./api";
+import { textos } from "./idioma";
 import type { Sesion } from "./tipos";
 
 type Valor = {
@@ -32,8 +33,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     if (s.debeCambiarClave) {
       // El cambio de contraseña temporal se hace en la web (la app móvil es solo para el trabajo de terreno).
       await api.salir().catch(() => undefined);
-      throw new ClaveTemporalError(
-        "Tu contraseña es temporal. Ingresa primero en la versión web para cambiarla y luego vuelve a la app.");
+      throw new ClaveTemporalError(textos().sesion.claveTemporal);
     }
     setUsuario(s);
   }, []);

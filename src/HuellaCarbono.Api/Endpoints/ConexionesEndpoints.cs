@@ -32,6 +32,7 @@ public static class ConexionesEndpoints
             .RequireAuthorization(AutenticacionConexion.Politica)
             .RequireRateLimiting(AutenticacionConexion.LimitePeticiones);
         entrada.MapGet("/ping", Ping);
+        entrada.MapRecepcion();
     }
 
     // URL base que la herramienta debe usar. En producción conviene fijarla (Entrada:UrlPublica), porque

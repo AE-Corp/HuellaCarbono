@@ -41,7 +41,7 @@ public sealed record ItemIgnorado(int Linea, string Nombre);
 
 // Traduce una factura leída por LectorDte a registros de actividad propuestos, según las reglas del
 // administrador. Puro: sin base de datos ni efectos. Nunca adivina: ante una regla faltante o un conflicto
-// devuelve el motivo. Spec: SPEC-reglas-asignacion.md
+// devuelve el motivo.
 public static class MotorAsignacion
 {
     public static ResultadoAsignacion Asignar(DocumentoDte documento, ContextoAsignacion contexto)
@@ -112,7 +112,7 @@ public static class MotorAsignacion
                 $"Ningún ítem de la factura coincide con las reglas del proveedor {documento.Emisor.RazonSocial ?? documento.Emisor.Rut}."));
         if (pendientes.Count > 0) return new ResultadoAsignacion([], pendientes, ignorados);
 
-        // Un registro por categoría, instalación y unidad: dos líneas de diésel se suman.
+        // Un registro por catgoria, instalacion y/o unidad: dos líneas de diésel se suman.
         var grupos = asignados
             .GroupBy(a => (a.Categoria, a.Instalacion, a.Unidad))
             .OrderBy(g => g.Min(a => a.Item.Linea))
@@ -131,7 +131,6 @@ public static class MotorAsignacion
 
     private static ResultadoAsignacion Pendiente(MotivoPendiente motivo) => new([], [motivo], []);
 
-    // La regla más específica gana: «diesel» antes que la regla vacía del mismo proveedor.
     private static ReglaProveedor? ReglaDelItem(ItemDte item, IEnumerable<ReglaProveedor> delEmisor)
     {
         var texto = TextoNormalizado.De($"{item.Nombre} {item.Descripcion}");
@@ -142,7 +141,7 @@ public static class MotorAsignacion
     }
 
     // N.º de cliente → texto en el ítem → texto en la dirección → instalación por defecto → instalación única.
-    // En cada nivel, las reglas del mismo proveedor antes que las genéricas.
+    // En cada nivel, las reglas del proveedor antes que las generales
     private static (long? Id, string? Origen, MotivoPendiente? Error) Instalacion(
         DocumentoDte documento, ItemDte item, ReglaProveedor regla, ContextoAsignacion contexto)
     {

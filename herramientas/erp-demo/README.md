@@ -51,10 +51,19 @@ Con estas reglas las 61 facturas dan registros sin pendientes:
 
 Y una regla de instalación «N.º de cliente» por cada fila de `servicio_contratado`.
 
-## Probar la conexión hoy
-Por ahora Huella Carbono solo expone la prueba de la llave. Crea una conexión en la app («Conexiones»,
-como administrador del usuario demo) y:
+## Enviar las facturas a Huella Carbono
+Crea una conexión en la app («Conexiones», como administrador) y prueba la llave:
 ```bash
 curl -H "Authorization: Bearer <llave>" http://localhost:5080/entrada/ping
 ```
-El envío de facturas (`POST /entrada/facturas`) llega con el módulo `recepcion-facturas`.
+Luego envía las facturas pendientes:
+```bash
+HUELLA_LLAVE=hc_… herramientas/erp-demo/enviar.sh     # HUELLA_URL=http://localhost:5080 por defecto
+```
+Cada factura va en un `POST /entrada/facturas` y queda marcada en `enviada_en` y `respuesta_envio`
+(p. ej. `201 entrega 12 recibida`). Al volver a ejecutarlo no hay nada que enviar; si modificas una factura en
+DBeaver (cantidad, total o XML), solo esa se reenvía y crea una entrega nueva. Para empezar de cero:
+`update factura set enviada_en = null, respuesta_envio = null;` (la app responderá `repetida` a lo ya recibido).
+
+Este script es el ejemplo de referencia para conectar un sistema con base de datos: una consulta de lo pendiente,
+un POST por factura con la llave y una marca de envío.

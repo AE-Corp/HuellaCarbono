@@ -1,3 +1,4 @@
+import { idiomaActual, textos } from "./idioma";
 import type {
   Categoria, DatosRegistro, InformeImportacion, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen, Sesion, UnidadesAplicables,
 } from "./tipos";
@@ -13,13 +14,6 @@ export class ErrorApi extends Error {
   }
 }
 
-const MENSAJES_POR_ESTADO: Record<number, string> = {
-  401: "Tu sesión terminó. Vuelve a ingresar.",
-  403: "No tienes permiso para realizar esta acción.",
-  404: "No se encontró lo que buscabas.",
-  429: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
-};
-
 // Aviso a la sesión cuando la API responde 401 (sesión vencida o invalidada).
 let alExpirar: (() => void) | null = null;
 export const avisarSesionExpirada = (fn: (() => void) | null) => { alExpirar = fn; };
@@ -34,15 +28,18 @@ async function pedir<T>(ruta: string, init?: { method?: string; body?: unknown }
       headers: {
         // Obligatoria en la API para toda petición que modifica datos (defensa contra CSRF).
         "X-Requested-With": "huella-web",
+        // La API todavía responde sus mensajes en español; se le informa el idioma para cuando los traduzca.
+        "Accept-Language": idiomaActual(),
         ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
-    throw new ErrorApi(0, `No se pudo conectar con ${URL_API}. Revisa la conexión a internet o la dirección de la API.`);
+    throw new ErrorApi(0, textos().api.sinConexion(URL_API));
   }
   if (!respuesta.ok) {
-    let mensaje = MENSAJES_POR_ESTADO[respuesta.status] ?? `La API respondió con error ${respuesta.status}.`;
+    const tx = textos().api;
+    let mensaje = tx.porEstado[respuesta.status] ?? tx.errorEstado(respuesta.status);
     try {
       const cuerpo = await respuesta.json();
       if (cuerpo?.mensaje) mensaje = cuerpo.mensaje;

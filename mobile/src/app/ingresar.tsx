@@ -7,11 +7,13 @@ import { Campo } from "@/componentes/Campo";
 import { Marca } from "@/componentes/Marca";
 import { Mensaje } from "@/componentes/Mensaje";
 import { URL_API } from "@/lib/api";
+import { useTextos } from "@/lib/idioma";
 import { useSesion } from "@/lib/sesion";
 import { useTema } from "@/lib/tema";
 
 export default function Ingresar() {
   const t = useTema();
+  const tx = useTextos();
   const { usuario, ingresar } = useSesion();
   const [email, setEmail] = useState("");
   const [clave, setClave] = useState("");
@@ -23,14 +25,14 @@ export default function Ingresar() {
   async function enviar() {
     setError(null);
     if (!email.trim() || !clave) {
-      setError("Escribe tu correo y tu contraseña.");
+      setError(tx.ingresar.faltanDatos);
       return;
     }
     setEnviando(true);
     try {
       await ingresar(email.trim(), clave);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo ingresar.");
+      setError(e instanceof Error ? e.message : tx.ingresar.error);
     } finally {
       setEnviando(false);
     }
@@ -43,18 +45,18 @@ export default function Ingresar() {
           <View style={estilos.marca}>
             <Marca t={t} />
           </View>
-          <Text style={[estilos.titulo, { color: t.tinta }]}>Ingresar</Text>
+          <Text style={[estilos.titulo, { color: t.tinta }]}>{tx.ingresar.titulo}</Text>
           <Text style={{ color: t.tintaSuave, fontSize: 15, lineHeight: 21 }}>
-            Registra la actividad de tus instalaciones desde terreno. Usa la misma cuenta que en la web.
+            {tx.ingresar.intro}
           </Text>
 
-          <Campo etiqueta="Correo" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
+          <Campo etiqueta={tx.ingresar.correo} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
             keyboardType="email-address" textContentType="username" autoComplete="email" returnKeyType="next" />
-          <Campo etiqueta="Contraseña" value={clave} onChangeText={setClave} secureTextEntry
+          <Campo etiqueta={tx.ingresar.clave} value={clave} onChangeText={setClave} secureTextEntry
             textContentType="password" autoComplete="password" returnKeyType="go" onSubmitEditing={enviar} />
 
           {error ? <Mensaje tipo="error" texto={error} /> : null}
-          <Boton texto="Ingresar" onPress={enviar} cargando={enviando} />
+          <Boton texto={tx.ingresar.boton} onPress={enviar} cargando={enviando} />
 
           {__DEV__ ? <Text style={[estilos.servidor, { color: t.tintaSuave }]}>API: {URL_API}</Text> : null}
         </ScrollView>

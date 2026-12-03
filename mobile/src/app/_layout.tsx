@@ -3,15 +3,17 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { cargarPreferenciaIdioma, useTextos } from "@/lib/idioma";
 import { cargarPreferenciaTema } from "@/lib/preferenciaTema";
 import { ProveedorSesion } from "@/lib/sesion";
 import { useTema } from "@/lib/tema";
 
 export default function Layout() {
   const t = useTema();
+  const tx = useTextos();
   const oscuro = useColorScheme() === "dark";
-  // Aplica el tema elegido en el menú (si se eligió uno); mientras tanto, el del teléfono.
-  useEffect(() => { cargarPreferenciaTema(); }, []);
+  // Aplica el tema y el idioma elegidos en el menú (si se eligieron); mientras tanto, los del teléfono.
+  useEffect(() => { cargarPreferenciaTema(); cargarPreferenciaIdioma(); }, []);
   return (
     <SafeAreaProvider>
       <ProveedorSesion>
@@ -24,10 +26,10 @@ export default function Layout() {
             contentStyle: { backgroundColor: t.fondo },
           }}
         >
-          <Stack.Screen name="index" options={{ title: "Inventario" }} />
+          <Stack.Screen name="index" options={{ title: tx.pantallas.inventario }} />
           <Stack.Screen name="ingresar" options={{ headerShown: false }} />
-          <Stack.Screen name="registro" options={{ presentation: "modal", title: "Registro" }} />
-          <Stack.Screen name="importar" options={{ presentation: "modal", title: "Importar registros" }} />
+          <Stack.Screen name="registro" options={{ presentation: "modal", title: tx.pantallas.registro }} />
+          <Stack.Screen name="importar" options={{ presentation: "modal", title: tx.pantallas.importar }} />
         </Stack>
       </ProveedorSesion>
     </SafeAreaProvider>
