@@ -23,8 +23,6 @@ public static class EstadosEntrega
     public const string Rechazada = "rechazada";
 }
 
-// Guarda lo que envía una herramienta: deduplica por hash dentro de la organización, conserva el archivo
-// original y deja cada DTE leído como documento pendiente. No crea registros. Spec: SPEC-recepcion-facturas.md
 public static class ServicioRecepcion
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
