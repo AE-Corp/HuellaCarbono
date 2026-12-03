@@ -1,8 +1,8 @@
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, Stack, router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, AppState, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Boton } from "@/componentes/Boton";
 import { LogoOrganizacion } from "@/componentes/LogoOrganizacion";
@@ -16,6 +16,7 @@ import { useTema, type Tema } from "@/lib/tema";
 import type { CodigoAlcance, Periodo, Registro, Resumen } from "@/lib/tipos";
 
 const ALCANCES: CodigoAlcance[] = ["1", "2", "3"];
+const INTERVALO_ACTUALIZACION = 30_000;
 
 export default function Inventario() {
   const t = useTema();
@@ -38,36 +39,68 @@ export default function Inventario() {
 
   const periodo = periodos.find((p) => p.id === periodoId) ?? null;
 
-  // Períodos: una vez por sesión. Se muestra el más reciente.
-  useEffect(() => {
-    if (!usuario) return;
-    api.periodos()
-      .then((ps) => {
-        setPeriodos(ps);
-        setPeriodoId((actual) => actual ?? ps[0]?.id ?? null);
-        if (ps.length === 0) setCargando(false);
-      })
-      .catch((e) => { setError(e.message); setCargando(false); });
-  }, [usuario]);
+  // Período que se está mostrando: una respuesta que llega tarde de otro período se descarta.
+  const periodoVisible = useRef(periodoId);
+  periodoVisible.current = periodoId;
 
-  const cargar = useCallback(async (id: number) => {
+  // Sin período elegido (al entrar, o si la organización aún no tiene): se muestra el más reciente.
+  const cargarPeriodos = useCallback(async () => {
     try {
-      const [rs, res] = await Promise.all([api.registros(id), api.resumen(id)]);
-      setRegistros([...rs].sort((a, b) => b.id - a.id)); // los más nuevos primero
-      setResumen(res);
+      const ps = await api.periodos();
+      if (periodoVisible.current !== null) return;
+      setPeriodos(ps);
+      setPeriodoId(ps[0]?.id ?? null);
+      if (ps.length === 0) setCargando(false);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : textos().inventario.errorCargar);
-    } finally {
       setCargando(false);
+    } finally {
       setRefrescando(false);
     }
   }, []);
 
-  // Al volver de crear o editar un registro, la lista se actualiza sola.
+  // También recarga los períodos: en la web se pueden crear, cerrar o reabrir.
+  const cargar = useCallback(async (id: number) => {
+    try {
+      const [ps, rs, res] = await Promise.all([api.periodos(), api.registros(id), api.resumen(id)]);
+      if (periodoVisible.current !== id) return;
+      setPeriodos(ps);
+      if (!ps.some((p) => p.id === id)) { // lo eliminaron: se pasa al más reciente
+        setPeriodoId(ps[0]?.id ?? null);
+        return;
+      }
+      setRegistros([...rs].sort((a, b) => b.id - a.id)); // los más nuevos primero
+      setResumen(res);
+      setError(null);
+    } catch (e) {
+      if (periodoVisible.current === id) setError(e instanceof Error ? e.message : textos().inventario.errorCargar);
+    } finally {
+      if (periodoVisible.current === id) {
+        setCargando(false);
+        setRefrescando(false);
+      }
+    }
+  }, []);
+
+  // Mientras el inventario está a la vista se mantiene al día con lo que se cambie en la web:
+  // al mostrarse (p. ej., al volver de un registro), al volver la app al primer plano y cada 30 s.
+  const conSesion = usuario !== null;
   useFocusEffect(useCallback(() => {
-    if (periodoId !== null) cargar(periodoId);
-  }, [periodoId, cargar]));
+    if (!conSesion) return;
+    const actualizar = () => {
+      if (AppState.currentState !== "active") return;
+      if (periodoId === null) cargarPeriodos();
+      else cargar(periodoId);
+    };
+    actualizar();
+    const intervalo = setInterval(actualizar, INTERVALO_ACTUALIZACION);
+    const suscripcion = AppState.addEventListener("change", (estado) => { if (estado === "active") actualizar(); });
+    return () => {
+      clearInterval(intervalo);
+      suscripcion.remove();
+    };
+  }, [conSesion, periodoId, cargar, cargarPeriodos]));
 
   const pendientes = useMemo(
     () => registros.filter((r) => r.kgCo2e === null && !sinFactor.has(r.id)).length,

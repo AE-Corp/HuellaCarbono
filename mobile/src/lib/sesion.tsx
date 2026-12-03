@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { api, avisarSesionExpirada, ErrorApi } from "./api";
 import { textos } from "./idioma";
 import type { Sesion } from "./tipos";
@@ -27,6 +28,22 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     avisarSesionExpirada(() => setUsuario(null));
     return () => avisarSesionExpirada(null);
   }, []);
+
+  // Al volver la app al primer plano: nombre, rol y logo pueden haber cambiado en la web. Si la sesión ya no
+  // vale, la API responde 401 y avisarSesionExpirada la cierra. Sin cambios se conserva el mismo objeto,
+  // para no recargar las pantallas que dependen de él.
+  const conSesion = usuario !== null;
+  useEffect(() => {
+    if (!conSesion) return;
+    const suscripcion = AppState.addEventListener("change", (estado) => {
+      if (estado !== "active") return;
+      api.yo()
+        .then((s) => setUsuario((actual) =>
+          actual === null || s.debeCambiarClave ? null : JSON.stringify(actual) === JSON.stringify(s) ? actual : s))
+        .catch(() => undefined);
+    });
+    return () => suscripcion.remove();
+  }, [conSesion]);
 
   const ingresar = useCallback(async (email: string, clave: string) => {
     const s = await api.login(email, clave);
