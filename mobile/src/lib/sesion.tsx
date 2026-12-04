@@ -29,9 +29,6 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return () => avisarSesionExpirada(null);
   }, []);
 
-  // Al volver la app al primer plano: nombre, rol y logo pueden haber cambiado en la web. Si la sesión ya no
-  // vale, la API responde 401 y avisarSesionExpirada la cierra. Sin cambios se conserva el mismo objeto,
-  // para no recargar las pantallas que dependen de él.
   const conSesion = usuario !== null;
   useEffect(() => {
     if (!conSesion) return;

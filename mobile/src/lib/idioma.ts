@@ -7,8 +7,7 @@ import { ko } from "./i18n/ko";
 
 export type { Textos };
 
-// Idioma de la app. Como el tema (preferenciaTema.ts): seguir al teléfono o elegir uno en el menú.
-// Para agregar un idioma: crear lib/i18n/<código>.ts con el tipo `Textos` y sumarlo aquí.
+
 export type Idioma = "es" | "ko";
 export type PreferenciaIdioma = "sistema" | Idioma;
 
@@ -41,12 +40,10 @@ function aplicar(p: PreferenciaIdioma) {
   oyentes.forEach((o) => o());
 }
 
-// En Android el idioma del teléfono puede cambiar con la app abierta: se revisa al volver a ella.
 AppState.addEventListener("change", (estado) => {
   if (estado === "active" && preferencia === "sistema" && idiomaDelSistema() !== actual) aplicar("sistema");
 });
 
-// Al abrir la app. Si no se puede leer lo guardado, se sigue al teléfono.
 export async function cargarPreferenciaIdioma() {
   try {
     const guardada = await AsyncStorage.getItem(CLAVE);
@@ -56,7 +53,7 @@ export async function cargarPreferenciaIdioma() {
   }
 }
 
-// Fuera de componentes (api.ts, formato.ts): el idioma y los textos vigentes al momento de llamar.
+// Fuera de componenetes (api.ts, formato.ts): el idioma y los textos vigentes al momento de llamar.
 export const idiomaActual = () => actual;
 export const textos = (): Textos => DICCIONARIOS[actual];
 

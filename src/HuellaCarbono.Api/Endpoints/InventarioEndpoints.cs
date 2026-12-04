@@ -238,7 +238,6 @@ public static class InventarioEndpoints
                     ("d", documento), ("uid", u.Id));
                 var id = (long)(await cmd.ExecuteScalarAsync())!;
 
-                // En la misma transacción: si el historial no se puede escribir, el registro tampoco se guarda.
                 await using (var auditar = conn.Comando(tx,
                     "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
                     "select @u, 'registro_actividad', r.id, 'crear', null, to_jsonb(r) " +

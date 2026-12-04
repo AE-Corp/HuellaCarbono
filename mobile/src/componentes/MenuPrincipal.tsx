@@ -22,7 +22,6 @@ type Props = {
   onSalir: () => void;
 };
 
-// Menú del encabezado (botón hamburguesa): tema, idioma, importar registros y cerrar sesión.
 export function MenuPrincipal({ visible, onCerrar, onImportar, onSalir }: Props) {
   const t = useTema();
   const insets = useSafeAreaInsets();
@@ -30,8 +29,6 @@ export function MenuPrincipal({ visible, onCerrar, onImportar, onSalir }: Props)
   const [tema, setTema] = usePreferenciaTema();
   const [idioma, setIdioma] = usePreferenciaIdioma();
 
-  // La acción corre cuando el menú ya se cerró: en iOS, una alerta o pantalla abierta mientras el Modal
-  // se está cerrando no llega a mostrarse. Android no espera la animación.
   const pendiente = useRef<(() => void) | null>(null);
   const elegir = (accion: () => void) => () => {
     if (Platform.OS === "ios") pendiente.current = accion;
