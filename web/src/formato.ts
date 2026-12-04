@@ -1,4 +1,4 @@
-import type { CodigoAlcance, Rol } from "./tipos";
+import type { CodigoAlcance, EstadoRegistro, Rol } from "./tipos";
 
 const miles3 = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const hasta2 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
@@ -17,10 +17,18 @@ export const ALCANCES: Record<CodigoAlcance, { nombre: string; detalle: string; 
   "3": { nombre: "Alcance 3", detalle: "Cadena de valor", color: "var(--alcance-3)" },
 };
 
+// Etiqueta y color de cada estado del flujo de revisión.
+export const ESTADOS_REGISTRO: Record<EstadoRegistro, { nombre: string; tono: string }> = {
+  borrador: { nombre: "Borrador", tono: "" },
+  revisado: { nombre: "Revisado", tono: "estado--aviso" },
+  aprobado: { nombre: "Aprobado", tono: "estado--ok" },
+  bloqueado: { nombre: "Bloqueado", tono: "estado--alerta" },
+};
+
 export const ROLES: Record<Rol, { nombre: string; descripcion: string }> = {
   admin: { nombre: "Administrador", descripcion: "Gestiona los usuarios y todo el inventario." },
   analista: { nombre: "Analista", descripcion: "Crea, edita y calcula registros." },
-  revisor: { nombre: "Revisor", descripcion: "Consulta el inventario. Por ahora sin permiso de edición." },
+  revisor: { nombre: "Revisor", descripcion: "Revisa y aprueba los registros, o los devuelve a borrador con un motivo." },
   auditor: { nombre: "Auditor", descripcion: "Consulta el inventario sin poder modificarlo." },
 };
 

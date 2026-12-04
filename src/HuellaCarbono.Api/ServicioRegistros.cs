@@ -66,8 +66,8 @@ public static class ServicioRegistros
         "Cada factura se registra una sola vez: si tiene varias líneas, súmalas en un registro o edita el existente.";
 
     // Edita un registro de actividad de la organización indicada. Solo se permiten registros en borrador
-    // o revisados y de períodos no bloqueados. El cálculo vigente queda anulado (hay que recalcular)
-    // y el cambio se guarda en log_auditoria con el estado anterior y el nuevo.
+    // o revisados y de períodos no bloqueados. El cálculo vigente queda anulado (hay que recalcular),
+    // un registro revisado vuelve a borrador y el cambio se guarda en log_auditoria con el estado anterior y el nuevo.
     // Si la factura ya está en otro registro, devuelve DocumentoDuplicado y ese registro en Duplicado.
     public static async Task<(ResultadoEdicion Resultado, RegistroConDocumento? Duplicado)> EditarAsync(
         NpgsqlDataSource ds, long organizacionId, long usuarioId, long id, EdicionRegistro e)
@@ -106,9 +106,10 @@ public static class ServicioRegistros
             && await BuscarDocumentoAsync(conn, tx, organizacionId, e.ReferenciaDoc, id) is { } duplicado)
             return (ResultadoEdicion.DocumentoDuplicado, duplicado);
 
+        // Un registro revisado vuelve a borrador: la revisión era de los datos anteriores.
         await using (var actualizar = conn.Comando(tx,
             "update registro_actividad set instalacion_id = @i, categoria_id = @c, fecha_inicio = @fi, " +
-            "fecha_fin = @ff, cantidad = @q, unidad = @u, referencia_doc = @d where id = @id",
+            "fecha_fin = @ff, cantidad = @q, unidad = @u, referencia_doc = @d, estado = 'borrador' where id = @id",
             ("i", e.InstalacionId), ("c", (short)e.CategoriaId), ("fi", e.FechaInicio), ("ff", e.FechaFin),
             ("q", e.Cantidad), ("u", e.Unidad), ("d", e.ReferenciaDoc), ("id", id)))
         {
@@ -191,3 +192,55 @@ public static class ServicioRegistros
 }
 
 public enum ResultadoEliminacion { Eliminado, NoExiste, PeriodoBloqueado, EstadoNoEditable, TieneEvidencia }
+
+public enum ResultadoTransicion { Cambiado, NoExiste, PeriodoBloqueado, TransicionInvalida }
+
+public static class ServicioRevision
+{
+    // Cambia el estado de un registro según ReglasRevision. El cambio y su entrada en log_auditoria
+    // (estado anterior, nuevo y motivo) se guardan en la misma transacción.
+    // Devuelve también el estado actual, para explicar una transición inválida.
+    public static async Task<(ResultadoTransicion Resultado, string? EstadoActual)> TransicionarAsync(
+        NpgsqlDataSource ds, long organizacionId, long usuarioId, long id, string estadoNuevo, string? motivo)
+    {
+        await using var conn = await ds.OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+
+        string estado;
+        bool bloqueado;
+        await using (var leer = conn.Comando(tx,
+            "select r.estado::text, p.bloqueado " +
+            "from registro_actividad r join periodo_reporte p on p.id = r.periodo_id " +
+            "where r.id = @id and p.organizacion_id = @org for update of r",
+            ("id", id), ("org", organizacionId)))
+        {
+            await using var lector = await leer.ExecuteReaderAsync();
+            if (!await lector.ReadAsync()) return (ResultadoTransicion.NoExiste, null);
+            estado = lector.GetString(0);
+            bloqueado = lector.GetBoolean(1);
+        }
+
+        if (bloqueado) return (ResultadoTransicion.PeriodoBloqueado, estado);
+        var accion = ReglasRevision.Accion(estado, estadoNuevo);
+        if (accion is null) return (ResultadoTransicion.TransicionInvalida, estado);
+
+        await using (var actualizar = conn.Comando(tx,
+            "update registro_actividad set estado = @e::estado_registro where id = @id",
+            ("e", estadoNuevo), ("id", id)))
+        {
+            await actualizar.ExecuteNonQueryAsync();
+        }
+
+        await using (var auditar = conn.Comando(tx,
+            "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
+            "values (@u, 'registro_actividad', @id, @a, jsonb_build_object('estado', @antes::text), " +
+            "jsonb_strip_nulls(jsonb_build_object('estado', @nuevo::text, 'motivo', @m::text)))",
+            ("u", usuarioId), ("id", id), ("a", accion), ("antes", estado), ("nuevo", estadoNuevo), ("m", motivo)))
+        {
+            await auditar.ExecuteNonQueryAsync();
+        }
+
+        await tx.CommitAsync();
+        return (ResultadoTransicion.Cambiado, estadoNuevo);
+    }
+}

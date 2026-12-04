@@ -1,5 +1,5 @@
-import type { Registro } from "../tipos";
-import { ALCANCES, formatoCantidad, formatoFecha, formatoKg } from "../formato";
+import type { EstadoRegistro, Registro } from "../tipos";
+import { ALCANCES, ESTADOS_REGISTRO, formatoCantidad, formatoFecha, formatoKg } from "../formato";
 import { Paginacion } from "./Paginacion";
 import { usePaginacion } from "./usePaginacion";
 
@@ -12,14 +12,23 @@ type Props = {
   puedeEditar: boolean;
   onEditar: (registro: Registro) => void;
   onEliminar: (registro: Registro) => void;
+  // Solo el revisor: marca revisado, aprueba o devuelve a borrador.
+  puedeRevisar: boolean;
+  // Registro con un cambio de estado en curso (sus botones quedan deshabilitados).
+  cambiandoId: number | null;
+  onTransicion: (registro: Registro, estado: EstadoRegistro) => void;
+  onDevolver: (registro: Registro) => void;
 };
 
 const ESTADOS_EDITABLES = ["borrador", "revisado"];
-const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o revisados, en períodos abiertos";
+const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o revisados, en períodos abiertos. " +
+  "Un registro aprobado se edita cuando el revisor lo devuelve a borrador.";
 
 export function TablaRegistros({
   registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar, onEliminar,
+  puedeRevisar, cambiandoId, onTransicion, onDevolver,
 }: Props) {
+  const conAcciones = puedeEditar || puedeRevisar;
   const { visibles, arriba, props } = usePaginacion(registros);
 
   if (registros.length === 0) {
@@ -44,13 +53,16 @@ export function TablaRegistros({
             <th scope="col">Fecha</th>
             <th scope="col" className="tabla__num">Cantidad</th>
             <th scope="col" className="tabla__num">Emisión (kg CO₂e)</th>
-            {puedeEditar && <th scope="col"><span className="solo-lectores">Acciones</span></th>}
+            <th scope="col">Estado</th>
+            {conAcciones && <th scope="col"><span className="solo-lectores">Acciones</span></th>}
           </tr>
         </thead>
         <tbody>
           {visibles.map((r) => {
             const editable = !periodoBloqueado && ESTADOS_EDITABLES.includes(r.estado);
             const nombre = r.referenciaDoc ?? `registro ${r.id}`;
+            const estado = ESTADOS_REGISTRO[r.estado] ?? { nombre: r.estado, tono: "" };
+            const ocupado = periodoBloqueado || cambiandoId === r.id;
             return (
               <tr key={r.id} className={r.id === editandoId ? "tabla__fila--editando" : undefined}>
                 <td>{r.referenciaDoc ?? "Sin documento"}</td>
@@ -76,6 +88,32 @@ export function TablaRegistros({
                     <span className="estado">Sin calcular</span>
                   )}
                 </td>
+                <td><span className={`estado ${estado.tono}`}>{estado.nombre}</span></td>
+                {puedeRevisar && (
+                  <td className="tabla__acciones">
+                    {r.estado === "borrador" && (
+                      <button type="button" className="boton boton--chico boton--secundario"
+                        onClick={() => onTransicion(r, "revisado")} disabled={ocupado}
+                        aria-label={`Marcar revisado ${nombre}`}>
+                        Marcar revisado
+                      </button>
+                    )}
+                    {r.estado === "revisado" && (
+                      <button type="button" className="boton boton--chico"
+                        onClick={() => onTransicion(r, "aprobado")} disabled={ocupado}
+                        aria-label={`Aprobar ${nombre}`}>
+                        Aprobar
+                      </button>
+                    )}
+                    {(r.estado === "revisado" || r.estado === "aprobado") && (
+                      <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
+                        onClick={() => onDevolver(r)} disabled={ocupado}
+                        aria-label={`Devolver a borrador ${nombre}`}>
+                        Devolver
+                      </button>
+                    )}
+                  </td>
+                )}
                 {puedeEditar && (
                   <td className="tabla__acciones">
                     <button

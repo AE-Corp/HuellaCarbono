@@ -1,5 +1,5 @@
 import type {
-  Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -151,6 +151,8 @@ export const api = {
   reabrirPeriodo: (periodo: number, motivo: string) =>
     pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/reabrir`, enviar("POST", { motivo })),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
+  transicionRegistro: (id: number, estado: EstadoRegistro, motivo?: string) =>
+    pedir<{ id: number; estado: EstadoRegistro }>(`/api/v1/registros/${id}/transicion`, enviar("POST", { estado, motivo })),
   eliminarRegistro: (id: number) =>
     pedir<{ kgDescontados: number | null }>(`/api/v1/registros/${id}`, { method: "DELETE" }),
   // Importación CSV o Excel: confirmar=false solo valida; confirmar=true importa (todo o nada).

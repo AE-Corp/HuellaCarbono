@@ -69,8 +69,8 @@ done
 ```bash
 dotnet test
 ```
-Deben pasar las 273 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 110 de exportación, importación, llaves
-de conexión, lectura de facturas electrónicas y reglas de asignación (`HuellaCarbono.Api.Tests`) y 136 de
+Deben pasar las 318 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 128 de exportación, importación, llaves
+de conexión, lectura de facturas electrónicas, reglas de asignación y flujo de revisión (`HuellaCarbono.Api.Tests`) y 163 de
 integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
@@ -106,10 +106,13 @@ Cada usuario pertenece a una organización y solo ve y modifica los datos de esa
 | Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios, conexiones con herramientas externas y reglas de facturas |
 | Analista | Ver, agregar, importar (CSV/Excel), editar y eliminar registros, y calcular el período |
 | Auditor | Consultar el inventario y el «Historial de cambios» |
-| Revisor | Solo consultar el inventario (todavía no existe el flujo de revisión y aprobación) |
+| Revisor | Consultar el inventario y llevar el flujo de revisión: marcar registros como revisados, aprobarlos y devolverlos a borrador con un motivo |
 
 - Un período **cerrado** no admite registros nuevos, importaciones, ediciones, eliminaciones ni cálculos. Solo un
   administrador lo cierra o lo reabre, y reabrir exige un motivo.
+- **Revisión de registros:** borrador → revisado → aprobado, solo el revisor. Un registro revisado o aprobado se
+  devuelve a borrador con un motivo. Uno aprobado no se edita ni se elimina hasta devolverlo; editar uno revisado lo
+  devuelve a borrador. Cada paso queda en el historial. El cierre del período no exige registros aprobados.
 - Solo se pueden editar o eliminar registros en borrador o revisados.
 
 - El administrador crea usuarios con una **contraseña temporal**: la persona debe cambiarla en su primer ingreso, antes de ver cualquier dato.

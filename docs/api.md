@@ -39,8 +39,8 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 |---|---|---|
 | GET | `/registros?periodo=&instalacion=&alcance=&estado=` | Listado paginado |
 | POST | `/registros` | Ingreso manual |
-| PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado |
-| POST | `/registros/{id}/transicion` | Body `{ "estado": "revisado" }`; valida rol y orden |
+| PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado. Un registro `revisado` vuelve a `borrador` |
+| POST | `/registros/{id}/transicion` | Solo revisor. Body `{ "estado", "motivo" }`: borrador→revisado, revisado→aprobado, revisado/aprobado→borrador (motivo obligatorio). 403 otro rol, 409 `transicion_invalida` o `periodo_bloqueado`, 400 `motivo_requerido`. Historial: `revisar`, `aprobar`, `devolver` |
 | POST | `/registros/{id}/evidencias` | Adjunta archivo |
 | GET | `/registros/{id}/trazabilidad` | Registro → factor → versión → cálculo → evidencia → historial |
 

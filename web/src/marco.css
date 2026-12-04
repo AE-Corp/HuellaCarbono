@@ -431,3 +431,7 @@
 
 /* Logo de la organización en lugar de las iniciales; fondo claro fijo porque muchos logos son oscuros o transparentes */
 .perfil__avatar--logo { padding: 2px; border: 1px solid var(--linea); border-radius: var(--radio-1); background: #fff; object-fit: contain; }
+
+/* Filtro de registros por estado de revisión, con la cantidad de cada uno */
+.filtro-estado { flex-wrap: wrap; margin-bottom: 0.75rem; }
+.filtro-estado__cuenta { margin-left: 0.4rem; font-variant-numeric: tabular-nums; opacity: 0.8; }

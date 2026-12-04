@@ -37,8 +37,11 @@ export type Registro = {
   instalacionId: number;
   categoriaId: number;
   fechaFin: string;
-  estado: string; // borrador, revisado, aprobado o bloqueado
+  estado: EstadoRegistro;
 };
+
+// Flujo de revisión: borrador → revisado → aprobado (solo el revisor lo cambia).
+export type EstadoRegistro = "borrador" | "revisado" | "aprobado" | "bloqueado";
 
 export type Resumen = {
   periodoId: number;

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatoKg } from "./formato";
+import { ESTADOS_REGISTRO, formatoKg } from "./formato";
 import { api, ErrorApi, type FormatoExportacion } from "./api";
 import { Banda } from "./componentes/Banda";
 import { FormRegistro } from "./componentes/FormRegistro";
 import { NuevoPeriodo } from "./componentes/NuevoPeriodo";
 import { CierrePeriodo } from "./componentes/CierrePeriodo";
 import { Dialogo } from "./componentes/Dialogo";
+import { DevolverRegistro } from "./componentes/DevolverRegistro";
 import { EliminarRegistro } from "./componentes/EliminarRegistro";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
@@ -13,7 +14,7 @@ import { ImportarRegistros } from "./componentes/ImportarRegistros";
 import { TablaRegistros } from "./componentes/TablaRegistros";
 import { useSesion } from "./sesion";
 import type {
-  Categoria, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen,
+  Categoria, EstadoRegistro, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen,
 } from "./tipos";
 
 function mensajeError(e: unknown): string {
@@ -25,8 +26,9 @@ function mensajeError(e: unknown): string {
 
 export default function Inventario() {
   const { usuario } = useSesion();
-  // Administradores y analistas escriben; revisores y auditores solo consultan.
+  // Administradores y analistas escriben; el revisor cambia el estado de los registros; el auditor solo consulta.
   const puedeEscribir = usuario?.rol === "admin" || usuario?.rol === "analista";
+  const puedeRevisar = usuario?.rol === "revisor";
   const esAdmin = usuario?.rol === "admin";
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [periodoId, setPeriodoId] = useState<number | null>(null);
@@ -46,6 +48,10 @@ export default function Inventario() {
   const [avisoEdicion, setAvisoEdicion] = useState<string | null>(null);
   const [exportando, setExportando] = useState<FormatoExportacion | null>(null);
   const [importarAbierto, setImportarAbierto] = useState(false);
+  // Filtro de la tabla por estado de revisión ("todos" muestra todo).
+  const [filtroEstado, setFiltroEstado] = useState<EstadoRegistro | "todos">("todos");
+  const [cambiandoId, setCambiandoId] = useState<number | null>(null);
+  const [porDevolver, setPorDevolver] = useState<Registro | null>(null);
 
   // Datos de referencia: se cargan una vez.
   useEffect(() => {
@@ -110,6 +116,32 @@ export default function Inventario() {
 
   const sinFactor = useMemo(() => new Set(ultimoCalculo?.sinFactor ?? []), [ultimoCalculo]);
   const pendientes = registros.filter((r) => r.kgCo2e === null && !sinFactor.has(r.id)).length;
+  const porEstado = useMemo(() => {
+    const cuenta: Record<EstadoRegistro, number> = { borrador: 0, revisado: 0, aprobado: 0, bloqueado: 0 };
+    for (const r of registros) cuenta[r.estado] = (cuenta[r.estado] ?? 0) + 1;
+    return cuenta;
+  }, [registros]);
+  const registrosVisibles = useMemo(
+    () => (filtroEstado === "todos" ? registros : registros.filter((r) => r.estado === filtroEstado)),
+    [registros, filtroEstado],
+  );
+
+  // Marcar revisado o aprobar: un clic, sin diálogo (devolver pide motivo en DevolverRegistro).
+  async function transicion(registro: Registro, estado: EstadoRegistro) {
+    setCambiandoId(registro.id);
+    setError(null);
+    setAvisoEdicion(null);
+    try {
+      await api.transicionRegistro(registro.id, estado);
+      const nombre = registro.referenciaDoc ?? `Registro ${registro.id}`;
+      setAvisoEdicion(`${nombre}: ${ESTADOS_REGISTRO[estado].nombre.toLowerCase()}.`);
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setCambiandoId(null);
+    }
+  }
 
   async function calcular() {
     if (periodoId === null) return;
@@ -186,6 +218,7 @@ export default function Inventario() {
                 value={periodoId ?? ""}
                 onChange={(e) => {
                   setPeriodoId(Number(e.target.value));
+                  setFiltroEstado("todos");
                   setUltimoCalculo(null);
                   cerrarPanel();
                   setAvisoEdicion(null);
@@ -272,6 +305,17 @@ export default function Inventario() {
                 </dd>
               </div>
               <div>
+                <dt>Por revisar</dt>
+                <dd className={puedeRevisar && porEstado.borrador > 0 ? "cifras--alerta" : undefined}>
+                  {porEstado.borrador}
+                  <span className="cifras__nota">
+                    {porEstado.revisado > 0
+                      ? `${porEstado.revisado} ${porEstado.revisado === 1 ? "espera" : "esperan"} aprobación`
+                      : porEstado.borrador === 0 && registros.length > 0 ? "Todo aprobado" : "Ninguno por aprobar"}
+                  </span>
+                </dd>
+              </div>
+              <div>
                 <dt>Sin factor aplicable</dt>
                 <dd className={sinFactor.size > 0 ? "cifras--alerta" : undefined}>
                   {ultimoCalculo ? sinFactor.size : "—"}
@@ -319,16 +363,48 @@ export default function Inventario() {
                 )}
               </div>
             </div>
+            {registros.length > 0 && (
+              <div className="segmentado filtro-estado" role="group" aria-label="Filtrar registros por estado">
+                {(["todos", "borrador", "revisado", "aprobado"] as const).map((e) => (
+                  <button key={e} type="button" aria-pressed={filtroEstado === e}
+                    className={`boton boton--chico ${filtroEstado === e ? "" : "boton--secundario"}`}
+                    onClick={() => setFiltroEstado(e)}>
+                    {e === "todos" ? "Todos" : ESTADOS_REGISTRO[e].nombre}
+                    <span className="filtro-estado__cuenta">{e === "todos" ? registros.length : porEstado[e]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {registros.length > 0 && registrosVisibles.length === 0 ? (
+              <p className="vacio">No hay registros en estado «{ESTADOS_REGISTRO[filtroEstado as EstadoRegistro].nombre.toLowerCase()}».</p>
+            ) : (
             <TablaRegistros
-                key={periodo.id}
-                registros={registros}
+                key={`${periodo.id}-${filtroEstado}`}
+                registros={registrosVisibles}
                 sinFactor={sinFactor}
                 editandoId={panelAbierto ? editando?.id ?? null : null}
                 periodoBloqueado={periodo.bloqueado}
                 puedeEditar={puedeEscribir}
                 onEditar={(r) => abrirPanel(r)}
                 onEliminar={(r) => { setAvisoEdicion(null); setPorEliminar(r); }}
+                puedeRevisar={puedeRevisar}
+                cambiandoId={cambiandoId}
+                onTransicion={transicion}
+                onDevolver={(r) => { setAvisoEdicion(null); setPorDevolver(r); }}
               />
+            )}
+
+            {puedeRevisar && (
+              <DevolverRegistro
+                registro={porDevolver}
+                onCerrar={() => setPorDevolver(null)}
+                onDevuelto={(r) => {
+                  setPorDevolver(null);
+                  setAvisoEdicion(`${r.referenciaDoc ?? `Registro ${r.id}`} devuelto a borrador. El motivo quedó en el historial.`);
+                  setVersion((v) => v + 1);
+                }}
+              />
+            )}
 
             {puedeEscribir && (
               <ImportarRegistros
@@ -368,7 +444,9 @@ export default function Inventario() {
           {puedeEscribir && (
             <Dialogo abierto={panelAbierto} onCerrar={cerrarPanel} titulo={tituloPanel} variante="lateral"
               descripcion={editando
-                ? "Al guardar, el registro vuelve a quedar sin calcular."
+                ? editando.estado === "revisado"
+                  ? "Al guardar, el registro vuelve a quedar sin calcular y en borrador, para una nueva revisión."
+                  : "Al guardar, el registro vuelve a quedar sin calcular."
                 : `Actividad del período ${periodo.anio}. Puedes agregar varios seguidos.`}>
               <FormRegistro
                 key={editando ? `editar-${editando.id}` : `nuevo-${periodo.id}`}

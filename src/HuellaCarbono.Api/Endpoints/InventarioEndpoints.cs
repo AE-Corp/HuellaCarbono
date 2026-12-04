@@ -15,6 +15,34 @@ public static class InventarioEndpoints
         var lectura = api.MapGroup("").RequireAuthorization("Sesion");
         var escritura = api.MapGroup("").RequireAuthorization("Escritura");
         var administracion = api.MapGroup("").RequireAuthorization("Admin");
+        var revision = api.MapGroup("").RequireAuthorization("Revision");
+
+        // Flujo de revisión (reglas en ReglasRevision): solo el revisor.
+        revision.MapPost("/registros/{id:long}/transicion", async (long id, DatosTransicion d, ClaimsPrincipal user,
+            NpgsqlDataSource ds) =>
+        {
+            var estado = d.Estado?.Trim().ToLowerInvariant() ?? "";
+            var motivo = string.IsNullOrWhiteSpace(d.Motivo) ? null : d.Motivo.Trim();
+            switch (ReglasRevision.ValidarMotivo(estado, motivo))
+            {
+                case ErrorMotivo.Requerido:
+                    return Resp.Error(400, "motivo_requerido", "Indica el motivo para devolver el registro a borrador.");
+                case ErrorMotivo.MuyLargo:
+                    return Resp.Error(400, "datos_invalidos",
+                        $"El motivo no puede superar los {ReglasRevision.LargoMaximoMotivo} caracteres.");
+            }
+
+            var u = user.Usuario();
+            var (resultado, actual) = await ServicioRevision.TransicionarAsync(ds, u.OrganizacionId, u.Id, id, estado, motivo);
+            return resultado switch
+            {
+                ResultadoTransicion.Cambiado => Results.Ok(new { id, estado = actual }),
+                ResultadoTransicion.NoExiste => Resp.Error(404, "no_existe", "El registro no existe"),
+                ResultadoTransicion.PeriodoBloqueado =>
+                    Resp.Error(409, "periodo_bloqueado", "El período está cerrado y no admite cambios"),
+                _ => Resp.Error(409, "transicion_invalida", $"Un registro en estado «{actual}» no puede pasar a «{estado}»."),
+            };
+        });
 
         administracion.MapPost("/periodos", async (NuevoPeriodo n, ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
@@ -299,6 +327,8 @@ public static class InventarioEndpoints
     private const int AnioMinimoPeriodo = 1990;
 
     public sealed record NuevoPeriodo(int? Anio);
+
+    public sealed record DatosTransicion(string? Estado, string? Motivo);
 
     private sealed record ResultadoPertenencia(bool InstalacionOk, bool? PeriodoBloqueado, bool ProveedorOk);
 
