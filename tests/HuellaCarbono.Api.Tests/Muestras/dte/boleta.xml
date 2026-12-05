@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<EnvioBOLETA xmlns="http://www.sii.cl/SiiDte" version="1.0">
+  <SetDTE ID="SetBol">
+    <Caratula version="1.0"><RutEmisor>76333333-7</RutEmisor><RutEnvia>11111111-1</RutEnvia><RutReceptor>60803000-K</RutReceptor><FchResol>2020-01-01</FchResol><NroResol>0</NroResol><TmstFirmaEnv>2026-03-01T09:00:00</TmstFirmaEnv></Caratula>
+    <DTE version="1.0">
+      <Documento ID="B88T39">
+        <Encabezado>
+          <IdDoc><TipoDTE>39</TipoDTE><Folio>88</Folio><FchEmis>2026-03-01</FchEmis><IndServicio>3</IndServicio></IdDoc>
+          <Emisor><RUTEmisor>76333333-7</RUTEmisor><RznSocEmisor>Estación de Servicio Demo</RznSocEmisor><GiroEmisor>Venta de combustibles</GiroEmisor></Emisor>
+          <Receptor><RUTRecep>66666666-6</RUTRecep></Receptor>
+          <Totales><MntNeto>33613</MntNeto><IVA>6387</IVA><MntTotal>40000</MntTotal></Totales>
+        </Encabezado>
+        <Detalle><NroLinDet>1</NroLinDet><NmbItem>Gasolina 95</NmbItem><QtyItem>30.12</QtyItem><UnmdItem>Litros</UnmdItem><MontoItem>40000</MontoItem></Detalle>
+      </Documento>
+    </DTE>
+  </SetDTE>
+</EnvioBOLETA>

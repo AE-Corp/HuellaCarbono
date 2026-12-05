@@ -1,19 +1,25 @@
-import type { CodigoAlcance, Rol } from "./tipos";
+import { LOCALE, idiomaActual } from "./idioma";
 
-const kg = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
-const toneladas = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 3 });
-const cantidad = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 4 });
+// Números con la puntuación del idioma de la app (es: 1.234,5 · ko: 1,234.5). Los nombres de roles,
+// alcances y estados están en los diccionarios (lib/i18n).
+const OPCIONES = {
+  kg: { maximumFractionDigits: 1 },
+  toneladas: { minimumFractionDigits: 1, maximumFractionDigits: 3 },
+  cantidad: { maximumFractionDigits: 4 },
+} satisfies Record<string, Intl.NumberFormatOptions>;
 
-export const formatoKg = (v: number) => kg.format(v);
-export const formatoTonelada = (v: number) => toneladas.format(v);
-export const formatoCantidad = (v: number) => cantidad.format(v);
+const formateadores = new Map<string, Intl.NumberFormat>();
+function formatear(tipo: keyof typeof OPCIONES, v: number) {
+  const locale = LOCALE[idiomaActual()];
+  const clave = `${locale}|${tipo}`;
+  let f = formateadores.get(clave);
+  if (!f) formateadores.set(clave, (f = new Intl.NumberFormat(locale, OPCIONES[tipo])));
+  return f.format(v);
+}
 
-// Mismos nombres que la web (web/src/formato.ts).
-export const NOMBRE_ROL: Record<Rol, string> = {
-  admin: "Administrador", analista: "Analista", revisor: "Revisor", auditor: "Auditor",
-};
-
-export const NOMBRE_ALCANCE: Record<CodigoAlcance, string> = { "1": "Alcance 1", "2": "Alcance 2", "3": "Alcance 3" };
+export const formatoKg = (v: number) => formatear("kg", v);
+export const formatoTonelada = (v: number) => formatear("toneladas", v);
+export const formatoCantidad = (v: number) => formatear("cantidad", v);
 
 const UNIDAD_VISIBLE: Record<string, string> = {
   kwh: "kWh", mwh: "MWh", gj: "GJ", m3: "m³", mmbtu: "MMBtu", usd: "USD",
@@ -52,7 +58,3 @@ export function leerCantidad(texto: string): number | null {
   const v = Number(normal);
   return Number.isFinite(v) ? v : null;
 }
-
-export const ESTADOS: Record<string, string> = {
-  borrador: "Borrador", revisado: "Revisado", aprobado: "Aprobado", bloqueado: "Bloqueado",
-};

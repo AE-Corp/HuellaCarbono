@@ -7,21 +7,17 @@ import { Campo } from "@/componentes/Campo";
 import { Mensaje } from "@/componentes/Mensaje";
 import { Selector } from "@/componentes/Selector";
 import { api } from "@/lib/api";
-import { fechaVisible, formatoKg, isoDesdeFecha, leerCantidad, mascaraFecha, NOMBRE_ALCANCE, unidadVisible } from "@/lib/formato";
+import { fechaVisible, formatoKg, isoDesdeFecha, leerCantidad, mascaraFecha, unidadVisible } from "@/lib/formato";
+import { idiomaActual, useTextos } from "@/lib/idioma";
 import { puedeEscribir, useSesion } from "@/lib/sesion";
 import { useTema } from "@/lib/tema";
 import type { Categoria, Instalacion, Registro, UnidadesAplicables } from "@/lib/tipos";
 
 const EDITABLES = ["borrador", "revisado"];
 
-const MOTIVOS: Record<string, string> = {
-  categoria: "Esta categoría no tiene factores de emisión: el registro no se podrá calcular.",
-  region: "No hay factor de esta categoría para la región de la instalación.",
-  fecha: "Ningún factor de esta categoría está vigente en la fecha de inicio.",
-};
-
 export default function FormRegistro() {
   const t = useTema();
+  const tx = useTextos();
   const insets = useSafeAreaInsets();
   const { usuario } = useSesion();
   const params = useLocalSearchParams<{ periodoId: string; anio: string; bloqueado: string; id?: string }>();
@@ -59,7 +55,7 @@ export default function FormRegistro() {
           setCategoriaId(r.categoriaId);
           setInicio(fechaVisible(r.fechaInicio));
           setFin(fechaVisible(r.fechaFin));
-          setCantidad(String(r.cantidad).replace(".", ","));
+          setCantidad(idiomaActual() === "es" ? String(r.cantidad).replace(".", ",") : String(r.cantidad));
           setUnidad(r.unidad.toLowerCase());
           setDocumento(r.referenciaDoc ?? "");
         } else {
@@ -88,22 +84,22 @@ export default function FormRegistro() {
 
   const bloqueado = params.bloqueado === "true";
   const editable = puedeEscribir(usuario) && !bloqueado && (registro === null || EDITABLES.includes(registro.estado));
-  const titulo = idRegistro ? (editable ? "Editar registro" : "Registro") : "Nuevo registro";
+  const titulo = idRegistro ? (editable ? tx.registro.titulos.editar : tx.registro.titulos.ver) : tx.registro.titulos.nuevo;
 
   const opcionesCategoria = useMemo(() =>
     [...categorias].sort((a, b) => a.alcance.localeCompare(b.alcance) || a.nombre.localeCompare(b.nombre))
-      .map((c) => ({ valor: c.id, texto: c.nombre, detalle: NOMBRE_ALCANCE[c.alcance], color: t.alcance[c.alcance] })),
-  [categorias, t]);
+      .map((c) => ({ valor: c.id, texto: c.nombre, detalle: tx.alcances[c.alcance], color: t.alcance[c.alcance] })),
+  [categorias, t, tx]);
 
   async function guardar() {
     setError(null);
     const isoFin = isoDesdeFecha(fin);
     const valor = leerCantidad(cantidad);
-    if (!instalacionId || !categoriaId) return setError("Elige la instalación y la categoría.");
-    if (!isoInicio || !isoFin) return setError("Escribe las fechas como dd/mm/aaaa, por ejemplo 01/03/" + anio + ".");
-    if (isoFin < isoInicio) return setError("La fecha de término no puede ser anterior a la de inicio.");
-    if (valor === null || valor <= 0) return setError("La cantidad debe ser un número mayor que cero.");
-    if (!unidad) return setError("Elige la unidad.");
+    if (!instalacionId || !categoriaId) return setError(tx.registro.errores.elegirInstalacion);
+    if (!isoInicio || !isoFin) return setError(tx.registro.errores.fechas(anio));
+    if (isoFin < isoInicio) return setError(tx.registro.errores.finAntesDeInicio);
+    if (valor === null || valor <= 0) return setError(tx.registro.errores.cantidad);
+    if (!unidad) return setError(tx.registro.errores.unidad);
 
     const datos = {
       instalacionId, categoriaId, fechaInicio: isoInicio, fechaFin: isoFin, cantidad: valor, unidad,
@@ -115,7 +111,7 @@ export default function FormRegistro() {
       else await api.crearRegistro(periodoId, datos);
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el registro.");
+      setError(e instanceof Error ? e.message : tx.registro.errores.guardar);
     } finally {
       setEnviando(false);
     }
@@ -124,20 +120,18 @@ export default function FormRegistro() {
   function eliminar() {
     if (!registro) return;
     Alert.alert(
-      "Eliminar registro",
-      `Se eliminará ${registro.referenciaDoc ?? "este registro"}.` +
-        (registro.kgCo2e !== null ? ` El total del período bajará ${formatoKg(registro.kgCo2e)} kg CO₂e.` : "") +
-        " No se puede deshacer.",
+      tx.registro.eliminarTitulo,
+      tx.registro.eliminarMensaje(registro.referenciaDoc, registro.kgCo2e !== null ? formatoKg(registro.kgCo2e) : null),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: tx.comun.cancelar, style: "cancel" },
         {
-          text: "Eliminar", style: "destructive", onPress: async () => {
+          text: tx.registro.eliminar, style: "destructive", onPress: async () => {
             setEnviando(true);
             try {
               await api.eliminarRegistro(registro.id);
               router.back();
             } catch (e) {
-              setError(e instanceof Error ? e.message : "No se pudo eliminar.");
+              setError(e instanceof Error ? e.message : tx.registro.errores.eliminar);
               setEnviando(false);
             }
           },
@@ -162,33 +156,33 @@ export default function FormRegistro() {
         keyboardShouldPersistTaps="handled">
         {!editable && (
           <Mensaje tipo="aviso" texto={
-            !puedeEscribir(usuario) ? "Tu rol permite consultar, no modificar registros."
-              : bloqueado ? "El período está cerrado y no admite cambios."
-              : "Solo se pueden editar registros en borrador o revisados."} />
+            !puedeEscribir(usuario) ? tx.registro.soloLectura
+              : bloqueado ? tx.registro.periodoCerrado
+              : tx.registro.noEditable} />
         )}
 
-        <Selector etiqueta="Instalación" valor={instalacionId} deshabilitado={!editable}
+        <Selector etiqueta={tx.registro.instalacion} valor={instalacionId} deshabilitado={!editable}
           opciones={instalaciones.map((i) => ({ valor: i.id, texto: i.nombre, detalle: i.region ?? undefined }))}
           onCambio={setInstalacionId} />
-        <Selector etiqueta="Categoría" valor={categoriaId} deshabilitado={!editable} opciones={opcionesCategoria}
+        <Selector etiqueta={tx.registro.categoria} valor={categoriaId} deshabilitado={!editable} opciones={opcionesCategoria}
           onCambio={setCategoriaId} />
 
         <View style={estilos.par}>
           <View style={{ flex: 1 }}>
-            <Campo etiqueta="Desde" value={inicio} editable={editable} keyboardType="number-pad" placeholder="dd/mm/aaaa"
+            <Campo etiqueta={tx.registro.desde} value={inicio} editable={editable} keyboardType="number-pad" placeholder={tx.comun.formatoFecha}
               maxLength={10} onChangeText={(v) => setInicio(mascaraFecha(v))} error={inicio.length === 10 && !isoInicio} />
           </View>
           <View style={{ flex: 1 }}>
-            <Campo etiqueta="Hasta" value={fin} editable={editable} keyboardType="number-pad" placeholder="dd/mm/aaaa"
+            <Campo etiqueta={tx.registro.hasta} value={fin} editable={editable} keyboardType="number-pad" placeholder={tx.comun.formatoFecha}
               maxLength={10} onChangeText={(v) => setFin(mascaraFecha(v))} error={fin.length === 10 && !isoDesdeFecha(fin)} />
           </View>
         </View>
 
-        <Campo etiqueta="Cantidad" value={cantidad} editable={editable} keyboardType="decimal-pad" placeholder="0"
+        <Campo etiqueta={tx.registro.cantidad} value={cantidad} editable={editable} keyboardType="decimal-pad" placeholder="0"
           onChangeText={setCantidad} />
 
         <View style={{ gap: 6 }}>
-          <Text style={{ color: t.tinta, fontSize: 14, fontWeight: "600" }}>Unidad</Text>
+          <Text style={{ color: t.tinta, fontSize: 14, fontWeight: "600" }}>{tx.registro.unidad}</Text>
           {aplicables && aplicables.unidades.length > 0 ? (
             <View style={estilos.unidades} accessibilityRole="radiogroup">
               {aplicables.unidades.map((u) => {
@@ -207,22 +201,22 @@ export default function FormRegistro() {
             </View>
           ) : (
             <Text style={{ color: aplicables?.motivo ? t.alerta : t.tintaSuave, fontSize: 14 }}>
-              {aplicables?.motivo ? MOTIVOS[aplicables.motivo]
+              {aplicables?.motivo ? tx.registro.motivos[aplicables.motivo]
                 : unidad ? unidadVisible(unidad)
-                : "Elige instalación, categoría y fecha de inicio para ver las unidades."}
+                : tx.registro.elegirParaUnidades}
             </Text>
           )}
         </View>
 
-        <Campo etiqueta="N.º de factura (opcional)" value={documento} editable={editable} autoCapitalize="characters"
+        <Campo etiqueta={tx.registro.documento} value={documento} editable={editable} autoCapitalize="characters"
           autoCorrect={false} maxLength={100} onChangeText={setDocumento} />
 
         {error ? <Mensaje tipo="error" texto={error} /> : null}
 
         {editable && (
           <View style={{ gap: 12, marginTop: 4 }}>
-            <Boton texto={idRegistro ? "Guardar cambios" : "Agregar registro"} onPress={guardar} cargando={enviando} />
-            {registro && <Boton texto="Eliminar registro" variante="peligro" onPress={eliminar} deshabilitado={enviando} />}
+            <Boton texto={idRegistro ? tx.registro.guardar : tx.registro.agregar} onPress={guardar} cargando={enviando} />
+            {registro && <Boton texto={tx.registro.eliminarBoton} variante="peligro" onPress={eliminar} deshabilitado={enviando} />}
           </View>
         )}
       </ScrollView>

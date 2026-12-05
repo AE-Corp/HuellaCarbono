@@ -1,23 +1,26 @@
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, Stack, router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, AppState, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Boton } from "@/componentes/Boton";
 import { LogoOrganizacion } from "@/componentes/LogoOrganizacion";
 import { MenuPrincipal } from "@/componentes/MenuPrincipal";
 import { Mensaje } from "@/componentes/Mensaje";
 import { api } from "@/lib/api";
-import { ESTADOS, NOMBRE_ALCANCE, NOMBRE_ROL, fechaVisible, formatoCantidad, formatoKg, formatoTonelada, unidadVisible } from "@/lib/formato";
+import { fechaVisible, formatoCantidad, formatoKg, formatoTonelada, unidadVisible } from "@/lib/formato";
+import { textos, useTextos, type Textos } from "@/lib/idioma";
 import { puedeEscribir, useSesion } from "@/lib/sesion";
 import { useTema, type Tema } from "@/lib/tema";
 import type { CodigoAlcance, Periodo, Registro, Resumen } from "@/lib/tipos";
 
 const ALCANCES: CodigoAlcance[] = ["1", "2", "3"];
+const INTERVALO_ACTUALIZACION = 30_000;
 
 export default function Inventario() {
   const t = useTema();
+  const tx = useTextos();
   const insets = useSafeAreaInsets();
   const { usuario, cargando: cargandoSesion, salir } = useSesion();
   const escribe = puedeEscribir(usuario);
@@ -36,36 +39,68 @@ export default function Inventario() {
 
   const periodo = periodos.find((p) => p.id === periodoId) ?? null;
 
-  // Períodos: una vez por sesión. Se muestra el más reciente.
-  useEffect(() => {
-    if (!usuario) return;
-    api.periodos()
-      .then((ps) => {
-        setPeriodos(ps);
-        setPeriodoId((actual) => actual ?? ps[0]?.id ?? null);
-        if (ps.length === 0) setCargando(false);
-      })
-      .catch((e) => { setError(e.message); setCargando(false); });
-  }, [usuario]);
+  // Período que se está mostrando: una respuesta que llega tarde de otro período se descarta.
+  const periodoVisible = useRef(periodoId);
+  periodoVisible.current = periodoId;
 
-  const cargar = useCallback(async (id: number) => {
+  // Sin período elegido (al entrar, o si la organización aún no tiene): se muestra el más reciente.
+  const cargarPeriodos = useCallback(async () => {
     try {
-      const [rs, res] = await Promise.all([api.registros(id), api.resumen(id)]);
-      setRegistros([...rs].sort((a, b) => b.id - a.id)); // los más nuevos primero
-      setResumen(res);
+      const ps = await api.periodos();
+      if (periodoVisible.current !== null) return;
+      setPeriodos(ps);
+      setPeriodoId(ps[0]?.id ?? null);
+      if (ps.length === 0) setCargando(false);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar el inventario.");
-    } finally {
+      setError(e instanceof Error ? e.message : textos().inventario.errorCargar);
       setCargando(false);
+    } finally {
       setRefrescando(false);
     }
   }, []);
 
-  // Al volver de crear o editar un registro, la lista se actualiza sola.
+  // También recarga los períodos: en la web se pueden crear, cerrar o reabrir.
+  const cargar = useCallback(async (id: number) => {
+    try {
+      const [ps, rs, res] = await Promise.all([api.periodos(), api.registros(id), api.resumen(id)]);
+      if (periodoVisible.current !== id) return;
+      setPeriodos(ps);
+      if (!ps.some((p) => p.id === id)) { // lo eliminaron: se pasa al más reciente
+        setPeriodoId(ps[0]?.id ?? null);
+        return;
+      }
+      setRegistros([...rs].sort((a, b) => b.id - a.id)); // los más nuevos primero
+      setResumen(res);
+      setError(null);
+    } catch (e) {
+      if (periodoVisible.current === id) setError(e instanceof Error ? e.message : textos().inventario.errorCargar);
+    } finally {
+      if (periodoVisible.current === id) {
+        setCargando(false);
+        setRefrescando(false);
+      }
+    }
+  }, []);
+
+  // Mientras el inventario está a la vista se mantiene al día con lo que se cambie en la web:
+  // al mostrarse (p. ej., al volver de un registro), al volver la app al primer plano y cada 30 s.
+  const conSesion = usuario !== null;
   useFocusEffect(useCallback(() => {
-    if (periodoId !== null) cargar(periodoId);
-  }, [periodoId, cargar]));
+    if (!conSesion) return;
+    const actualizar = () => {
+      if (AppState.currentState !== "active") return;
+      if (periodoId === null) cargarPeriodos();
+      else cargar(periodoId);
+    };
+    actualizar();
+    const intervalo = setInterval(actualizar, INTERVALO_ACTUALIZACION);
+    const suscripcion = AppState.addEventListener("change", (estado) => { if (estado === "active") actualizar(); });
+    return () => {
+      clearInterval(intervalo);
+      suscripcion.remove();
+    };
+  }, [conSesion, periodoId, cargar, cargarPeriodos]));
 
   const pendientes = useMemo(
     () => registros.filter((r) => r.kgCo2e === null && !sinFactor.has(r.id)).length,
@@ -82,22 +117,22 @@ export default function Inventario() {
       const r = await api.calcular(periodo.id);
       setSinFactor(new Set(r.sinFactor));
       setAviso([
-        r.calculados === 1 ? "1 registro calculado." : `${r.calculados} registros calculados.`,
-        r.sinFactor.length > 0 ? `${r.sinFactor.length} sin factor aplicable (revísalos en la web).` : "",
-        r.errores.length > 0 ? `${r.errores.length} con error.` : "",
+        tx.inventario.calculados(r.calculados),
+        r.sinFactor.length > 0 ? tx.inventario.sinFactorAplicable(r.sinFactor.length) : "",
+        r.errores.length > 0 ? tx.inventario.conError(r.errores.length) : "",
       ].filter(Boolean).join(" "));
       await cargar(periodo.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo calcular.");
+      setError(e instanceof Error ? e.message : tx.inventario.errorCalcular);
     } finally {
       setCalculando(false);
     }
   }
 
   function confirmarSalida() {
-    Alert.alert("Cerrar sesión", "¿Quieres salir de tu cuenta en este teléfono?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Salir", style: "destructive", onPress: () => { salir(); } },
+    Alert.alert(tx.inventario.salirTitulo, tx.inventario.salirPregunta, [
+      { text: tx.comun.cancelar, style: "cancel" },
+      { text: tx.inventario.salir, style: "destructive", onPress: () => { salir(); } },
     ]);
   }
 
@@ -133,13 +168,13 @@ export default function Inventario() {
       {periodo && (
         <Tarjeta t={t}>
           <View style={estilos.filaEntre}>
-            <Text style={{ color: t.tintaSuave, fontSize: 14 }}>Total {periodo.anio}</Text>
-            <Insignia t={t} tono={periodo.bloqueado ? "alerta" : "ok"} texto={periodo.bloqueado ? "Cerrado" : "Abierto"} />
+            <Text style={{ color: t.tintaSuave, fontSize: 14 }}>{tx.inventario.total(periodo.anio)}</Text>
+            <Insignia t={t} tono={periodo.bloqueado ? "alerta" : "ok"} texto={periodo.bloqueado ? tx.inventario.cerrado : tx.inventario.abierto} />
           </View>
-          <Text style={[estilos.total, { color: t.tinta }]} accessibilityLabel={`${formatoTonelada(resumen?.totalTCo2e ?? 0)} toneladas de CO2 equivalente`}>
+          <Text style={[estilos.total, { color: t.tinta }]} accessibilityLabel={tx.inventario.totalAccesible(formatoTonelada(resumen?.totalTCo2e ?? 0))}>
             {formatoTonelada(resumen?.totalTCo2e ?? 0)} <Text style={estilos.totalUnidad}>t CO₂e</Text>
           </Text>
-          <BarraAlcances t={t} resumen={resumen} />
+          <BarraAlcances t={t} tx={tx} resumen={resumen} />
         </Tarjeta>
       )}
 
@@ -149,14 +184,14 @@ export default function Inventario() {
       {escribe && periodo && !periodo.bloqueado && pendientes > 0 && (
         <Tarjeta t={t}>
           <Text style={{ color: t.tinta, fontSize: 15 }}>
-            {pendientes === 1 ? "1 registro sin calcular." : `${pendientes} registros sin calcular.`} No se suman al total hasta calcular.
+            {tx.inventario.pendientes(pendientes)}
           </Text>
-          <Boton texto="Calcular período" variante="secundario" onPress={calcular} cargando={calculando} />
+          <Boton texto={tx.inventario.calcular} variante="secundario" onPress={calcular} cargando={calculando} />
         </Tarjeta>
       )}
 
       {registros.length > 0 && (
-        <Text style={[estilos.seccion, { color: t.tinta }]}>Registros · {registros.length}</Text>
+        <Text style={[estilos.seccion, { color: t.tinta }]}>{tx.inventario.registros(registros.length)}</Text>
       )}
     </View>
   );
@@ -164,19 +199,19 @@ export default function Inventario() {
   return (
     <View style={{ flex: 1, backgroundColor: t.fondo}}>
       <Stack.Screen options={{
-        title: periodo ? `Inventario ${periodo.anio}` : "Inventario",
+        title: periodo ? tx.inventario.tituloAnio(periodo.anio) : tx.pantallas.inventario,
         headerTitle: ({ children }) => (
           <View style={estilos.titulo} accessible accessibilityRole="header"
-            accessibilityLabel={`${children}. Sesión de ${usuario.nombre}, ${NOMBRE_ROL[usuario.rol]}`}>
+            accessibilityLabel={tx.inventario.sesionDe(String(children), usuario.nombre, tx.roles[usuario.rol])}>
             <Text style={{ color: t.tinta, fontSize: 17, fontWeight: "700" }} numberOfLines={1}>{children}</Text>
             <Text style={{ color: t.tintaSuave, fontSize: 12 }} numberOfLines={1}>
-              {usuario.nombre} · {NOMBRE_ROL[usuario.rol]}
+              {usuario.nombre} · {tx.roles[usuario.rol]}
             </Text>
           </View>
         ),
         headerLeft: () => <LogoOrganizacion organizacion={usuario.organizacion} />,
         headerRight: () => (
-          <Pressable onPress={() => setMenuAbierto(true)} accessibilityRole="button" accessibilityLabel="Menú" hitSlop={12}>
+          <Pressable onPress={() => setMenuAbierto(true)} accessibilityRole="button" accessibilityLabel={tx.menu.abrir} hitSlop={12}>
             <Ionicons name="menu" size={26} color={t.tinta} />
           </Pressable>
         ),
@@ -193,7 +228,7 @@ export default function Inventario() {
       ) : periodos.length === 0 ? (
         <View style={{ padding: 20, gap: 16 }}>
           {encabezado}
-          <Mensaje tipo="aviso" texto="Tu organización todavía no tiene períodos. Un administrador puede crearlos en la versión web." />
+          <Mensaje tipo="aviso" texto={tx.inventario.sinPeriodos} />
         </View>
       ) : (
         <FlatList
@@ -202,11 +237,11 @@ export default function Inventario() {
           ListHeaderComponent={encabezado}
           ListEmptyComponent={
             <Text style={{ color: t.tintaSuave, textAlign: "center", padding: 24, fontSize: 15 }}>
-              {escribe ? "Este período no tiene registros. Agrega el primero con «Nuevo registro»." : "Este período no tiene registros."}
+              {escribe ? tx.inventario.vacioConPermiso : tx.inventario.vacio}
             </Text>
           }
           renderItem={({ item }) => (
-            <TarjetaRegistro t={t} r={item} sinFactor={sinFactor.has(item.id)} onPress={() => abrir(item)} />
+            <TarjetaRegistro t={t} tx={tx} r={item} sinFactor={sinFactor.has(item.id)} onPress={() => abrir(item)} />
           )}
           ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
           contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + (escribe ? 110 : 24) }}
@@ -219,43 +254,43 @@ export default function Inventario() {
 
       {escribe && periodo && !periodo.bloqueado && (
         <View style={[estilos.flotante, { bottom: insets.bottom + 16 }]}>
-          <Boton texto="＋  Nuevo registro" onPress={() => abrir(null)} estilo={estilos.botonFlotante} />
+          <Boton texto={tx.inventario.nuevo} onPress={() => abrir(null)} estilo={estilos.botonFlotante} />
         </View>
       )}
     </View>
   );
 }
 
-function TarjetaRegistro({ t, r, sinFactor, onPress }: { t: Tema; r: Registro; sinFactor: boolean; onPress: () => void }) {
+function TarjetaRegistro({ t, tx, r, sinFactor, onPress }: { t: Tema; tx: Textos; r: Registro; sinFactor: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={`${r.categoria}, ${formatoCantidad(r.cantidad)} ${unidadVisible(r.unidad)}, ${r.referenciaDoc ?? "sin documento"}`}
+      accessibilityLabel={`${r.categoria}, ${formatoCantidad(r.cantidad)} ${unidadVisible(r.unidad)}, ${r.referenciaDoc ?? tx.inventario.sinDocumento}`}
       style={({ pressed }) => [estilos.tarjeta, { backgroundColor: t.superficie, borderColor: t.linea }, pressed && { opacity: 0.85 }]}>
       <View style={estilos.filaEntre}>
         <View style={estilos.categoria}>
           <View style={[estilos.marca, { backgroundColor: t.alcance[r.alcance] }]} />
           <Text style={{ color: t.tinta, fontSize: 16, fontWeight: "600", flexShrink: 1 }} numberOfLines={1}>{r.categoria}</Text>
         </View>
-        <Text style={{ color: t.tintaSuave, fontSize: 13 }}>{ESTADOS[r.estado] ?? r.estado}</Text>
+        <Text style={{ color: t.tintaSuave, fontSize: 13 }}>{tx.estados[r.estado] ?? r.estado}</Text>
       </View>
       <Text style={{ color: t.tintaSuave, fontSize: 14 }}>
-        {r.referenciaDoc ?? "Sin documento"} · {fechaVisible(r.fechaInicio)}
+        {r.referenciaDoc ?? tx.inventario.sinDocumento} · {fechaVisible(r.fechaInicio)}
       </Text>
       <View style={estilos.filaEntre}>
         <Text style={{ color: t.tinta, fontSize: 15 }}>{formatoCantidad(r.cantidad)} {unidadVisible(r.unidad)}</Text>
         {r.kgCo2e !== null ? (
           <Text style={{ color: t.tinta, fontSize: 15, fontWeight: "700" }}>{formatoKg(r.kgCo2e)} kg CO₂e</Text>
         ) : sinFactor ? (
-          <Insignia t={t} tono="alerta" texto="Sin factor" />
+          <Insignia t={t} tono="alerta" texto={tx.inventario.sinFactor} />
         ) : (
-          <Insignia t={t} tono="neutro" texto="Sin calcular" />
+          <Insignia t={t} tono="neutro" texto={tx.inventario.sinCalcular} />
         )}
       </View>
     </Pressable>
   );
 }
 
-function BarraAlcances({ t, resumen }: { t: Tema; resumen: Resumen | null }) {
+function BarraAlcances({ t, tx, resumen }: { t: Tema; tx: Textos; resumen: Resumen | null }) {
   const total = resumen?.totalTCo2e ?? 0;
   const valor = (a: CodigoAlcance) => resumen?.porAlcance.find((p) => p.alcance === a)?.tCo2e ?? 0;
   return (
@@ -270,7 +305,7 @@ function BarraAlcances({ t, resumen }: { t: Tema; resumen: Resumen | null }) {
           <View key={a} style={estilos.filaEntre}>
             <View style={estilos.categoria}>
               <View style={[estilos.marca, { backgroundColor: t.alcance[a] }]} />
-              <Text style={{ color: t.tinta, fontSize: 14 }}>{NOMBRE_ALCANCE[a]}</Text>
+              <Text style={{ color: t.tinta, fontSize: 14 }}>{tx.alcances[a]}</Text>
             </View>
             <Text style={{ color: t.tinta, fontSize: 14, fontVariant: ["tabular-nums"] }}>{formatoTonelada(valor(a))} t</Text>
           </View>

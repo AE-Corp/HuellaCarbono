@@ -13,6 +13,7 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
     titulo: "Inventario",
     enlaces: [
       { ruta: "#/inventario", texto: "Panel del inventario", icono: "inventario" },
+      { ruta: "#/analisis", texto: "Análisis", icono: "analisis" },
       { ruta: "#/historial", texto: "Historial de cambios", icono: "historial", roles: ["admin", "auditor"] },
     ],
   },
@@ -22,6 +23,8 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
       { ruta: "#/instalaciones", texto: "Instalaciones", icono: "instalaciones", roles: ["admin"] },
       { ruta: "#/factores", texto: "Factores de emisión", icono: "factor", roles: ["admin"] },
       { ruta: "#/usuarios", texto: "Usuarios", icono: "usuarios", roles: ["admin"] },
+      { ruta: "#/conexiones", texto: "Conexiones", icono: "traza", roles: ["admin"] },
+      { ruta: "#/reglas", texto: "Reglas de facturas", icono: "calcular", roles: ["admin"] },
     ],
   },
 ];

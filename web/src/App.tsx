@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import Analisis from "./Analisis";
+import Conexiones from "./Conexiones";
 import Cuenta from "./Cuenta";
 import Historial from "./Historial";
 import { Inicio } from "./componentes/Inicio";
@@ -7,6 +9,7 @@ import Factores from "./Factores";
 import Instalaciones from "./Instalaciones";
 import Inventario from "./Inventario";
 import Registro from "./Registro";
+import Reglas from "./Reglas";
 import { useSesion } from "./sesion";
 import Usuarios from "./Usuarios";
 
@@ -31,9 +34,12 @@ const TITULOS: Record<string, string> = {
   "#/ingresar": "Ingresar",
   "#/registro": "Crear una cuenta",
   "#/inventario": "Panel del inventario",
+  "#/analisis": "Análisis de emisiones",
   "#/instalaciones": "Instalaciones",
   "#/factores": "Factores de emisión",
   "#/usuarios": "Usuarios",
+  "#/conexiones": "Conexiones con herramientas",
+  "#/reglas": "Reglas de facturas",
   "#/historial": "Historial de cambios",
   "#/cuenta": "Mi cuenta",
 };
@@ -65,12 +71,18 @@ export default function App() {
       return usuario ? <Redirigir a="#/inventario" /> : <Registro />;
     case "#/inventario":
       return usuario ? <Inventario /> : <Redirigir a="#/ingresar" />;
+    case "#/analisis":
+      return usuario ? <Analisis /> : <Redirigir a="#/ingresar" />;
     case "#/instalaciones":
       return usuario?.rol === "admin" ? <Instalaciones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/factores":
       return usuario?.rol === "admin" ? <Factores /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/usuarios":
       return usuario?.rol === "admin" ? <Usuarios /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/conexiones":
+      return usuario?.rol === "admin" ? <Conexiones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/reglas":
+      return usuario?.rol === "admin" ? <Reglas /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/historial":
       return usuario?.rol === "admin" || usuario?.rol === "auditor"
         ? <Historial />

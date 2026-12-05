@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTextos } from "@/lib/idioma";
 import { useTema } from "@/lib/tema";
 import { estilos as estilosCampo } from "./Campo";
 
@@ -16,8 +17,9 @@ type Props = {
 };
 
 // Campo que abre una hoja con la lista de opciones (sin dependencias nativas: funciona en Expo Go).
-export function Selector({ etiqueta, valor, opciones, onCambio, placeholder = "Elegir…", deshabilitado }: Props) {
+export function Selector({ etiqueta, valor, opciones, onCambio, placeholder, deshabilitado }: Props) {
   const t = useTema();
+  const tx = useTextos();
   const insets = useSafeAreaInsets();
   const [abierto, setAbierto] = useState(false);
   const elegida = opciones.find((o) => o.valor === valor);
@@ -27,7 +29,7 @@ export function Selector({ etiqueta, valor, opciones, onCambio, placeholder = "E
       <Text style={[estilosCampo.etiqueta, { color: t.tinta }]}>{etiqueta}</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${etiqueta}: ${elegida?.texto ?? "sin elegir"}`}
+        accessibilityLabel={`${etiqueta}: ${elegida?.texto ?? tx.comun.sinElegir}`}
         disabled={deshabilitado}
         onPress={() => setAbierto(true)}
         style={[estilosCampo.entrada, estilos.disparador,
@@ -35,13 +37,13 @@ export function Selector({ etiqueta, valor, opciones, onCambio, placeholder = "E
       >
         {elegida?.color ? <View style={[estilos.marca, { backgroundColor: elegida.color }]} /> : null}
         <Text style={[estilos.valor, { color: elegida ? t.tinta : t.tintaSuave }]} numberOfLines={1}>
-          {elegida?.texto ?? placeholder}
+          {elegida?.texto ?? placeholder ?? tx.comun.elegir}
         </Text>
         <Text style={{ color: t.tintaSuave, fontSize: 18 }}>›</Text>
       </Pressable>
 
       <Modal visible={abierto} animationType="slide" transparent onRequestClose={() => setAbierto(false)}>
-        <Pressable style={estilos.velo} onPress={() => setAbierto(false)} accessibilityLabel="Cerrar" />
+        <Pressable style={estilos.velo} onPress={() => setAbierto(false)} accessibilityLabel={tx.comun.cerrar} />
         <View style={[estilos.hoja, { backgroundColor: t.superficie, paddingBottom: insets.bottom + 12 }]}>
           <Text style={[estilos.titulo, { color: t.tinta }]}>{etiqueta}</Text>
           <FlatList

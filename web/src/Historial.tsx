@@ -12,17 +12,27 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   periodo: "Período",
   factor: "Factor de emisión",
   organizacion: "Organización",
+  conexion: "Conexión",
+  regla_proveedor: "Regla de proveedor",
+  regla_instalacion: "Regla de instalación",
+  meta_reduccion: "Meta de reducción",
+  evidencia: "Evidencia",
 };
 
 const ACCIONES: Record<string, string> = {
   crear: "Creación",
   editar: "Edición",
   restablecer_clave: "Restablecer clave",
+  revisar: "Revisión",
   aprobar: "Aprobación",
+  devolver: "Rechazo",
   bloquear: "Cierre",
   reabrir: "Reapertura",
   eliminar: "Eliminación",
   calcular: "Cálculo",
+  rotar: "Llave rotada",
+  revocar: "Revocación",
+  sincronizar: "Sincronización solicitada",
 };
 
 const CAMPOS: Record<string, string> = {
@@ -59,6 +69,21 @@ const CAMPOS: Record<string, string> = {
   calculados: "Calculados",
   errores: "Con error",
   total_tco2e: "Total (tCO₂e)",
+  prefijo: "Inicio de la llave",
+  rut_emisor: "RUT del proveedor",
+  item_contiene: "Ítem contiene",
+  campo: "Se reconoce por",
+  valor: "Valor",
+  activa: "Activa",
+  anio_base: "Año base",
+  anio_objetivo: "Año objetivo",
+  porcentaje: "Reducción (%)",
+  alcance: "Alcance",
+  registro_id: "Registro",
+  nombre_archivo: "Archivo",
+  tipo_contenido: "Tipo de archivo",
+  tamano: "Tamaño (bytes)",
+  hash_sha256: "Huella SHA-256",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).
@@ -120,6 +145,11 @@ const TONO_ACCION: Record<string, string> = {
   eliminar: "estado--alerta",
   bloquear: "estado--alerta",
   reabrir: "estado--aviso",
+  revisar: "estado--aviso",
+  aprobar: "estado--ok",
+  devolver: "estado--alerta",
+  revocar: "estado--alerta",
+  rotar: "estado--aviso",
 };
 
 const TAMANO_INICIAL = 25;

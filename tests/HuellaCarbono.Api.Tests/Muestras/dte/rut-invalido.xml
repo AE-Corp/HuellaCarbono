@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DTE version="1.0" xmlns="http://www.sii.cl/SiiDte">
+  <Documento ID="R1T33">
+    <Encabezado>
+      <IdDoc><TipoDTE>33</TipoDTE><Folio>1</Folio><FchEmis>2026-02-05</FchEmis></IdDoc>
+      <Emisor><RUTEmisor>76111111-5</RUTEmisor><RznSoc>Distribuidora Eléctrica Ñuble Demo S.A.</RznSoc><GiroEmis>Distribución de energía eléctrica</GiroEmis><Acteco>351020</Acteco><DirOrigen>Av. Libertad 1234</DirOrigen><CmnaOrigen>Chillán</CmnaOrigen></Emisor>
+      <Receptor><RUTRecep>77.222.222-k</RUTRecep><CdgIntRecep>CLI-0045871</CdgIntRecep><RznSocRecep>Compañía Demo SpA</RznSocRecep><GiroRecep>Manufactura</GiroRecep><DirRecep>Camino a Ñipas km 4</DirRecep><CmnaRecep>Ránquil</CmnaRecep></Receptor>
+      <Totales><MntNeto>100000</MntNeto><TasaIVA>19</TasaIVA><IVA>19000</IVA><MntTotal>119000</MntTotal></Totales>
+    </Encabezado>
+    <Detalle><NroLinDet>1</NroLinDet><CdgItem><TpoCodigo>INT1</TpoCodigo><VlrCodigo>EA-01</VlrCodigo></CdgItem><NmbItem>Consumo energía activa</NmbItem><DscItem>Medidor N.º 99887766 · lectura 45.210 a 46.444,5</DscItem><QtyItem>1234.5</QtyItem><UnmdItem>KWH</UnmdItem><PrcItem>65.43</PrcItem><MontoItem>80773</MontoItem></Detalle>
+    <Detalle><NroLinDet>2</NroLinDet><NmbItem>Cargo fijo mensual</NmbItem><QtyItem>1</QtyItem><UnmdItem>UN</UnmdItem><PrcItem>19227</PrcItem><MontoItem>19227</MontoItem></Detalle>
+
+    <TED version="1.0"><DD><RE>76111111-5</RE><TD>33</TD><F>1</F></DD><FRMT algoritmo="SHA1withRSA">dGltYnJl</FRMT></TED>
+    <TmstFirma>2026-02-05T10:15:00</TmstFirma>
+  </Documento>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#R1T33"><DigestValue>QUJDREVGR0g=</DigestValue></Reference></SignedInfo><SignatureValue>ZmlybWEtZGUtcHJ1ZWJh</SignatureValue></Signature>
+</DTE>

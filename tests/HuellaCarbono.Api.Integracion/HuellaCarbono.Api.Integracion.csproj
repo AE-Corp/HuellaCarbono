@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\src\HuellaCarbono.Api\HuellaCarbono.Api.csproj" />
   </ItemGroup>
 
+  <!-- Las muestras de DTE viven en HuellaCarbono.Api.Tests; aquí se enlazan para no duplicarlas. -->
+  <ItemGroup>
+    <None Include="..\HuellaCarbono.Api.Tests\Muestras\**\*" Link="Muestras\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

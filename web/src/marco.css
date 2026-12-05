@@ -431,3 +431,109 @@
 
 /* Logo de la organización en lugar de las iniciales; fondo claro fijo porque muchos logos son oscuros o transparentes */
 .perfil__avatar--logo { padding: 2px; border: 1px solid var(--linea); border-radius: var(--radio-1); background: #fff; object-fit: contain; }
+
+/* Filtro de registros por estado de revisión, con la cantidad de cada uno */
+.filtro-estado { flex-wrap: wrap; margin-bottom: 0.75rem; }
+.filtro-estado__cuenta { margin-left: 0.4rem; font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+/* Selección múltiple del revisor: casillas en la tabla y barra de acciones sobre ella. */
+.tabla .tabla__casilla { width: 2.5rem; padding-right: 0; vertical-align: middle; }
+.casilla { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accion); cursor: pointer; }
+.casilla:disabled { cursor: not-allowed; }
+.tabla .tabla__fila--seleccionada,
+.tabla .tabla__fila--seleccionada:hover { background: var(--ok-fondo); }
+
+.seleccion {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--superficie);
+  border: 1px solid var(--tinta);
+  border-radius: var(--radio-2);
+  box-shadow: var(--sombra);
+}
+.seleccion__cuenta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; font-size: 0.9375rem; }
+.seleccion__cuenta strong { font-variant-numeric: tabular-nums; }
+.seleccion__acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.seleccion__nota { flex-basis: 100%; font-size: 0.8125rem; color: var(--tinta-suave); }
+
+.boton-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.boton-enlace:hover { text-decoration-thickness: 2px; }
+
+/* Evidencias: indicador en la tabla, lista de archivos y diálogo del registro. */
+.documento { display: inline-flex; align-items: center; gap: 0.4rem; }
+.evidencias-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: var(--radio-1);
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.evidencias-boton svg { width: 0.95rem; height: 0.95rem; }
+.evidencias-boton--con { opacity: 1; color: var(--tinta); border-color: var(--linea); background: var(--campo); }
+.evidencias-boton:hover { opacity: 1; border-color: var(--tinta); }
+
+.evidencias { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.evidencia {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-2);
+  background: var(--campo);
+}
+.evidencia__tipo {
+  display: grid;
+  place-items: center;
+  height: 2.25rem;
+  border-radius: var(--radio-1);
+  background: var(--fondo);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--tinta-suave);
+}
+.evidencia__datos { display: grid; gap: 0.1rem; min-width: 0; }
+.evidencia__nombre { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.evidencia__meta, .evidencia__hash { font-size: 0.75rem; color: var(--tinta-suave); }
+.evidencia__hash { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.evidencia__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+
+.evidencias-registro { display: grid; gap: 1rem; }
+.evidencias-registro .mensaje { margin: 0; }
+.evidencias-registro__adjuntar { display: grid; gap: 0.4rem; justify-items: start; }
+
+.trazabilidad__respaldo { display: grid; gap: 0.6rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--linea); }
+.trazabilidad__subtitulo { font-size: 1rem; font-weight: 600; margin: 0; }
+
+@media (max-width: 480px) {
+  .evidencia { grid-template-columns: 2.5rem minmax(0, 1fr); }
+  .evidencia__acciones { grid-column: 1 / -1; justify-content: flex-start; }
+}

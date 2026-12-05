@@ -43,7 +43,7 @@ public static class CierrePeriodoEndpoints
         var g = api.MapGroup("/periodos/{id:long}").RequireAuthorization("Admin");
         g.MapGet("/cierre", VerDiagnostico);
         g.MapPost("/cerrar", Cerrar);
-        g.MapPost("/reabrir", Reabrir);
+        g.MapPost("/reabrir", Reabrir).AddEndpointFilter<HuellaCarbono.Api.Facturas.ReintentarFacturasFiltro>();
     }
 
     private static async Task<IResult> VerDiagnostico(long id, ClaimsPrincipal user, NpgsqlDataSource ds)

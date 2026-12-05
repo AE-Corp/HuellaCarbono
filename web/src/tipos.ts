@@ -37,13 +37,105 @@ export type Registro = {
   instalacionId: number;
   categoriaId: number;
   fechaFin: string;
-  estado: string; // borrador, revisado, aprobado o bloqueado
+  estado: EstadoRegistro;
+  evidencias: number; // archivos de respaldo adjuntos
 };
+
+// Archivo de respaldo de un registro (factura, boleta, foto del medidor, XML del DTE).
+export type Evidencia = {
+  id: number;
+  nombre: string;
+  tipoContenido: string | null;
+  tamano: number | null;
+  hashSha256: string;
+  subidoEn: string;
+  subidoPor: string | null;
+};
+
+// «¿De dónde sale?»: factor y fuente del cálculo vigente de un registro (null si no está calculado).
+export type Trazabilidad = {
+  registro: { id: number; cantidad: number; unidad: string };
+  calculo: {
+    cantidadNormalizada: number;
+    kgCo2e: number;
+    calculadoEn: string;
+    metodoAlcance2: "ubicacion" | "mercado" | null;
+  } | null;
+  factor: {
+    id: number;
+    descripcion: string;
+    region: string | null;
+    unidad: string;
+    kgCo2e: number;
+    vigenteDesde: string;
+    vigenteHasta: string | null;
+    propio: boolean;
+  } | null;
+  fuente: {
+    nombre: string;
+    anio: number;
+    version: string;
+    url: string | null;
+    sinVerificar: boolean;
+  } | null;
+};
+
+// Flujo de revisión: borrador → revisado → aprobado (solo el revisor lo cambia).
+export type EstadoRegistro = "borrador" | "revisado" | "aprobado" | "bloqueado";
 
 export type Resumen = {
   periodoId: number;
   totalTCo2e: number;
   porAlcance: { alcance: CodigoAlcance; tCo2e: number }[];
+};
+
+// Paneles de análisis (/dashboard/*). Toneladas redondeadas a 3 decimales; el total se redondea una vez.
+export type TotalesAlcance = { alcance: CodigoAlcance; tCo2e: number }[];
+
+export type PanelInstalaciones = {
+  periodoId: number;
+  totalTCo2e: number;
+  instalaciones: { instalacionId: number; nombre: string; registros: number; tCo2e: number; porAlcance: TotalesAlcance }[];
+};
+
+export type PanelCategorias = {
+  periodoId: number;
+  totalTCo2e: number;
+  categorias: { categoriaId: number; codigo: string; nombre: string; alcance: CodigoAlcance; registros: number; tCo2e: number }[];
+};
+
+export type SerieMensual = {
+  periodoId: number;
+  anio: number;
+  totalTCo2e: number;
+  meses: { mes: string; tCo2e: number; porAlcance: TotalesAlcance }[];
+};
+
+// Año base y metas de reducción (T9). alcance null = meta sobre el total de emisiones.
+export type MetaReduccion = { id: number; alcance: CodigoAlcance | null; anioObjetivo: number; porcentaje: number };
+export type Metas = { anioBase: number | null; metas: MetaReduccion[] };
+
+export type TotalesPeriodo = { totalTCo2e: number; porAlcance: TotalesAlcance };
+
+export type AvanceMeta = MetaReduccion & {
+  baseTCo2e: number;
+  objetivoTCo2e: number;
+  // Máximo esperado este año según la trayectoria lineal; null si no se puede evaluar.
+  esperadoTCo2e: number | null;
+  actualTCo2e: number;
+  // Fracción reducida respecto al año base (negativa si subieron).
+  reduccion: number | null;
+  enCamino: boolean | null;
+};
+
+export type ComparacionAnioBase = {
+  periodoId: number;
+  anio: number;
+  anioBase: number | null;
+  base: TotalesPeriodo | null;
+  actual: TotalesPeriodo;
+  variacion: { total: number | null; porAlcance: { alcance: CodigoAlcance; fraccion: number | null }[] } | null;
+  metas: AvanceMeta[];
 };
 
 export type ResultadoCalculo = {
@@ -105,7 +197,182 @@ export type DatosInstalacion = {
   region: string | null;
 };
 
-export type EntidadAuditada = "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion";
+export type EntidadAuditada =
+  "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion"
+  | "regla_proveedor" | "regla_instalacion" | "meta_reduccion" | "evidencia";
+
+// Reglas de facturas (SPEC-reglas-asignacion.md).
+export type ReglaProveedor = {
+  id: number;
+  rutEmisor: string;
+  nombre: string | null;
+  itemContiene: string;
+  categoriaId: number;
+  categoria: string;
+  unidad: string | null;
+  instalacionId: number | null;
+  instalacion: string | null;
+};
+export type DatosReglaProveedor = {
+  rutEmisor: string;
+  nombre: string | null;
+  itemContiene: string;
+  categoriaId: number | null;
+  unidad: string | null;
+  instalacionId: number | null;
+};
+export type CampoReglaInstalacion = "codigo_cliente" | "direccion" | "item";
+export type ReglaInstalacion = {
+  id: number;
+  campo: CampoReglaInstalacion;
+  valor: string;
+  rutEmisor: string | null;
+  instalacionId: number;
+  instalacion: string;
+  proveedor: string | null;
+};
+export type DatosReglaInstalacion = {
+  campo: CampoReglaInstalacion;
+  valor: string;
+  rutEmisor: string | null;
+  instalacionId: number | null;
+};
+export type Reglas = { proveedores: ReglaProveedor[]; instalaciones: ReglaInstalacion[] };
+export type RegistroPropuesto = {
+  categoriaId: number;
+  categoria: string | null;
+  instalacionId: number;
+  instalacion: string;
+  cantidad: number;
+  unidad: string;
+  fechaInicio: string;
+  fechaFin: string;
+  lineas: number[];
+  documento: string;
+  origenInstalacion: "codigo_cliente" | "item" | "direccion" | "defecto" | "unica";
+};
+export type DocumentoProbado = {
+  indice: number;
+  clave: string;
+  tipo: number;
+  nombreTipo: string;
+  folio: number;
+  fechaEmision: string;
+  periodoDesde: string | null;
+  periodoHasta: string | null;
+  emisor: { rut: string; razonSocial: string | null };
+  receptor: { rut: string; razonSocial: string | null; codigoInterno: string | null; direccion: string | null };
+  items: { linea: number; nombre: string; descripcion: string | null; cantidad: number | null; unidadOriginal: string | null; unidad: string | null }[];
+  registros: RegistroPropuesto[];
+  pendientes: { codigo: string; mensaje: string; linea: number | null; item: string | null }[];
+  ignorados: { linea: number; nombre: string }[];
+};
+export type ResultadoPrueba = {
+  documentos: DocumentoProbado[];
+  errores: { codigo: string; mensaje: string; indice: number | null; campo: string | null }[];
+};
+
+// Conexión con una herramienta externa. La llave solo llega al crearla o rotarla (LlaveNueva).
+export type ConexionHerramienta = {
+  id: number;
+  nombre: string;
+  // envio: la herramienta envía con llave; lectura: Huella lee la base del cliente (sin llave).
+  tipo: TipoConexion;
+  prefijo: string | null;
+  lectura: InfoLectura | null;
+  activa: boolean;
+  creadoEn: string;
+  ultimoUso: string | null;
+  revocadaEn: string | null;
+  estadoConexion: EstadoContacto;
+  // null: la fuente nunca informó su inventario.
+  sincronizacion: { estado: EstadoSincronizacion; informadoEn: string; vigente: boolean; diferencias: number } | null;
+};
+export type EstadoContacto = "conectada" | "sin_contacto" | "nunca" | "revocada" | "error";
+export type TipoConexion = "envio" | "lectura";
+
+// Conexión de lectura (SPEC-conexion-lectura.md). La contraseña nunca vuelve de la API.
+export type InfoLectura = {
+  host: string;
+  puerto: number;
+  baseDatos: string;
+  usuario: string;
+  vista: string;
+  intervaloMinutos: number;
+  ultimaLecturaEn: string | null;
+  ultimoIntentoEn: string | null;
+  ultimoResultado: string | null;
+  ultimoError: string | null;
+  siguienteLecturaEn: string;
+};
+// Al editar o probar una guardada, clave vacía = se mantiene la guardada.
+export type DatosLectura = {
+  host: string;
+  puerto: number;
+  baseDatos: string;
+  usuario: string;
+  clave: string;
+  vista: string;
+  intervaloMinutos: number;
+  conexionId?: number;
+};
+export type PruebaLectura =
+  | { ok: true; documentos: number; error: null }
+  | { ok: false; documentos: null; error: { codigo: string; mensaje: string } };
+export type EstadoSincronizacion = "sincronizada" | "con_diferencias";
+export type EstadoDocumentoFuente = "falta" | "desactualizada" | "rechazada" | "solo_en_huella";
+
+// Estado de una conexión: contacto, entregas y comparación con el inventario de la fuente (SPEC-estado-conexiones.md).
+export type SincronizacionFuente = {
+  informadoEn: string;
+  vigente: boolean;
+  estado: EstadoSincronizacion;
+  enFuente: number;
+  alDia: number;
+  faltan: number;
+  desactualizadas: number;
+  rechazadas: number;
+  soloEnHuella: number;
+  diferencias: { clave: string; estado: EstadoDocumentoFuente; entregaId: number | null }[];
+  diferenciasTruncadas: boolean;
+};
+export type EstadoConexionDetalle = {
+  id: number;
+  nombre: string;
+  tipo: TipoConexion;
+  prefijo: string | null;
+  lectura: InfoLectura | null;
+  activa: boolean;
+  ultimoUso: string | null;
+  estadoConexion: EstadoContacto;
+  entregas: { total: number; recibidas: number; sinLeer: number; rechazadas: number; documentos: number };
+  ultimasEntregas: { id: number; archivo: string; estado: "recibida" | "sin_leer" | "rechazada"; recibidaEn: string; documentos: number }[];
+  sincronizacion: SincronizacionFuente | null;
+  ultimaSolicitud: SolicitudSincronizacion | null;
+  facturas: FacturasConexion;
+};
+// Procesamiento automático: qué pasó con los documentos recibidos por la conexión.
+export type FacturasConexion = {
+  totales: { pendientes: number; procesadas: number; porAsignar: number; rechazadas: number; registros: number };
+  problemas: {
+    clave: string;
+    estado: "por_asignar" | "rechazado";
+    motivos: { codigo: string; mensaje: string; linea: number | null; item: string | null }[];
+    procesadoEn: string | null;
+    entregaId: number;
+  }[];
+};
+// Botón «Sincronizar»: la herramienta la toma al consultar y avisa cómo terminó.
+export type SolicitudSincronizacion = {
+  id: number;
+  estado: "pendiente" | "en_curso" | "completada" | "fallida" | "vencida";
+  solicitadaEn: string;
+  solicitadaPor: string;
+  tomadaEn: string | null;
+  terminadaEn: string | null;
+  mensaje: string | null;
+};
+export type LlaveNueva = { id: number; nombre?: string; prefijo: string; llave: string; urlBase: string };
 
 // Factor de emisión: del catálogo común (propio = false) o de la organización (propio = true).
 export type FactorEmision = {

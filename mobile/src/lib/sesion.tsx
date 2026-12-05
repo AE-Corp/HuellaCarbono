@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { api, avisarSesionExpirada, ErrorApi } from "./api";
+import { textos } from "./idioma";
 import type { Sesion } from "./tipos";
 
 type Valor = {
@@ -27,13 +29,25 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return () => avisarSesionExpirada(null);
   }, []);
 
+  const conSesion = usuario !== null;
+  useEffect(() => {
+    if (!conSesion) return;
+    const suscripcion = AppState.addEventListener("change", (estado) => {
+      if (estado !== "active") return;
+      api.yo()
+        .then((s) => setUsuario((actual) =>
+          actual === null || s.debeCambiarClave ? null : JSON.stringify(actual) === JSON.stringify(s) ? actual : s))
+        .catch(() => undefined);
+    });
+    return () => suscripcion.remove();
+  }, [conSesion]);
+
   const ingresar = useCallback(async (email: string, clave: string) => {
     const s = await api.login(email, clave);
     if (s.debeCambiarClave) {
       // El cambio de contraseña temporal se hace en la web (la app móvil es solo para el trabajo de terreno).
       await api.salir().catch(() => undefined);
-      throw new ClaveTemporalError(
-        "Tu contraseña es temporal. Ingresa primero en la versión web para cambiarla y luego vuelve a la app.");
+      throw new ClaveTemporalError(textos().sesion.claveTemporal);
     }
     setUsuario(s);
   }, []);

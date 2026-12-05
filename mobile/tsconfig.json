@@ -1,6 +1,7 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    "types": ["node"],
     "strict": true,
     "paths": {
       "@/*": [
@@ -8,8 +9,10 @@
       ]
     }
   },
+
   "include": [
     "**/*.ts",
     "**/*.tsx"
   ]
+  
 }

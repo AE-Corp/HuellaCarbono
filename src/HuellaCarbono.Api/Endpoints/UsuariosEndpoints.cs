@@ -23,7 +23,9 @@ public static class UsuariosEndpoints
         var u = user.Usuario();
         await using var cmd = ds.Comando(
             "select id, nombre, email, rol::text, activo, debe_cambiar_clave, ultimo_acceso " +
-            "from usuario where organizacion_id = @org order by nombre, email", ("org", u.OrganizacionId));
+            // Los usuarios técnicos de las conexiones se gestionan en «Conexiones».
+            "from usuario where organizacion_id = @org and rol::text <> 'conexion' order by nombre, email",
+            ("org", u.OrganizacionId));
         await using var r = await cmd.ExecuteReaderAsync();
         var lista = new List<object>();
         while (await r.ReadAsync())
@@ -89,7 +91,7 @@ public static class UsuariosEndpoints
         string rolActual;
         bool activoActual;
         await using (var leer = conn.Comando(tx,
-            "select rol::text, activo from usuario where id = @id and organizacion_id = @org for update",
+            "select rol::text, activo from usuario where id = @id and organizacion_id = @org and rol::text <> 'conexion' for update",
             ("id", id), ("org", u.OrganizacionId)))
         {
             await using var r = await leer.ExecuteReaderAsync();
@@ -134,7 +136,7 @@ public static class UsuariosEndpoints
 
         string email;
         await using (var leer = conn.Comando(tx,
-            "select email from usuario where id = @id and organizacion_id = @org for update",
+            "select email from usuario where id = @id and organizacion_id = @org and rol::text <> 'conexion' for update",
             ("id", id), ("org", u.OrganizacionId)))
         {
             var valor = await leer.ExecuteScalarAsync();

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using HuellaCarbono.Api.Datos;
+using HuellaCarbono.Api.Facturas;
 using HuellaCarbono.Api.Exportacion;
 using HuellaCarbono.Api.Seguridad;
 using HuellaCarbono.Motor;
@@ -15,6 +16,65 @@ public static class InventarioEndpoints
         var lectura = api.MapGroup("").RequireAuthorization("Sesion");
         var escritura = api.MapGroup("").RequireAuthorization("Escritura");
         var administracion = api.MapGroup("").RequireAuthorization("Admin");
+        var revision = api.MapGroup("").RequireAuthorization("Revision");
+
+        // Flujo de revisión (reglas en ReglasRevision): solo el revisor.
+        revision.MapPost("/registros/{id:long}/transicion", async (long id, DatosTransicion d, ClaimsPrincipal user,
+            NpgsqlDataSource ds) =>
+        {
+            var (estado, motivo) = Normalizar(d.Estado, d.Motivo);
+            if (ErrorDeMotivo(estado, motivo) is { } errorMotivo) return errorMotivo;
+
+            var u = user.Usuario();
+            var (resultado, actual) = await ServicioRevision.TransicionarAsync(ds, u.OrganizacionId, u.Id, id, estado, motivo);
+            return resultado switch
+            {
+                ResultadoTransicion.Cambiado => Results.Ok(new { id, estado = actual }),
+                ResultadoTransicion.NoExiste => Resp.Error(404, "no_existe", "El registro no existe"),
+                ResultadoTransicion.PeriodoBloqueado =>
+                    Resp.Error(409, "periodo_bloqueado", "El período está cerrado y no admite cambios"),
+                _ => Resp.Error(409, "transicion_invalida", $"Un registro en estado «{actual}» no puede pasar a «{estado}»."),
+            };
+        });
+
+        // Selección múltiple: la misma transición para varios registros. Cada registro se procesa por separado
+        // (con su propia transacción y su entrada en el historial): los que no pueden cambiar se informan en
+        // `rechazados` sin impedir que cambien los demás.
+        revision.MapPost("/registros/transicion", async (DatosTransicionLote d, ClaimsPrincipal user, NpgsqlDataSource ds) =>
+        {
+            var ids = (d.Ids ?? []).Distinct().ToList();
+            if (ids.Count == 0)
+                return Resp.Error(400, "datos_invalidos", "Selecciona al menos un registro.");
+            if (ids.Count > MaximoTransicionLote)
+                return Resp.Error(400, "datos_invalidos", $"Se pueden cambiar hasta {MaximoTransicionLote} registros a la vez.");
+            var (estado, motivo) = Normalizar(d.Estado, d.Motivo);
+            if (ErrorDeMotivo(estado, motivo) is { } errorMotivo) return errorMotivo;
+
+            var u = user.Usuario();
+            var cambiados = new List<long>();
+            var rechazados = new List<object>();
+            foreach (var id in ids)
+            {
+                var (resultado, actual) = await ServicioRevision.TransicionarAsync(ds, u.OrganizacionId, u.Id, id, estado, motivo);
+                switch (resultado)
+                {
+                    case ResultadoTransicion.Cambiado:
+                        cambiados.Add(id);
+                        break;
+                    case ResultadoTransicion.NoExiste:
+                        rechazados.Add(new { id, codigo = "no_existe", mensaje = "El registro no existe" });
+                        break;
+                    case ResultadoTransicion.PeriodoBloqueado:
+                        rechazados.Add(new { id, codigo = "periodo_bloqueado", mensaje = "El período está cerrado y no admite cambios" });
+                        break;
+                    default:
+                        rechazados.Add(new { id, codigo = "transicion_invalida", estado = actual,
+                            mensaje = $"Un registro en estado «{actual}» no puede pasar a «{estado}»." });
+                        break;
+                }
+            }
+            return Results.Ok(new { estado, cambiados, rechazados });
+        });
 
         administracion.MapPost("/periodos", async (NuevoPeriodo n, ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
@@ -42,7 +102,7 @@ public static class InventarioEndpoints
                 JsonSerializer.Serialize(new { anio, bloqueado = false }));
             await tx.CommitAsync();
             return Results.Created($"/api/v1/periodos/{id}", new { id, anio, bloqueado = false });
-        });
+        }).AddEndpointFilter<ReintentarFacturasFiltro>();   // facturas «sin período» se procesan solas
 
         lectura.MapGet("/instalaciones", async (ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {
@@ -114,7 +174,8 @@ public static class InventarioEndpoints
         {
             await using var cmd = ds.Comando(
                 "select r.id, c.alcance::text, c.nombre, r.cantidad, r.unidad, r.referencia_doc, r.fecha_inicio, ce.kg_co2e, " +
-                "r.instalacion_id, r.categoria_id, r.fecha_fin, r.estado::text " +
+                "r.instalacion_id, r.categoria_id, r.fecha_fin, r.estado::text, " +
+                "(select count(*) from evidencia e where e.registro_id = r.id)::int " +
                 "from registro_actividad r " +
                 "join periodo_reporte p on p.id = r.periodo_id and p.organizacion_id = @org " +
                 "join instalacion i on i.id = r.instalacion_id and i.organizacion_id = @org " +
@@ -140,31 +201,10 @@ public static class InventarioEndpoints
                     categoriaId = (int)r.GetInt16(9),
                     fechaFin = r.GetFieldValue<DateOnly>(10),
                     estado = r.GetString(11),
+                    evidencias = r.GetInt32(12),
                 });
             }
             return Results.Ok(lista);
-        });
-
-        lectura.MapGet("/dashboard/resumen", async (long periodo, ClaimsPrincipal user, NpgsqlDataSource ds) =>
-        {
-            await using var cmd = ds.Comando(
-                "select c.alcance::text, round(sum(ce.kg_co2e) / 1000, 3) " +
-                "from calculo_emision ce " +
-                "join registro_actividad r on r.id = ce.registro_id " +
-                "join periodo_reporte p on p.id = r.periodo_id and p.organizacion_id = @org " +
-                "join categoria_emision c on c.id = r.categoria_id " +
-                "where ce.vigente and r.periodo_id = @p group by c.alcance order by 1",
-                ("p", periodo), ("org", user.Usuario().OrganizacionId));
-            await using var r = await cmd.ExecuteReaderAsync();
-            var porAlcance = new List<object>();
-            var total = 0m;
-            while (await r.ReadAsync())
-            {
-                var t = r.GetDecimal(1);
-                total += t;
-                porAlcance.Add(new { alcance = r.GetString(0), tCo2e = t });
-            }
-            return Results.Ok(new { periodoId = periodo, totalTCo2e = total, porAlcance });
         });
 
         // Descarga del inventario de un período en Excel (xlsx) o PDF.
@@ -210,7 +250,6 @@ public static class InventarioEndpoints
                     ("d", documento), ("uid", u.Id));
                 var id = (long)(await cmd.ExecuteScalarAsync())!;
 
-                // En la misma transacción: si el historial no se puede escribir, el registro tampoco se guarda.
                 await using (var auditar = conn.Comando(tx,
                     "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
                     "select @u, 'registro_actividad', r.id, 'crear', null, to_jsonb(r) " +
@@ -299,6 +338,22 @@ public static class InventarioEndpoints
     private const int AnioMinimoPeriodo = 1990;
 
     public sealed record NuevoPeriodo(int? Anio);
+
+    public sealed record DatosTransicion(string? Estado, string? Motivo);
+    public sealed record DatosTransicionLote(List<long>? Ids, string? Estado, string? Motivo);
+
+    public const int MaximoTransicionLote = 500;
+
+    private static (string Estado, string? Motivo) Normalizar(string? estado, string? motivo) =>
+        (estado?.Trim().ToLowerInvariant() ?? "", string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim());
+
+    private static IResult? ErrorDeMotivo(string estado, string? motivo) => ReglasRevision.ValidarMotivo(estado, motivo) switch
+    {
+        ErrorMotivo.Requerido => Resp.Error(400, "motivo_requerido", "Indica el motivo para devolver el registro a borrador."),
+        ErrorMotivo.MuyLargo => Resp.Error(400, "datos_invalidos",
+            $"El motivo no puede superar los {ReglasRevision.LargoMaximoMotivo} caracteres."),
+        _ => null,
+    };
 
     private sealed record ResultadoPertenencia(bool InstalacionOk, bool? PeriodoBloqueado, bool ProveedorOk);
 

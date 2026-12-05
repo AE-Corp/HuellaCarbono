@@ -26,4 +26,9 @@
     <ProjectReference Include="..\..\src\HuellaCarbono.Api\HuellaCarbono.Api.csproj" />
   </ItemGroup>
 
+  <!-- Archivos de muestra (p. ej. XML de DTE) que leen las pruebas. -->
+  <ItemGroup>
+    <None Include="Muestras\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
