@@ -192,8 +192,6 @@ curl -H "Authorization: Bearer hc_…" -H "Content-Type: application/xml" -H "X-
   minuto por IP.
 - En producción, fija la URL pública con `Entrada:UrlPublica`.
 
-Specs: [`SPEC-conexiones.md`](SPEC-conexiones.md), [`SPEC-recepcion-facturas.md`](SPEC-recepcion-facturas.md).
-
 ### Conexiones de lectura
 Con el tipo **«Huella lee la base de datos»**, el cliente crea en su PostgreSQL una vista
 `huella_facturas (rut_emisor, tipo_dte, folio, xml, actualizada_en)` y un usuario que solo puede leerla. El admin
@@ -204,8 +202,6 @@ ingresa los datos de acceso, aprieta «Probar conexión», y Huella lee sola cad
 - La contraseña se guarda cifrada y nunca se devuelve.
 - En producción solo se aceptan bases accesibles desde internet: se rechazan las direcciones privadas, locales y de
   metadatos de la nube (`Lectura:PermitirRedesPrivadas`, activado solo en desarrollo).
-
-Spec: [`SPEC-conexion-lectura.md`](SPEC-conexion-lectura.md).
 
 ### Estado, sincronización y procesamiento
 - **«Ver estado»** muestra el último contacto, cuántas facturas de la fuente están al día en Huella, cuáles faltan,
@@ -221,8 +217,6 @@ Spec: [`SPEC-conexion-lectura.md`](SPEC-conexion-lectura.md).
   débito) o **rechazado** (período cerrado, registro ya aprobado o factura registrada a mano). Se reintenta al cambiar
   las reglas o los períodos, o con «Reprocesar».
 - **«Probar con una factura»** (en «Reglas de facturas») muestra qué registros saldrían de un XML, sin guardar nada.
-
-Spec: [`SPEC-estado-conexiones.md`](SPEC-estado-conexiones.md).
 
 ### ERP de prueba
 [`herramientas/erp-demo/`](herramientas/erp-demo/README.md) crea la base `erp_demo`: un ERP ficticio con las facturas
@@ -280,7 +274,7 @@ web/                         frontend (Vite + React + TypeScript)
 mobile/                      app móvil (Expo), ver mobile/README.md
 herramientas/erp-demo/       ERP ficticio para probar las conexiones
 docs/                        API (api.md), facturas electrónicas (dte.md), catálogo de factores (catalogo-comun.md)
-SPEC-*.md, MAPA-*.md         especificaciones de cada módulo y mapa de las facturas automáticas
+MAPA-facturas-automaticas.md mapa de los módulos de facturas automáticas
 iniciar.sh                   arranca base, API y frontend con un comando
 ```
 

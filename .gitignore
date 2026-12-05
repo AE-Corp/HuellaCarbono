@@ -490,6 +490,7 @@ $RECYCLE.BIN/
 # Documentos internos de trabajo (plan, tareas, instrucciones para agentes de IA).
 # Se quedan en disco pero no van al repositorio. Los .md de uso (README, docs/) sí se versionan.
 tasks/
+SPEC-*.md
 AGENTS.md
 CLAUDE.md
 CLAUDE.local.md
