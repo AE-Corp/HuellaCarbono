@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-reglas-asignacion.md: reglas de facturas (CRUD, permisos, auditoría) y prueba con un XML.
+// Reglas de facturas (CRUD, permisos, auditoría) y prueba con un XML.
 [Collection(ColeccionApi.Nombre)]
 public class ReglasTests(ApiConBaseDePrueba api)
 {

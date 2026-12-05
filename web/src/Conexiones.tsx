@@ -8,7 +8,7 @@ import { Marco } from "./componentes/Marco";
 import { formatoFechaHoraCorta, formatoHace } from "./formato";
 import type { ConexionHerramienta, LlaveNueva } from "./tipos";
 
-// Conexiones con herramientas externas (ERP, CRM, scripts, Zapier/Make/n8n). Spec: SPEC-conexiones.md
+// Conexiones con herramientas externas (ERP, CRM, scripts, Zapier/Make/n8n).
 type Panel =
   | { tipo: "cerrado" }
   | { tipo: "nueva"; modo?: "envio" | "lectura" }   // sin modo: se elige el tipo

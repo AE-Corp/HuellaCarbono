@@ -10,7 +10,7 @@ import type {
   ReglaProveedor, Reglas as ListaReglas,
 } from "./tipos";
 
-// Reglas para convertir facturas electrónicas en registros de actividad. Spec: SPEC-reglas-asignacion.md
+// Reglas para convertir facturas electrónicas en registros de actividad.
 const CAMPOS: Record<CampoReglaInstalacion, { nombre: string; ayuda: string }> = {
   codigo_cliente: { nombre: "N.º de cliente", ayuda: "El código que el proveedor pone en la factura (CdgIntRecep). Debe ser igual." },
   item: { nombre: "Texto en el ítem", ayuda: "Texto que aparece en el nombre o la descripción del ítem, por ejemplo el N.º de medidor." },

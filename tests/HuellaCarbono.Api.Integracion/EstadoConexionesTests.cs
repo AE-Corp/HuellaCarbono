@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-estado-conexiones.md: POST /entrada/inventario y GET /api/v1/conexiones/{id}/estado.
+// POST /entrada/inventario y GET /api/v1/conexiones/{id}/estado.
 [Collection(ColeccionApi.Nombre)]
 public class EstadoConexionesTests(ApiConBaseDePrueba api)
 {

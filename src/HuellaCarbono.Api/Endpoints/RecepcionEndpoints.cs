@@ -8,7 +8,6 @@ using Npgsql;
 namespace HuellaCarbono.Api.Endpoints;
 
 // Recepción de facturas desde herramientas conectadas (solo con llave, bajo /entrada).
-// Spec: SPEC-recepcion-facturas.md
 public static class RecepcionEndpoints
 {
     public const int TamanoMaximo = LectorDte.TamanoMaximo;

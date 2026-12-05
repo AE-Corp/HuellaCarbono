@@ -1,5 +1,5 @@
 -- Conexiones de tipo «lectura»: Huella lee las facturas de una base PostgreSQL del cliente (vista de columnas
--- fijas, usuario de solo lectura) sin agente del lado del cliente. Spec: SPEC-conexion-lectura.md
+-- fijas, usuario de solo lectura) sin agente del lado del cliente.
 -- Es idempotente: se puede ejecutar más de una vez. En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/20_conexion_lectura.sql
 -- (./iniciar.sh también la aplica en cada arranque.)

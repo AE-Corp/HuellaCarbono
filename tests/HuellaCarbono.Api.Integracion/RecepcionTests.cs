@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-recepcion-facturas.md: POST y GET /entrada/facturas.
+// POST y GET /entrada/facturas.
 [Collection(ColeccionApi.Nombre)]
 public class RecepcionTests(ApiConBaseDePrueba api)
 {

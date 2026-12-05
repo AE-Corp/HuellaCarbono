@@ -13,7 +13,6 @@ public sealed record FilaFuente(string Rut, long Tipo, long Folio, string Clave,
 
 // Acceso de solo lectura a la vista que expone el cliente (rut_emisor, tipo_dte, folio, xml, actualizada_en).
 // Nunca ejecuta SQL escrito por el admin: el único texto variable es el nombre de la vista, validado y citado.
-// Spec: SPEC-conexion-lectura.md
 public static partial class FuenteLectura
 {
     public const int MaximoFilas = ServicioSincronizacion.MaximoDocumentos;

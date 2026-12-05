@@ -1,7 +1,7 @@
 # Lectura de facturas electrónicas (DTE del SII)
 
 `src/HuellaCarbono.Api/Facturas/LectorDte.cs` convierte el XML de un Documento Tributario Electrónico de Chile
-en datos tipados. Es una biblioteca pura (sin red, disco ni base de datos). Spec: `SPEC-lector-dte.md`.
+en datos tipados. Es una biblioteca pura (sin red, disco ni base de datos).
 
 ## Qué acepta
 - Raíz `DTE` (un documento), `EnvioDTE` o `EnvioBOLETA` (`SetDTE` con hasta 500 DTE). Con o sin el namespace

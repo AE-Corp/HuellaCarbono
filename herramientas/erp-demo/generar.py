@@ -164,7 +164,7 @@ CREATE VIEW factura_pendiente AS
 CREATE VIEW factura_xml AS
     SELECT id, rut_emisor, tipo_dte, folio, convert_from(xml, 'LATIN1') AS xml_texto FROM factura;
 
--- Para la conexión «Huella lee la base» (SPEC-conexion-lectura.md): la vista con las columnas que espera Huella y
+-- Para la conexión «Huella lee la base»: la vista con las columnas que espera Huella y
 -- un usuario que solo puede leerla. Contraseña de desarrollo; el rol es del servidor, así que puede existir ya.
 CREATE VIEW huella_facturas AS
     SELECT rut_emisor, tipo_dte, folio, xml, actualizada_en FROM factura;

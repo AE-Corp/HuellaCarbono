@@ -1,5 +1,5 @@
 -- Reglas con las que el administrador indica cómo convertir las facturas de cada proveedor en registros de
--- actividad: categoría e ítem (regla_proveedor) e instalación (regla_instalacion). Spec: SPEC-reglas-asignacion.md
+-- actividad: categoría e ítem (regla_proveedor) e instalación (regla_instalacion).
 -- Es idempotente: se puede ejecutar más de una vez. En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/14_reglas_asignacion.sql
 -- (./iniciar.sh también la aplica en cada arranque.)

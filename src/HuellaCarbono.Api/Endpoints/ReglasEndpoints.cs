@@ -14,7 +14,6 @@ public sealed record DatosReglaInstalacion(string? Campo, string? Valor, string?
 public sealed record DatosProbarFactura(string? Archivo, string? ContenidoBase64);
 
 // Reglas para convertir facturas en registros (solo administradores) y prueba con un XML, sin guardar nada.
-// Spec: SPEC-reglas-asignacion.md
 public static class ReglasEndpoints
 {
     private const string EntidadProveedor = "regla_proveedor";

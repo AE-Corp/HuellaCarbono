@@ -1,5 +1,5 @@
 -- Entregas: cada archivo que una herramienta conectada envía a POST /entrada/facturas, con el original intacto
--- (evidencia) y los DTE que traía, listos para procesar. Spec: SPEC-recepcion-facturas.md
+-- (evidencia) y los DTE que traía, listos para procesar.
 -- Es idempotente: se puede ejecutar más de una vez. En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/15_recepcion_facturas.sql
 -- (./iniciar.sh también la aplica en cada arranque.)

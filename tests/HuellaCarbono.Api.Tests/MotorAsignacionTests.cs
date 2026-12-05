@@ -3,7 +3,7 @@ using HuellaCarbono.Motor;
 
 namespace HuellaCarbono.Api.Tests;
 
-// SPEC-reglas-asignacion.md: el motor traduce una factura leída a registros propuestos según las reglas.
+// El motor traduce una factura leída a registros propuestos según las reglas.
 public class MotorAsignacionTests
 {
     private const string Electrica = "76111111-6";

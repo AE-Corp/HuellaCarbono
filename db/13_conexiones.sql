@@ -2,7 +2,7 @@
 -- organización con una llave secreta. Es idempotente: se puede ejecutar más de una vez.
 -- En una base nueva se aplica sola (docker compose). En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/13_conexiones.sql
--- (./iniciar.sh también la aplica en cada arranque.) Spec: SPEC-conexiones.md
+-- (./iniciar.sh también la aplica en cada arranque.)
 
 -- Cada conexión actúa con un usuario técnico propio (rol 'conexion'), que no puede iniciar sesión:
 -- así los registros y el historial muestran la conexión como autor.

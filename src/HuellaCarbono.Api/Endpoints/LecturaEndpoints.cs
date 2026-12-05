@@ -15,7 +15,7 @@ public sealed record DatosLectura(string? Host, int? Puerto, string? BaseDatos, 
 public sealed record InfoLectura(string Host, int Puerto, string BaseDatos, string Usuario, string Vista, int IntervaloMinutos,
     DateTime? UltimaLecturaEn, DateTime? UltimoIntentoEn, string? UltimoResultado, string? UltimoError, DateTime SiguienteLecturaEn);
 
-// Conexiones en las que Huella lee la base del cliente. Spec: SPEC-conexion-lectura.md
+// Conexiones en las que Huella lee la base del cliente.
 public static class LecturaEndpoints
 {
     public const int IntervaloPorDefecto = 60;

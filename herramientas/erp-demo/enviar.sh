@@ -3,7 +3,6 @@
 # marca como enviadas. Es el ejemplo de «la conexión más simple posible» para un sistema con base de datos:
 # una consulta, un POST por factura con la llave y una marca de envío. Al final informa el inventario completo
 # (clave y SHA-256 de cada factura) para que «Conexiones» muestre el estado de sincronización.
-# Specs: SPEC-recepcion-facturas.md, SPEC-estado-conexiones.md
 # Uso: HUELLA_LLAVE=hc_… [HUELLA_URL=http://localhost:5080] [SOLO_INVENTARIO=1] herramientas/erp-demo/enviar.sh
 #      SOLO_INVENTARIO=1: no envía facturas, solo informa el inventario (para ver diferencias en «Conexiones»).
 set -eu -o pipefail

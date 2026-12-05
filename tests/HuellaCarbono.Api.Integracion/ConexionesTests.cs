@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-conexiones.md: conexiones con herramientas externas y autenticación por llave en /entrada.
+// Conexiones con herramientas externas y autenticación por llave en /entrada.
 [Collection(ColeccionApi.Nombre)]
 public class ConexionesTests(ApiConBaseDePrueba api)
 {
