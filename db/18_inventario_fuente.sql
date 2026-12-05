@@ -1,5 +1,5 @@
 -- Inventario que informa cada fuente externa (POST /entrada/inventario): la lista de documentos que tiene, para
--- comparar con lo que recibió Huella y mostrar el estado de sincronización. Spec: SPEC-estado-conexiones.md
+-- comparar con lo que recibió Huella y mostrar el estado de sincronización.
 -- Es idempotente: se puede ejecutar más de una vez. En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/18_inventario_fuente.sql
 -- (./iniciar.sh también la aplica en cada arranque.)

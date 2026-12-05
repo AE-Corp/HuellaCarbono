@@ -4,7 +4,7 @@ import { formatoFechaHoraCorta, formatoHace } from "../formato";
 import type { ConexionHerramienta, EstadoConexionDetalle, EstadoContacto, EstadoDocumentoFuente, SolicitudSincronizacion, TipoConexion } from "../tipos";
 
 // Estado de una conexión: si la herramienta está en contacto y si lo que tiene la fuente coincide con lo que
-// recibió Huella. Spec: SPEC-estado-conexiones.md
+// recibió Huella.
 
 export const CONTACTO: Record<EstadoContacto, { nombre: string; tono: string }> = {
   conectada: { nombre: "Conectada", tono: "estado--ok" },

@@ -825,7 +825,7 @@ h1, h2, p { margin: 0; }
 .probar__pendientes { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .probar__pendientes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 
-/* Estado de una conexión (panel lateral de «Conexiones»). Spec: SPEC-estado-conexiones.md */
+/* Estado de una conexión (panel lateral de «Conexiones»). */
 .estado-conexion { display: flex; flex-direction: column; gap: 1.5rem; }
 .estado-conexion__bloque { display: flex; flex-direction: column; gap: 0.5rem; }
 .estado-conexion__bloque + .estado-conexion__bloque { padding-top: 1.25rem; border-top: 1px solid var(--linea); }
@@ -913,7 +913,7 @@ h1, h2, p { margin: 0; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .estado-conexion__girando { animation: none; } }
 
-/* Conexiones: elegir el tipo y formulario de lectura (SPEC-conexion-lectura.md) */
+/* Conexiones: elegir el tipo y formulario de lectura */
 .conexiones__detalle { color: var(--tinta-suave); font-size: 0.8125rem; }
 .conexiones__tipos { display: grid; gap: 0.75rem; }
 .conexiones__tipo {

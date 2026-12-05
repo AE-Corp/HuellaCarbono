@@ -1,7 +1,6 @@
 # Mapa de módulos: Facturas automáticas
 
-Aprobado el 03/12/2026. Este mapa es el índice de las specs de la iniciativa: cada módulo tiene su
-`SPEC-<id>.md` en la raíz. Los ids no se renombran.
+Aprobado el 03/12/2026. Este mapa es el índice de los módulos de la iniciativa. Los ids no se renombran.
 
 ## Objetivo
 Que cualquier herramienta (ERP, CRM, base de datos, carpeta compartida vía Zapier/Make/n8n/Power Automate)
@@ -21,13 +20,13 @@ registro de actividad calculado y auditado. Conectar una herramienta debe ser co
 
 ## Módulos
 
-| Id | Responsabilidad | Depende de | Spec |
+| Id | Responsabilidad | Depende de | Estado |
 |---|---|---|---|
-| `conexiones` | Conexiones por organización: URL + llave secreta (se muestra una vez, se guarda en hash), rotar, revocar, autenticación por llave y límite de envíos | — | `SPEC-conexiones.md` (implementado) |
-| `lector-dte` | Biblioteca pura: XML DTE → emisor, receptor, tipo, folio, fechas e ítems con cantidad y unidad | — | `SPEC-lector-dte.md` (implementado; faltan muestras reales) |
-| `reglas-asignacion` | Reglas del admin para deducir categoría, unidad e instalación de una factura (API + pantalla) | — | `SPEC-reglas-asignacion.md` (implementado) |
-| `recepcion-facturas` | `POST /entrada/facturas`: recibe el archivo, evita duplicados por hash, guarda el documento y la entrega con su estado | `conexiones` | `SPEC-recepcion-facturas.md` (implementado) |
-| `procesamiento-automatico` | Lee, asigna, crea/actualiza el registro, calcula, audita; rechaza conflictos; deja «por asignar» lo que no tiene regla | `recepcion-facturas`, `lector-dte`, `reglas-asignacion` | implementado sin spec (05/12/2026): `ServicioProcesamiento`, `db/21_procesamiento_facturas.sql` |
+| `conexiones` | Conexiones por organización: URL + llave secreta (se muestra una vez, se guarda en hash), rotar, revocar, autenticación por llave y límite de envíos | — | implementado |
+| `lector-dte` | Biblioteca pura: XML DTE → emisor, receptor, tipo, folio, fechas e ítems con cantidad y unidad | — | implementado; faltan muestras reales |
+| `reglas-asignacion` | Reglas del admin para deducir categoría, unidad e instalación de una factura (API + pantalla) | — | implementado |
+| `recepcion-facturas` | `POST /entrada/facturas`: recibe el archivo, evita duplicados por hash, guarda el documento y la entrega con su estado | `conexiones` | implementado |
+| `procesamiento-automatico` | Lee, asigna, crea/actualiza el registro, calcula, audita; rechaza conflictos; deja «por asignar» lo que no tiene regla | `recepcion-facturas`, `lector-dte`, `reglas-asignacion` | implementado (05/12/2026) |
 | `panel-entregas` | Pantalla del admin: copiar URL/llave con ejemplos (curl, n8n, Make, Power Automate), lista de entregas, resolver «por asignar» | `conexiones`, `procesamiento-automatico` | pendiente |
 
 **Orden de construcción:** `conexiones`, `lector-dte`, `reglas-asignacion` (en paralelo) → `recepcion-facturas`

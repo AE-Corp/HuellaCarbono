@@ -15,7 +15,6 @@ public sealed record Solicitud(long Id, string Estado, DateTime SolicitadaEn, st
 
 // Botón «Sincronizar»: el admin deja una solicitud y la herramienta, que consulta cada pocos segundos, la toma,
 // envía lo pendiente, informa el inventario y avisa cómo terminó. Huella nunca se conecta a la fuente.
-// Spec: SPEC-estado-conexiones.md
 public static class SincronizacionEndpoints
 {
     // Si la herramienta tomó la solicitud y no avisó el resultado en este plazo, se da por vencida.

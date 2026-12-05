@@ -8,7 +8,7 @@ namespace HuellaCarbono.Api.Facturas;
 
 // Lee el XML de un Documento Tributario Electrónico del SII (Chile): un DTE suelto, un EnvioDTE o un
 // EnvioBOLETA, con o sin namespace. Biblioteca pura: no usa red, disco ni base de datos, y devuelve los
-// problemas como errores (nunca lanza excepciones por el contenido del archivo). Spec: SPEC-lector-dte.md
+// problemas como errores (nunca lanza excepciones por el contenido del archivo).
 public static class LectorDte
 {
     public const int TamanoMaximo = 2_000_000;

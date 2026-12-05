@@ -5,7 +5,7 @@ namespace HuellaCarbono.Api.Seguridad;
 
 // Huella corre en la nube y se conecta a bases que indica el administrador: sin este filtro alguien podría usarla
 // para llegar a la red interna del proveedor (otras máquinas, el servicio de metadatos con credenciales, la propia
-// base de Huella). En producción solo se permiten direcciones públicas. Spec: SPEC-conexion-lectura.md
+// base de Huella). En producción solo se permiten direcciones públicas.
 public static class RedPermitida
 {
     private static readonly (IPAddress Red, int Prefijo)[] Reservadas =

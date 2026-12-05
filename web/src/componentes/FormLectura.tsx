@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { DatosLectura, InfoLectura, PruebaLectura } from "../tipos";
 
-// Conexión en la que Huella lee la base del cliente (SPEC-conexion-lectura.md): datos de acceso, prueba y guardado.
+// Conexión en la que Huella lee la base del cliente: datos de acceso, prueba y guardado.
 
 const INTERVALOS: [number, string][] = [
   [15, "Cada 15 minutos"], [30, "Cada 30 minutos"], [60, "Cada hora"], [120, "Cada 2 horas"],

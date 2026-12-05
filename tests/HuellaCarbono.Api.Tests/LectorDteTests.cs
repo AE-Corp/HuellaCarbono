@@ -4,7 +4,7 @@ using HuellaCarbono.Api.Facturas;
 
 namespace HuellaCarbono.Api.Tests;
 
-// SPEC-lector-dte.md. Las muestras son sintéticas (RUT y empresas ficticios) y siguen el formato del SII;
+// Las muestras son sintéticas (RUT y empresas ficticios) y siguen el formato del SII;
 // se regeneran con el script descrito en docs/dte.md.
 public class LectorDteTests
 {

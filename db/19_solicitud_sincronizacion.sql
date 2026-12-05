@@ -1,6 +1,6 @@
 -- Solicitudes de sincronización: el botón «Sincronizar» de «Conexiones» deja una solicitud pendiente; la
 -- herramienta la toma al consultar (POST /entrada/solicitud/tomar), envía lo pendiente y avisa el resultado.
--- Huella no se conecta a la fuente: la herramienta pregunta. Spec: SPEC-estado-conexiones.md
+-- Huella no se conecta a la fuente: la herramienta pregunta.
 -- Es idempotente: se puede ejecutar más de una vez. En una base existente:
 --   docker exec -i pg-huella psql -U postgres -d huella < db/19_solicitud_sincronizacion.sql
 -- (./iniciar.sh también la aplica en cada arranque.)

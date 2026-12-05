@@ -9,7 +9,7 @@ using Npgsql;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-conexion-lectura.md: Huella lee la base del cliente. La «base del cliente» es una base temporal en el mismo
+// Huella lee la base del cliente. La «base del cliente» es una base temporal en el mismo
 // PostgreSQL de pruebas, con la vista huella_facturas.
 [Collection(ColeccionApi.Nombre)]
 public class ConexionLecturaTests(ApiConBaseDePrueba api)

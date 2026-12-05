@@ -201,7 +201,7 @@ export type EntidadAuditada =
   "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion"
   | "regla_proveedor" | "regla_instalacion" | "meta_reduccion" | "evidencia";
 
-// Reglas de facturas (SPEC-reglas-asignacion.md).
+// Reglas de facturas.
 export type ReglaProveedor = {
   id: number;
   rutEmisor: string;
@@ -291,7 +291,7 @@ export type ConexionHerramienta = {
 export type EstadoContacto = "conectada" | "sin_contacto" | "nunca" | "revocada" | "error";
 export type TipoConexion = "envio" | "lectura";
 
-// Conexión de lectura (SPEC-conexion-lectura.md). La contraseña nunca vuelve de la API.
+// Conexión de lectura. La contraseña nunca vuelve de la API.
 export type InfoLectura = {
   host: string;
   puerto: number;
@@ -322,7 +322,7 @@ export type PruebaLectura =
 export type EstadoSincronizacion = "sincronizada" | "con_diferencias";
 export type EstadoDocumentoFuente = "falta" | "desactualizada" | "rechazada" | "solo_en_huella";
 
-// Estado de una conexión: contacto, entregas y comparación con el inventario de la fuente (SPEC-estado-conexiones.md).
+// Estado de una conexión: contacto, entregas y comparación con el inventario de la fuente.
 export type SincronizacionFuente = {
   informadoEn: string;
   vigente: boolean;

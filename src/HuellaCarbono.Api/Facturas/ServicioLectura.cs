@@ -9,7 +9,7 @@ namespace HuellaCarbono.Api.Facturas;
 public sealed record ResultadoLectura(bool Ok, string Mensaje);
 
 // Conexiones de tipo «lectura»: Huella lee la vista del cliente, arma el inventario, trae lo que falta o cambió y
-// lo recibe por el mismo camino que POST /entrada/facturas. Spec: SPEC-conexion-lectura.md
+// lo recibe por el mismo camino que POST /entrada/facturas.
 public sealed class ServicioLectura(NpgsqlDataSource ds, IDataProtectionProvider proteccion, IConfiguration config,
     IHostEnvironment entorno, ServicioProcesamiento procesamiento, ILogger<ServicioLectura> log)
 {

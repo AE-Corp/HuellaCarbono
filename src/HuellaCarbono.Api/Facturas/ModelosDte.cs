@@ -1,7 +1,7 @@
 namespace HuellaCarbono.Api.Facturas;
 
 // Resultado de leer un archivo con uno o varios DTE. Un error con Indice pertenece a ese documento (que no
-// aparece en Documentos); sin Indice, es del archivo completo. Spec: SPEC-lector-dte.md
+// aparece en Documentos); sin Indice, es del archivo completo.
 public sealed record ResultadoLecturaDte(IReadOnlyList<DocumentoDte> Documentos, IReadOnlyList<ErrorDte> Errores);
 
 public sealed record ErrorDte(string Codigo, string Mensaje, int? Indice = null, string? Campo = null);

@@ -2,7 +2,7 @@
 # Agente de sincronización de erp_demo: se deja corriendo y responde al botón «Sincronizar» de «Conexiones».
 # Cada INTERVALO segundos pregunta a Huella si hay una solicitud; si la hay, ejecuta enviar.sh (facturas
 # pendientes + inventario) y avisa cómo terminó. No abre puertos: es la herramienta la que consulta a Huella,
-# así que sirve detrás de un firewall. Spec: SPEC-estado-conexiones.md
+# así que sirve detrás de un firewall.
 # Uso: HUELLA_LLAVE=hc_… [HUELLA_URL=http://localhost:5080] [INTERVALO=5] herramientas/erp-demo/agente.sh
 # Se detiene con Ctrl+C.
 set -u -o pipefail

@@ -90,7 +90,7 @@ un período inexistente o de otra organización.
 | GET | `/auditoria?entidad=&id=&desde=&hasta=&pagina=&tamano=` | Consulta del log (admin y auditor). Paginada: `tamano` 1–100 (50 por defecto); responde `{ elementos, pagina, tamano, total, hayMas }` |
 
 ## Conexiones con herramientas externas
-Spec: `SPEC-conexiones.md`. Administración (solo admin, sesión + cabecera CSRF):
+Administración (solo admin, sesión + cabecera CSRF):
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -103,14 +103,14 @@ Spec: `SPEC-conexiones.md`. Administración (solo admin, sesión + cabecera CSRF
 | PUT | `/conexiones/{id}/lectura` | Edita el acceso (clave vacía = se mantiene). Prueba antes de guardar; 400 con el código del error |
 | POST | `/conexiones/{id}/revocar` | Definitivo. 409 si ya estaba revocada |
 | POST | `/conexiones/{id}/sincronizar` | Botón «Sincronizar»: 201 solicitud `{ id, estado: pendiente, solicitadaEn, solicitadaPor, tomadaEn, terminadaEn, mensaje }`; si ya hay una abierta (`pendiente`/`en_curso`), 200 con esa. 409 `conexion_revocada` |
-| GET | `/conexiones/{id}/estado` | Panel de estado (spec: `SPEC-estado-conexiones.md`): `{ id, nombre, prefijo, activa, ultimoUso, estadoConexion, entregas: { total, recibidas, sinLeer, rechazadas, documentos }, ultimasEntregas: [{ id, archivo, estado, recibidaEn, documentos }], sincronizacion, ultimaSolicitud, facturas: { totales: { pendientes, procesadas, porAsignar, rechazadas, registros }, problemas: [{ clave, estado, motivos: [{ codigo, mensaje, linea, item }], procesadoEn, entregaId }] } }` |
+| GET | `/conexiones/{id}/estado` | Panel de estado: `{ id, nombre, prefijo, activa, ultimoUso, estadoConexion, entregas: { total, recibidas, sinLeer, rechazadas, documentos }, ultimasEntregas: [{ id, archivo, estado, recibidaEn, documentos }], sincronizacion, ultimaSolicitud, facturas: { totales: { pendientes, procesadas, porAsignar, rechazadas, registros }, problemas: [{ clave, estado, motivos: [{ codigo, mensaje, linea, item }], procesadoEn, entregaId }] } }` |
 
 `estadoConexion`: `conectada` (contacto en las últimas 24 h), `sin_contacto`, `nunca` o `revocada`.
 En una conexión de lectura: `conectada` (última lectura correcta), `error`, `nunca` o `revocada`; además `tipo`
 (`envio` | `lectura`), `prefijo` (null en lectura) y `lectura: { host, puerto, baseDatos, usuario, vista,
 intervaloMinutos, ultimaLecturaEn, ultimoIntentoEn, ultimoResultado, ultimoError, siguienteLecturaEn }` (nunca la clave).
 
-**Conexiones de lectura** (spec: `SPEC-conexion-lectura.md`): Huella lee una vista
+**Conexiones de lectura**: Huella lee una vista
 `(rut_emisor, tipo_dte, folio, xml bytea, actualizada_en)` de una base PostgreSQL del cliente, cada
 `intervaloMinutos` (15–1440, 60 por defecto) o al apretar «Sincronizar». Transacción de solo lectura, 60 s por
 consulta, hasta 20 000 filas y 500 facturas por lectura. Códigos de error: `red_no_permitida`, `no_conecta`,
@@ -126,7 +126,7 @@ conexión → 429 con `Retry-After`; más de `Entrada:LlavesInvalidasPorMinuto` 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/entrada/ping` | `{ organizacion, conexion }`: prueba de la conexión |
-| POST | `/entrada/facturas` | Recibe una factura (spec: `SPEC-recepcion-facturas.md`). Ver abajo |
+| POST | `/entrada/facturas` | Recibe una factura. Ver abajo |
 | GET | `/entrada/facturas/{id}` | Estado de una entrega de la misma organización (otra → 404 `no_existe`) |
 | POST | `/entrada/inventario` | La fuente informa qué documentos tiene; responde la comparación con lo recibido. Ver abajo |
 | POST | `/entrada/solicitud/tomar` | Toma la solicitud de sincronización pendiente de la conexión (200, pasa a `en_curso`) o 204 si no hay |
@@ -150,7 +150,7 @@ Respuesta (igual en el GET):
 - Sin registrar nada: `400` `archivo_vacio` / `formato_invalido` / `falta_archivo`, `413` `archivo_grande` (más de 2 000 000 bytes), `415` `formato_no_soportado`.
 
 ## Reglas de facturas
-Spec: `SPEC-reglas-asignacion.md`. Solo admin (sesión + cabecera CSRF).
+Solo admin (sesión + cabecera CSRF).
 
 | Método | Ruta | Descripción |
 |---|---|---|

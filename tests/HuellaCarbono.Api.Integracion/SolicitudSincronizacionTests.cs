@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HuellaCarbono.Api.Integracion;
 
-// SPEC-estado-conexiones.md: botón «Sincronizar» (solicitud) y su ciclo pendiente → en curso → completada.
+// Botón «Sincronizar» (solicitud) y su ciclo pendiente → en curso → completada.
 [Collection(ColeccionApi.Nombre)]
 public class SolicitudSincronizacionTests(ApiConBaseDePrueba api)
 {

@@ -12,7 +12,7 @@ public sealed record DatosConexion(string? Nombre, string? Tipo = null, DatosLec
 
 // Conexiones con herramientas externas (solo administradores). Cada conexión tiene una llave secreta que
 // se muestra una sola vez (al crearla o rotarla) y un usuario técnico que figura como autor de lo que envía.
-// Las herramientas usan la llave en /entrada/*. Spec: SPEC-conexiones.md
+// Las herramientas usan la llave en /entrada/*.
 public static class ConexionesEndpoints
 {
     public const int MaximoActivas = 10;

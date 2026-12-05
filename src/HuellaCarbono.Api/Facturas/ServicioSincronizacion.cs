@@ -29,7 +29,7 @@ public static class EstadosSincronizacion
 }
 
 // Estado de sincronización entre una fuente externa y Huella. Huella no lee la base del cliente: la fuente
-// informa su inventario (clave + hash de cada documento) y aquí se compara. Spec: SPEC-estado-conexiones.md
+// informa su inventario (clave + hash de cada documento) y aquí se compara.
 public static class ServicioSincronizacion
 {
     public const int MaximoDocumentos = 20_000;

@@ -4,7 +4,7 @@ using HuellaCarbono.Api.Seguridad;
 
 namespace HuellaCarbono.Api.Tests;
 
-// SPEC-conexion-lectura.md: Huella no debe conectarse a redes internas ni aceptar nombres de vista arbitrarios.
+// Huella no debe conectarse a redes internas ni aceptar nombres de vista arbitrarios.
 public class RedPermitidaTests
 {
     [Theory]
