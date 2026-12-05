@@ -13,6 +13,7 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
     titulo: "Inventario",
     enlaces: [
       { ruta: "#/inventario", texto: "Panel del inventario", icono: "inventario" },
+      { ruta: "#/analisis", texto: "Análisis", icono: "analisis" },
       { ruta: "#/historial", texto: "Historial de cambios", icono: "historial", roles: ["admin", "auditor"] },
     ],
   },

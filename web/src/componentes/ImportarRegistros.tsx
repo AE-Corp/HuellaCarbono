@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import { base64 } from "../archivos";
+import { base64, guardarArchivo } from "../archivos";
 import { api, type ArchivoImportacion } from "../api";
 import { formatoCantidad } from "../formato";
 import type { Categoria, InformeImportacion, Instalacion, Periodo } from "../tipos";
@@ -62,16 +62,6 @@ async function leerArchivo(archivo: File): Promise<ArchivoImportacion> {
   return /\.xlsx$/i.test(nombre)
     ? { nombre, formato: "xlsx", contenido: base64(bytes) }
     : { nombre, formato: "csv", contenido: leerTexto(bytes) };
-}
-
-// Descarga un archivo recibido de la API.
-function guardar(archivo: Blob, nombre: string) {
-  const url = URL.createObjectURL(archivo);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  URL.revokeObjectURL(url);
 }
 
 export function ImportarRegistros({ abierto, periodo, instalaciones, categorias, onCerrar, onImportado }: Props) {
@@ -137,7 +127,7 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
     setError(null);
     try {
       const { archivo: xlsx, nombre } = await api.plantillaImportacion(periodo.id);
-      guardar(xlsx, nombre);
+      guardarArchivo(xlsx, nombre);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo descargar la plantilla.");
     } finally {

@@ -1,0 +1,271 @@
+/* Análisis de emisiones (#/analisis): serie mensual y barras por instalación y categoría. */
+.analisis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.analisis__total { grid-column: 1 / -1; color: var(--tinta-suave); }
+.analisis__total strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
+
+.analisis__panel { padding: 1.5rem 1.75rem; min-width: 0; }
+.analisis__panel--ancho { grid-column: 1 / -1; }
+.analisis__panel .seccion__titulo { margin-bottom: 0.25rem; }
+.analisis__nota { color: var(--tinta-suave); font-size: 0.875rem; margin-bottom: 1.25rem; }
+
+.analisis__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1.5rem;
+}
+
+.analisis__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.analisis__leyenda li { display: flex; align-items: center; gap: 0.4rem; }
+.analisis__leyenda .leyenda__muestra { margin-top: 0; }
+
+/* Tramos de una barra apilada: separados por 2px del color de la superficie. */
+.analisis__tramo { display: block; min-width: 0; min-height: 0; flex-basis: 0; }
+
+/* Detalle al pasar el cursor */
+.analisis__detalle {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 11rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-2);
+  box-shadow: var(--sombra-alta);
+  font-size: 0.8125rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.analisis__detalle strong { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+.analisis__detalle dl { margin: 0; display: grid; gap: 0.2rem; }
+.analisis__detalle dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.analisis__detalle dt { display: flex; align-items: center; gap: 0.4rem; color: var(--tinta-suave); }
+.analisis__detalle dt .leyenda__muestra { margin-top: 0; }
+.analisis__detalle dd { margin: 0; font-variant-numeric: tabular-nums; }
+.analisis__detalle .analisis__detalle-total { margin-top: 0.2rem; padding-top: 0.3rem; border-top: 1px solid var(--linea); }
+.analisis__detalle-total dt, .analisis__detalle-total dd { color: var(--tinta); font-weight: 600; }
+
+/* Serie mensual: columnas apiladas, eje con tres marcas. */
+.mensual {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.mensual__eje {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 14rem;
+  margin-top: -0.5em;
+  font-size: 0.75rem;
+  color: var(--tinta-suave);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mensual__grafico {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  height: 14rem;
+}
+
+.mensual__linea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--linea);
+}
+
+.mensual__columna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+}
+.mensual__columna:hover .mensual__barra { filter: brightness(1.08); }
+
+.mensual__barra {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(100%, 2.25rem);
+  border-radius: var(--radio-1) var(--radio-1) 0 0;
+  overflow: hidden;
+}
+.mensual__barra .analisis__tramo { width: 100%; }
+
+.mensual__mes {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  font-size: 0.75rem;
+  color: var(--tinta-suave);
+}
+
+.mensual + .analisis__tabla { margin-top: 2.25rem; }
+
+/* Barras horizontales */
+.barras { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.barras__fila { position: relative; }
+.barras__fila .analisis__detalle { left: 50%; }
+
+.barras__texto {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.9375rem;
+}
+.barras__nombre { min-width: 0; overflow-wrap: anywhere; }
+.barras__cifra { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.barras__cifra small { margin-left: 0.5rem; font-weight: 400; color: var(--tinta-suave); }
+
+.barras__pista { height: 0.75rem; }
+.barras__barra {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 var(--radio-1) var(--radio-1) 0;
+  overflow: hidden;
+}
+.barras__fila:hover .barras__barra { filter: brightness(1.08); }
+.barras__detalle { display: block; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--tinta-suave); }
+
+.analisis__tabla summary { cursor: pointer; font-size: 0.9375rem; color: var(--tinta-suave); }
+.analisis__tabla summary:hover { color: var(--tinta); }
+.analisis__tabla .tabla__envoltorio { margin-top: 0.75rem; }
+
+@media (max-width: 900px) {
+  .analisis { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .analisis__panel { padding: 1.25rem; }
+  .mensual__grafico { gap: 0.2rem; }
+  .mensual__mes { font-size: 0.6875rem; }
+  .mensual__eje, .mensual__grafico { height: 11rem; }
+}
+
+/* Frente al año base (T9) */
+.base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--linea);
+}
+.base__cifras { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 0; }
+.base__cifras dt { font-size: 0.875rem; color: var(--tinta-suave); }
+.base__cifras dd {
+  margin: 0.125rem 0 0;
+  font-family: var(--fuente-titulo);
+  font-weight: 650;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.base__cifras dd small { font-family: var(--fuente-texto); font-size: 0.8125rem; font-weight: 400; color: var(--tinta-suave); }
+.base__alcances { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.base__alcances li { display: flex; align-items: center; gap: 0.5rem; }
+.base__alcances .leyenda__muestra { margin-top: 0; }
+.base__alcances .base__variacion { margin-left: auto; padding-left: 1rem; }
+
+.base__variacion { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta); }
+.base__variacion--sube { color: var(--alerta); }
+.base__cifras .base__variacion { font-size: 1.35rem; }
+
+.metas { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.meta__cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.meta__pista {
+  position: relative;
+  height: 0.625rem;
+  margin: 0.6rem 0 0.4rem;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-1);
+}
+.meta__barra { height: 100%; background: var(--alcance-1); border-radius: var(--radio-1); }
+.meta__barra--alerta { background: var(--alerta); }
+.meta__esperado {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tinta);
+}
+.meta__detalle { font-size: 0.8125rem; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+
+.vacio-accion .boton { margin-top: 0.75rem; }
+
+/* Diálogo de configuración */
+.metas-config { display: grid; gap: 1.5rem; }
+.metas-config__bloque { display: grid; gap: 0.75rem; }
+.metas-config__titulo { font-size: 1rem; font-weight: 600; margin: 0; }
+.metas-config__fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.metas-config__fila .campo { width: 10rem; }
+
+/* Mismo alto para campos y botones: Safari ignora el padding del select nativo, así que se dibuja la flecha. */
+.metas-config .campo input,
+.metas-config .campo select,
+.metas-config__fila .boton,
+.metas-config__nueva .boton { height: 2.75rem; padding-block: 0; }
+.metas-config .campo select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tinta) 50%),
+    linear-gradient(135deg, var(--tinta) 50%, transparent 50%);
+  background-position: calc(100% - 1rem) 50%, calc(100% - 0.65rem) 50%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+.metas-config .campo input { font-variant-numeric: tabular-nums; }
+.metas-config__lista { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.metas-config__lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--linea);
+  font-size: 0.9375rem;
+}
+/* Alcance ocupa el espacio; año (4 cifras) y porcentaje (hasta «100,00») llevan un ancho fijo a su medida. */
+.metas-config__nueva { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 7.5rem; gap: 0.75rem; align-items: end; }
+.metas-config__nueva .boton { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  .metas-config__nueva { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .metas-config__nueva .campo:first-child { grid-column: 1 / -1; }
+  .metas-config__fila .campo { width: 100%; }
+  .metas-config__fila .boton { width: 100%; }
+}

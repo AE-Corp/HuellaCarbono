@@ -3,8 +3,9 @@ import { api } from "../api";
 import {
   formatoCantidad, formatoFactor, formatoFechaCorta, formatoFechaHora, formatoKg, unidadVisible,
 } from "../formato";
-import type { Registro, Trazabilidad } from "../tipos";
+import type { Evidencia, Registro, Trazabilidad } from "../tipos";
 import { Dialogo } from "./Dialogo";
+import { ListaEvidencias } from "./ListaEvidencias";
 
 type Props = {
   // Registro a explicar; null cierra el diálogo.
@@ -18,16 +19,22 @@ const METODO_ALCANCE2 = { ubicacion: "Basado en ubicación", mercado: "Basado en
 // al documento oficial, para que cualquiera pueda verificar la cifra.
 export function TrazabilidadRegistro({ registro, onCerrar }: Props) {
   const [datos, setDatos] = useState<Trazabilidad | null>(null);
+  const [evidencias, setEvidencias] = useState<Evidencia[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!registro) return;
     let vigente = true;
     setDatos(null);
+    setEvidencias(null);
     setError(null);
     api.trazabilidad(registro.id)
       .then((t) => { if (vigente) setDatos(t); })
       .catch((e) => { if (vigente) setError(e instanceof Error ? e.message : "No se pudo cargar el detalle."); });
+    // El respaldo (factura) completa la verificación: de la cifra al factor oficial y al documento de origen.
+    api.evidencias(registro.id)
+      .then((e) => { if (vigente) setEvidencias(e); })
+      .catch((e) => { if (vigente) setError(e instanceof Error ? e.message : "No se pudo cargar el respaldo."); });
     return () => { vigente = false; };
   }, [registro]);
 
@@ -39,6 +46,14 @@ export function TrazabilidadRegistro({ registro, onCerrar }: Props) {
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
       {!error && datos === null && <p className="vacio">Cargando…</p>}
       {datos && <Detalle t={datos} />}
+      {datos && evidencias && (
+        <section className="trazabilidad__respaldo" aria-labelledby="titulo-respaldo">
+          <h3 id="titulo-respaldo" className="trazabilidad__subtitulo">Respaldo</h3>
+          {evidencias.length === 0
+            ? <p className="vacio">El registro no tiene archivos de respaldo adjuntos.</p>
+            : <ListaEvidencias evidencias={evidencias} onError={setError} />}
+        </section>
+      )}
     </Dialogo>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Analisis from "./Analisis";
 import Conexiones from "./Conexiones";
 import Cuenta from "./Cuenta";
 import Historial from "./Historial";
@@ -33,6 +34,7 @@ const TITULOS: Record<string, string> = {
   "#/ingresar": "Ingresar",
   "#/registro": "Crear una cuenta",
   "#/inventario": "Panel del inventario",
+  "#/analisis": "Análisis de emisiones",
   "#/instalaciones": "Instalaciones",
   "#/factores": "Factores de emisión",
   "#/usuarios": "Usuarios",
@@ -69,6 +71,8 @@ export default function App() {
       return usuario ? <Redirigir a="#/inventario" /> : <Registro />;
     case "#/inventario":
       return usuario ? <Inventario /> : <Redirigir a="#/ingresar" />;
+    case "#/analisis":
+      return usuario ? <Analisis /> : <Redirigir a="#/ingresar" />;
     case "#/instalaciones":
       return usuario?.rol === "admin" ? <Instalaciones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/factores":

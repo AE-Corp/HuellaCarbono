@@ -1,7 +1,7 @@
 import type {
   Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
-  ResultadoCalculo, Resumen, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg,
+  ComparacionAnioBase, Evidencia, MetaReduccion, Metas, PanelCategorias, PanelInstalaciones, ResultadoCalculo, Resumen, SerieMensual, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -142,6 +142,17 @@ export const api = {
     pedir<UnidadesAplicables>(`/api/v1/unidades-aplicables?categoria=${categoria}&instalacion=${instalacion}&fecha=${fecha}`),
   registros: (periodo: number) => pedir<Registro[]>(`/api/v1/registros?periodo=${periodo}`),
   resumen: (periodo: number) => pedir<Resumen>(`/api/v1/dashboard/resumen?periodo=${periodo}`),
+  porInstalacion: (periodo: number) => pedir<PanelInstalaciones>(`/api/v1/dashboard/por-instalacion?periodo=${periodo}`),
+  porCategoria: (periodo: number) => pedir<PanelCategorias>(`/api/v1/dashboard/por-categoria?periodo=${periodo}`),
+  vsAnioBase: (periodo: number) => pedir<ComparacionAnioBase>(`/api/v1/dashboard/vs-anio-base?periodo=${periodo}`),
+  // Año base y metas de reducción: todos los roles las ven; solo el administrador las cambia.
+  metas: () => pedir<Metas>("/api/v1/organizacion/metas"),
+  cambiarAnioBase: (anioBase: number | null) =>
+    pedir<{ anioBase: number | null }>("/api/v1/organizacion/anio-base", enviar("PUT", { anioBase })),
+  crearMeta: (alcance: string | null, anioObjetivo: number, porcentaje: number) =>
+    pedir<MetaReduccion>("/api/v1/organizacion/metas", enviar("POST", { alcance, anioObjetivo, porcentaje })),
+  eliminarMeta: (id: number) => pedir<void>(`/api/v1/organizacion/metas/${id}`, { method: "DELETE" }),
+  serieMensual: (periodo: number) => pedir<SerieMensual>(`/api/v1/dashboard/serie-mensual?periodo=${periodo}`),
   calcular: (periodo: number) =>
     pedir<ResultadoCalculo>(`/api/v1/periodos/${periodo}/calcular`, { method: "POST" }),
   // Cierre y reapertura del período (administradores)
@@ -150,10 +161,20 @@ export const api = {
     pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/cerrar`, enviar("POST", { aceptarAdvertencias })),
   reabrirPeriodo: (periodo: number, motivo: string) =>
     pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/reabrir`, enviar("POST", { motivo })),
+  // Evidencias: todos las ven y descargan; admin y analista adjuntan (base64) y eliminan.
+  evidencias: (registro: number) => pedir<Evidencia[]>(`/api/v1/registros/${registro}/evidencias`),
+  adjuntarEvidencia: (registro: number, nombre: string, contenidoBase64: string) =>
+    pedir<Evidencia>(`/api/v1/registros/${registro}/evidencias`, enviar("POST", { nombre, contenidoBase64 })),
+  descargarEvidencia: (id: number, nombre: string) => pedirArchivo(`/api/v1/evidencias/${id}/descargar`, nombre),
+  eliminarEvidencia: (id: number) => pedir<void>(`/api/v1/evidencias/${id}`, { method: "DELETE" }),
   trazabilidad: (id: number) => pedir<Trazabilidad>(`/api/v1/registros/${id}/trazabilidad`),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
   transicionRegistro: (id: number, estado: EstadoRegistro, motivo?: string) =>
     pedir<{ id: number; estado: EstadoRegistro }>(`/api/v1/registros/${id}/transicion`, enviar("POST", { estado, motivo })),
+  // Selección múltiple del revisor: cada registro se procesa por separado; los que no cambian vienen en `rechazados`.
+  transicionRegistros: (ids: number[], estado: EstadoRegistro, motivo?: string) =>
+    pedir<{ estado: EstadoRegistro; cambiados: number[]; rechazados: { id: number; codigo: string; mensaje: string }[] }>(
+      "/api/v1/registros/transicion", enviar("POST", { ids, estado, motivo })),
   eliminarRegistro: (id: number) =>
     pedir<{ kgDescontados: number | null }>(`/api/v1/registros/${id}`, { method: "DELETE" }),
   // Importación CSV o Excel: confirmar=false solo valida; confirmar=true importa (todo o nada).

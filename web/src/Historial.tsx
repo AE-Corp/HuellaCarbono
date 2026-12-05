@@ -15,6 +15,8 @@ const ENTIDADES: Record<EntidadAuditada, string> = {
   conexion: "Conexión",
   regla_proveedor: "Regla de proveedor",
   regla_instalacion: "Regla de instalación",
+  meta_reduccion: "Meta de reducción",
+  evidencia: "Evidencia",
 };
 
 const ACCIONES: Record<string, string> = {
@@ -23,7 +25,7 @@ const ACCIONES: Record<string, string> = {
   restablecer_clave: "Restablecer clave",
   revisar: "Revisión",
   aprobar: "Aprobación",
-  devolver: "Devuelto a borrador",
+  devolver: "Rechazo",
   bloquear: "Cierre",
   reabrir: "Reapertura",
   eliminar: "Eliminación",
@@ -72,6 +74,15 @@ const CAMPOS: Record<string, string> = {
   campo: "Se reconoce por",
   valor: "Valor",
   activa: "Activa",
+  anio_base: "Año base",
+  anio_objetivo: "Año objetivo",
+  porcentaje: "Reducción (%)",
+  alcance: "Alcance",
+  registro_id: "Registro",
+  nombre_archivo: "Archivo",
+  tipo_contenido: "Tipo de archivo",
+  tamano: "Tamaño (bytes)",
+  hash_sha256: "Huella SHA-256",
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).

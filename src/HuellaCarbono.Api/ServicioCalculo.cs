@@ -66,7 +66,7 @@ public static class ServicioCalculo
             calculados++;
         }
 
-        // Total con el mismo redondeo que /dashboard/resumen, para que el historial y el panel coincidan.
+        // Total redondeado una sola vez, como /dashboard/resumen y las exportaciones, para que todos coincidan.
         await using (var auditar = new NpgsqlCommand(
             "insert into log_auditoria (usuario_id, entidad, entidad_id, accion, antes, despues) " +
             "select @u, 'periodo', @p, 'calcular', null, jsonb_build_object(" +

@@ -7,6 +7,10 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 |---|---|---|
 | POST | `/auth/login` | Emite token |
 | GET/PUT | `/organizacion` | Datos y enfoque de límite organizacional |
+| GET | `/organizacion/metas` | Todos los roles. `{ anioBase, metas: [{ id, alcance, anioObjetivo, porcentaje }] }`; `alcance` null = total de emisiones. Implementado |
+| PUT | `/organizacion/anio-base` | Admin. `{ anioBase }` (null lo quita). Debe existir el período: 400 `periodo_inexistente`. Con metas, no se quita ni se mueve a un año igual o posterior a la primera meta: 409 `metas_incompatibles`. Historial: `organizacion`/`editar` con `anio_base`. Implementado |
+| POST | `/organizacion/metas` | Admin. `{ alcance: null\|"1"\|"2"\|"3", anioObjetivo, porcentaje }`: año objetivo posterior al base y ≤ 2100; 0 < porcentaje ≤ 100, hasta 2 decimales. 201; 409 `sin_anio_base`, `meta_duplicada` (mismo alcance y año) o `limite_metas` (20). Historial: `meta_reduccion`/`crear`. Implementado |
+| DELETE | `/organizacion/metas/{id}` | Admin. 204; otra organización 404. Historial: `meta_reduccion`/`eliminar`. Implementado |
 | CRUD | `/instalaciones` | Instalaciones y centros de costo |
 | DELETE | `/instalaciones/{id}` | Solo admin. Solo si no tiene registros de actividad (si los tiene: 409 `tiene_registros`) |
 | CRUD | `/proveedores` | Proveedores |
@@ -41,6 +45,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 | POST | `/registros` | Ingreso manual |
 | PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado. Un registro `revisado` vuelve a `borrador` |
 | POST | `/registros/{id}/transicion` | Solo revisor. Body `{ "estado", "motivo" }`: borrador→revisado, revisado→aprobado, revisado/aprobado→borrador (motivo obligatorio). 403 otro rol, 409 `transicion_invalida` o `periodo_bloqueado`, 400 `motivo_requerido`. Historial: `revisar`, `aprobar`, `devolver` |
+| POST | `/registros/transicion` | Selección múltiple, solo revisor. Body `{ "ids": [..], "estado", "motivo" }` (1–500 ids; repetidos cuentan una vez). Cada registro se procesa por separado con las mismas reglas y su propia entrada en el historial: 200 `{ estado, cambiados: [ids], rechazados: [{ id, codigo, mensaje }] }` con `codigo` `transicion_invalida`, `periodo_bloqueado` o `no_existe` (también para ids de otra organización). 400 selección vacía, más de 500 o `motivo_requerido`; 403 otro rol |
 | POST | `/registros/{id}/evidencias` | Adjunta archivo |
 | GET | `/registros/{id}/trazabilidad` | Todos los roles. `{ registro, calculo, factor, fuente }` del cálculo vigente: cantidad normalizada, kg CO2e, fecha y método; factor (descripción, región, unidad, valor, vigencia, `propio`); fuente (nombre, año, versión, `url`, `sinVerificar` = catálogo común sin enlace oficial). Sin cálculo vigente: `calculo`, `factor` y `fuente` en `null`. Otra organización o inexistente: 404 `registro_no_encontrado`. Pendiente: evidencias e historial |
 
@@ -56,13 +61,18 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Dashboards
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/dashboard/resumen?periodo=` | Totales por alcance |
-| GET | `/dashboard/por-instalacion?periodo=` | Desglose por instalación |
-| GET | `/dashboard/por-categoria?periodo=` | Desglose por categoría |
-| GET | `/dashboard/serie-mensual?periodo=` | Evolución mensual |
+| GET | `/dashboard/resumen?periodo=` | Totales por alcance: `{ periodoId, totalTCo2e, porAlcance: [{ alcance, tCo2e }] }`. Período inexistente o de otra organización: vacío. Implementado |
+| GET | `/dashboard/por-instalacion?periodo=` | `{ periodoId, totalTCo2e, instalaciones: [{ instalacionId, nombre, registros, tCo2e, porAlcance }] }`, de mayor a menor; solo instalaciones con cálculos. Implementado |
+| GET | `/dashboard/por-categoria?periodo=` | `{ periodoId, totalTCo2e, categorias: [{ categoriaId, codigo, nombre, alcance, registros, tCo2e }] }`, de mayor a menor. Implementado |
+| GET | `/dashboard/serie-mensual?periodo=` | `{ periodoId, anio, totalTCo2e, meses: [{ mes: "aaaa-mm", tCo2e, porAlcance }] }`. Siempre los 12 meses del año (más los meses fuera del año que cubra algún registro). Cada registro se reparte entre los meses que abarca según los días. Implementado |
 | GET | `/dashboard/intensidad?periodo=&denominador=` | tCO₂e por ingreso o unidad producida |
-| GET | `/dashboard/vs-anio-base` | Variación respecto al año base |
+| GET | `/dashboard/vs-anio-base?periodo=` | `{ periodoId, anio, anioBase, periodoBaseId, base, actual, variacion: { total, porAlcance }, metas: [{ id, alcance, anioObjetivo, porcentaje, baseTCo2e, objetivoTCo2e, esperadoTCo2e, actualTCo2e, reduccion, enCamino }] }`. `base`/`actual` = `{ totalTCo2e, porAlcance }`; variaciones y `reduccion` como fracción (−0,15 = 15 % menos), null si el año base no tiene emisiones. Trayectoria lineal: esperado = base × (1 − porcentaje × (año − año base) / (año objetivo − año base)), desde el año objetivo la meta completa; `enCamino` = actual ≤ esperado (null si no se puede evaluar). Sin año base: `anioBase`, `base` y `variacion` null. Implementado |
 | GET | `/dashboard/calidad-datos?periodo=` | % de datos por nivel de calidad |
+
+Paneles implementados: todos los roles; solo cuentan los cálculos vigentes. Cada cifra en t se redondea a 3 decimales
+una sola vez, desde los kg sin redondear, por lo que el total coincide con Excel, PDF e Historial (las partes pueden
+no sumar exactamente el total). `por-instalacion`, `por-categoria` y `serie-mensual` responden 404 `no_existe` para
+un período inexistente o de otra organización.
 
 ## Reportes
 | Método | Ruta | Descripción |

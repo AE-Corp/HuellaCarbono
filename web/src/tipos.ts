@@ -38,6 +38,18 @@ export type Registro = {
   categoriaId: number;
   fechaFin: string;
   estado: EstadoRegistro;
+  evidencias: number; // archivos de respaldo adjuntos
+};
+
+// Archivo de respaldo de un registro (factura, boleta, foto del medidor, XML del DTE).
+export type Evidencia = {
+  id: number;
+  nombre: string;
+  tipoContenido: string | null;
+  tamano: number | null;
+  hashSha256: string;
+  subidoEn: string;
+  subidoPor: string | null;
 };
 
 // «¿De dónde sale?»: factor y fuente del cálculo vigente de un registro (null si no está calculado).
@@ -75,6 +87,55 @@ export type Resumen = {
   periodoId: number;
   totalTCo2e: number;
   porAlcance: { alcance: CodigoAlcance; tCo2e: number }[];
+};
+
+// Paneles de análisis (/dashboard/*). Toneladas redondeadas a 3 decimales; el total se redondea una vez.
+export type TotalesAlcance = { alcance: CodigoAlcance; tCo2e: number }[];
+
+export type PanelInstalaciones = {
+  periodoId: number;
+  totalTCo2e: number;
+  instalaciones: { instalacionId: number; nombre: string; registros: number; tCo2e: number; porAlcance: TotalesAlcance }[];
+};
+
+export type PanelCategorias = {
+  periodoId: number;
+  totalTCo2e: number;
+  categorias: { categoriaId: number; codigo: string; nombre: string; alcance: CodigoAlcance; registros: number; tCo2e: number }[];
+};
+
+export type SerieMensual = {
+  periodoId: number;
+  anio: number;
+  totalTCo2e: number;
+  meses: { mes: string; tCo2e: number; porAlcance: TotalesAlcance }[];
+};
+
+// Año base y metas de reducción (T9). alcance null = meta sobre el total de emisiones.
+export type MetaReduccion = { id: number; alcance: CodigoAlcance | null; anioObjetivo: number; porcentaje: number };
+export type Metas = { anioBase: number | null; metas: MetaReduccion[] };
+
+export type TotalesPeriodo = { totalTCo2e: number; porAlcance: TotalesAlcance };
+
+export type AvanceMeta = MetaReduccion & {
+  baseTCo2e: number;
+  objetivoTCo2e: number;
+  // Máximo esperado este año según la trayectoria lineal; null si no se puede evaluar.
+  esperadoTCo2e: number | null;
+  actualTCo2e: number;
+  // Fracción reducida respecto al año base (negativa si subieron).
+  reduccion: number | null;
+  enCamino: boolean | null;
+};
+
+export type ComparacionAnioBase = {
+  periodoId: number;
+  anio: number;
+  anioBase: number | null;
+  base: TotalesPeriodo | null;
+  actual: TotalesPeriodo;
+  variacion: { total: number | null; porAlcance: { alcance: CodigoAlcance; fraccion: number | null }[] } | null;
+  metas: AvanceMeta[];
 };
 
 export type ResultadoCalculo = {
@@ -138,7 +199,7 @@ export type DatosInstalacion = {
 
 export type EntidadAuditada =
   "registro_actividad" | "instalacion" | "usuario" | "periodo" | "factor" | "organizacion" | "conexion"
-  | "regla_proveedor" | "regla_instalacion";
+  | "regla_proveedor" | "regla_instalacion" | "meta_reduccion" | "evidencia";
 
 // Reglas de facturas (SPEC-reglas-asignacion.md).
 export type ReglaProveedor = {

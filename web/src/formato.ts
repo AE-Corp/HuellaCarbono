@@ -31,7 +31,7 @@ export const ESTADOS_REGISTRO: Record<EstadoRegistro, { nombre: string; tono: st
 export const ROLES: Record<Rol, { nombre: string; descripcion: string }> = {
   admin: { nombre: "Administrador", descripcion: "Gestiona los usuarios y todo el inventario." },
   analista: { nombre: "Analista", descripcion: "Crea, edita y calcula registros." },
-  revisor: { nombre: "Revisor", descripcion: "Revisa y aprueba los registros, o los devuelve a borrador con un motivo." },
+  revisor: { nombre: "Revisor", descripcion: "Revisa y aprueba los registros, o los rechaza con un motivo (vuelven a borrador)." },
   auditor: { nombre: "Auditor", descripcion: "Consulta el inventario sin poder modificarlo." },
 };
 

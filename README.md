@@ -43,9 +43,9 @@ docker exec pg-huella psql -U postgres -d huella -c "select count(*) from regist
 Debe devolver `4`. Para reiniciar desde cero: `docker compose down -v && docker compose up -d`.
 
 **Si ya tenías la base creada** (los scripts de `db/` solo corren solos en una base vacía), aplica las migraciones
-del `03` al `14`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
+del `03` al `16`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
 ```bash
-for f in db/0[3-9]_*.sql db/1[0-4]_*.sql; do
+for f in db/0[3-9]_*.sql db/1[0-6]_*.sql; do
   docker exec -i pg-huella psql -U postgres -d huella -v ON_ERROR_STOP=1 < "$f" || break
 done
 ```
@@ -62,15 +62,16 @@ done
 | `13_conexiones.sql` | Conexiones con herramientas externas (página «Conexiones») |
 | `14_reglas_asignacion.sql` | Reglas para convertir facturas en registros (página «Reglas de facturas») |
 | `15_recepcion_facturas.sql` | Entregas: facturas recibidas de herramientas conectadas, con el archivo original |
+| `16_metas_reduccion.sql` | Restricciones de las metas de reducción (una por alcance y año objetivo, porcentaje entre 0 y 100) |
 
-`./iniciar.sh` solo aplica `03`, `12`, `13` y `14` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
+`./iniciar.sh` solo aplica `03` y del `12` al `16` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
 
 **3. Pruebas**
 ```bash
 dotnet test
 ```
-Deben pasar las 336 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 135 de exportación, importación, llaves
-de conexión, lectura de facturas electrónicas, reglas de asignación y flujo de revisión (`HuellaCarbono.Api.Tests`) y 174 de
+Deben pasar las 387 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 150 de exportación, importación, llaves
+de conexión, lectura de facturas electrónicas, reglas de asignación, flujo de revisión y metas (`HuellaCarbono.Api.Tests`) y 210 de
 integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
@@ -106,14 +107,20 @@ Cada usuario pertenece a una organización y solo ve y modifica los datos de esa
 | Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios, conexiones con herramientas externas y reglas de facturas |
 | Analista | Ver, agregar, importar (CSV/Excel), editar y eliminar registros, y calcular el período |
 | Auditor | Consultar el inventario y el «Historial de cambios» |
-| Revisor | Consultar el inventario y llevar el flujo de revisión: marcar registros como revisados, aprobarlos y devolverlos a borrador con un motivo |
+| Revisor | Consultar el inventario y llevar el flujo de revisión: marcar registros como revisados, aprobarlos o rechazarlos con un motivo (vuelven a borrador) |
 
 - Un período **cerrado** no admite registros nuevos, importaciones, ediciones, eliminaciones ni cálculos. Solo un
   administrador lo cierra o lo reabre, y reabrir exige un motivo.
 - **Revisión de registros:** borrador → revisado → aprobado, solo el revisor. Un registro revisado o aprobado se
-  devuelve a borrador con un motivo. Uno aprobado no se edita ni se elimina hasta devolverlo; editar uno revisado lo
-  devuelve a borrador. Cada paso queda en el historial. El cierre del período no exige registros aprobados.
+  puede rechazar con un motivo y vuelve a borrador. Uno aprobado no se edita ni se elimina hasta rechazarlo; editar uno revisado lo
+  devuelve a borrador. Cada paso queda en el historial. El revisor puede seleccionar varios registros
+  (casillas en la tabla) y marcarlos revisados o aprobarlos de una vez. El cierre del período no exige registros aprobados.
 - Solo se pueden editar o eliminar registros en borrador o revisados.
+- **Análisis** (todos los roles): evolución mensual por alcance, emisiones por instalación y por categoría. Solo
+  cuentan los registros calculados; una factura que abarca dos meses se reparte según los días de cada uno.
+- **Año base y metas de reducción:** el administrador elige el año base (un año con período; una cuenta nueva parte
+  con el año en curso) y define metas por alcance o sobre el total («reducir 42 % al 2030»). «Análisis» compara cada
+  período con el año base y muestra si cada meta va en camino según una trayectoria lineal.
 
 - El administrador crea usuarios con una **contraseña temporal**: la persona debe cambiarla en su primer ingreso, antes de ver cualquier dato.
 - No hay recuperación por correo: si alguien olvida su contraseña, un administrador la restablece desde «Usuarios».
@@ -200,7 +207,7 @@ Si tu base no tiene las migraciones `05`–`09`, el resultado será distinto (us
 - Los registros sin factor aplicable aparecen señalados en el panel y en `sinFactor` de la respuesta de `/calcular`.
 
 ## Estructura
-- `db/` esquema, datos de ejemplo y migraciones (`01`–`14`, ver paso 2)
+- `db/` esquema, datos de ejemplo y migraciones (`01`–`16`, ver paso 2)
 - `src/HuellaCarbono.Motor` motor de cálculo (sin dependencias)
 - `src/HuellaCarbono.Api` API (Npgsql directo, sin ORM): `Seguridad/` (contraseñas, validaciones, sesión), `Datos/`,
   `Endpoints/`, `Importacion/` (CSV/Excel), `Exportacion/` (Excel/PDF)

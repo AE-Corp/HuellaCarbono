@@ -8,3 +8,13 @@ export function base64(bytes: ArrayBuffer): string {
   }
   return btoa(binario);
 }
+
+// Guarda en el equipo un archivo recibido de la API (exportaciones, plantillas, evidencias).
+export function guardarArchivo(archivo: Blob, nombre: string) {
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
