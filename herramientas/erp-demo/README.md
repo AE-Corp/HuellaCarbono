@@ -65,5 +65,27 @@ Cada factura va en un `POST /entrada/facturas` y queda marcada en `enviada_en` y
 DBeaver (cantidad, total o XML), solo esa se reenvía y crea una entrega nueva. Para empezar de cero:
 `update factura set enviada_en = null, respuesta_envio = null;` (la app responderá `repetida` a lo ya recibido).
 
+Al terminar, el script informa el **inventario** completo de `erp_demo` (clave y SHA-256 de cada factura) en
+`POST /entrada/inventario`. Así «Conexiones» → «Ver estado» muestra si la fuente y Huella están sincronizadas.
+Para ver una diferencia, modifica una factura en DBeaver (cantidad, total o XML) e informa solo el inventario:
+```bash
+HUELLA_LLAVE=hc_… SOLO_INVENTARIO=1 herramientas/erp-demo/enviar.sh
+```
+El panel la muestra como «Cambió en la fuente». Al ejecutar el script normal se reenvía y vuelve a «Sincronizada».
+
+## Conectarla sin scripts («Huella lee la base de datos»)
+La base trae la vista `huella_facturas` y el usuario de solo lectura `huella_lector` (contraseña `lector-dev`). En
+«Conexiones» → «Nueva conexión» → «Huella lee la base de datos»: host `localhost`, puerto `5432`, base `erp_demo`,
+usuario `huella_lector`, contraseña `lector-dev`, vista `huella_facturas`. Huella lee de inmediato y luego cada hora
+o al apretar «Sincronizar». (`localhost` solo se acepta en desarrollo.) Si la base ya existía, crea la vista y el
+usuario sin perder datos copiando el bloque `huella_facturas` del final del esquema en `generar.py`.
+
+## Sincronizar desde la app (botón «Sincronizar»)
+Deja corriendo el agente: consulta a Huella cada 5 s y, cuando alguien aprieta «Sincronizar» en «Conexiones»,
+ejecuta `enviar.sh` y avisa el resultado, que se ve en «Ver estado».
+```bash
+HUELLA_LLAVE=hc_… herramientas/erp-demo/agente.sh     # INTERVALO=5 por defecto; Ctrl+C para detener
+```
+
 Este script es el ejemplo de referencia para conectar un sistema con base de datos: una consulta de lo pendiente,
-un POST por factura con la llave y una marca de envío.
+un POST por factura con la llave, una marca de envío y el inventario al final.

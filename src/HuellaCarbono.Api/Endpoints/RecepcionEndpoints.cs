@@ -26,7 +26,8 @@ public static class RecepcionEndpoints
 
     private sealed record Archivo(string Nombre, byte[] Contenido);
 
-    private static async Task<IResult> Recibir(HttpRequest req, ClaimsPrincipal user, NpgsqlDataSource ds)
+    private static async Task<IResult> Recibir(HttpRequest req, ClaimsPrincipal user, NpgsqlDataSource ds,
+        ServicioProcesamiento procesamiento)
     {
         if (!MediaTypeHeaderValue.TryParse(req.ContentType, out var tipo) || tipo.MediaType.Value is not { } media)
             return NoSoportado();
@@ -56,6 +57,7 @@ public static class RecepcionEndpoints
         var conexionId = long.Parse(user.FindFirstValue(AutenticacionConexion.ClaimConexion)!);
         var entrega = await ServicioRecepcion.RecibirAsync(ds, u.OrganizacionId, conexionId,
             Limpiar(archivo.Nombre), media, archivo.Contenido);
+        if (!entrega.Repetida && entrega.Documentos.Count > 0) procesamiento.Despertar();   // se registra en segundo plano
         return Results.Json(entrega, statusCode: entrega.CodigoHttp);
     }
 
@@ -66,7 +68,7 @@ public static class RecepcionEndpoints
     }
 
     // Lee el cuerpo completo sin pasar del tope: así un envío enorme no llega a ocupar memoria.
-    private static async Task<(byte[]? Cuerpo, IResult? Error)> LeerCuerpoAsync(HttpRequest req, int maximo)
+    internal static async Task<(byte[]? Cuerpo, IResult? Error)> LeerCuerpoAsync(HttpRequest req, int maximo)
     {
         if (req.ContentLength > maximo) return (null, Grande());
         using var ms = new MemoryStream();

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using HuellaCarbono.Api.Datos;
+using HuellaCarbono.Api.Facturas;
 using HuellaCarbono.Api.Exportacion;
 using HuellaCarbono.Api.Seguridad;
 using HuellaCarbono.Motor;
@@ -101,7 +102,7 @@ public static class InventarioEndpoints
                 JsonSerializer.Serialize(new { anio, bloqueado = false }));
             await tx.CommitAsync();
             return Results.Created($"/api/v1/periodos/{id}", new { id, anio, bloqueado = false });
-        });
+        }).AddEndpointFilter<ReintentarFacturasFiltro>();   // facturas «sin período» se procesan solas
 
         lectura.MapGet("/instalaciones", async (ClaimsPrincipal user, NpgsqlDataSource ds) =>
         {

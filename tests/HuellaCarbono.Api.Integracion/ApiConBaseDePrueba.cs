@@ -44,6 +44,9 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("Auth:IntentosPorMinuto", "10000");
         // Las pruebas de conexiones envían llaves inválidas a propósito desde la misma "IP".
         builder.UseSetting("Entrada:LlavesInvalidasPorMinuto", "10000");
+        // Las pruebas de conexiones de lectura llaman al lector a mano (ServicioLectura.ProcesarPendientesAsync).
+        builder.UseSetting("Lectura:Automatica", "false");
+        builder.UseSetting("Procesamiento:Automatico", "false");
     }
 
     public new async Task DisposeAsync()
@@ -52,8 +55,43 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
         NpgsqlConnection.ClearAllPools();
         await using var admin = new NpgsqlConnection(Cadena("postgres"));
         await admin.OpenAsync();
-        await using var borrar = new NpgsqlCommand($"drop database if exists {_base} with (force)", admin);
-        await borrar.ExecuteNonQueryAsync();
+        foreach (var nombre in _fuentes.Append(_base))
+        {
+            await using var borrar = new NpgsqlCommand($"drop database if exists {nombre} with (force)", admin);
+            await borrar.ExecuteNonQueryAsync();
+        }
+    }
+
+    // Bases que hacen de «base del cliente» para las conexiones de lectura (se borran al terminar).
+    private readonly List<string> _fuentes = [];
+
+    public NpgsqlConnectionStringBuilder DatosServidor => new(Servidor);
+
+    // Crea una base con una tabla de facturas y la vista huella_facturas. Devuelve su nombre.
+    public async Task<string> CrearFuenteAsync()
+    {
+        var nombre = "huella_fuente_" + Guid.NewGuid().ToString("N")[..12];
+        await using (var admin = new NpgsqlConnection(Cadena("postgres")))
+        {
+            await admin.OpenAsync();
+            await using var crear = new NpgsqlCommand($"create database {nombre}", admin);
+            await crear.ExecuteNonQueryAsync();
+        }
+        _fuentes.Add(nombre);
+        await using var conn = await FuenteAsync(nombre);
+        await using var cmd = new NpgsqlCommand("""
+            create table factura (rut_emisor text, tipo_dte int, folio bigint, xml bytea, actualizada_en timestamptz default now());
+            create view huella_facturas as select rut_emisor, tipo_dte, folio, xml, actualizada_en from factura;
+            """, conn);
+        await cmd.ExecuteNonQueryAsync();
+        return nombre;
+    }
+
+    public async Task<NpgsqlConnection> FuenteAsync(string nombre)
+    {
+        var conn = new NpgsqlConnection(Cadena(nombre));
+        await conn.OpenAsync();
+        return conn;
     }
 
     // Cliente con su propia cookie de sesión y la cabecera anti-CSRF que exige la API.

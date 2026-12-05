@@ -24,14 +24,14 @@ public static class ReglasEndpoints
     {
         var g = api.MapGroup("/reglas").RequireAuthorization("Admin");
         g.MapGet("", Listar);
-        g.MapPost("/proveedores", (DatosReglaProveedor d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarProveedor(null, d, u, ds));
-        g.MapPut("/proveedores/{id:long}", (long id, DatosReglaProveedor d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarProveedor(id, d, u, ds));
+        g.MapPost("/proveedores", (DatosReglaProveedor d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarProveedor(null, d, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
+        g.MapPut("/proveedores/{id:long}", (long id, DatosReglaProveedor d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarProveedor(id, d, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
         g.MapDelete("/proveedores/{id:long}", (long id, ClaimsPrincipal u, NpgsqlDataSource ds) =>
-            Eliminar("regla_proveedor", EntidadProveedor, id, u, ds));
-        g.MapPost("/instalaciones", (DatosReglaInstalacion d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarInstalacion(null, d, u, ds));
-        g.MapPut("/instalaciones/{id:long}", (long id, DatosReglaInstalacion d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarInstalacion(id, d, u, ds));
+            Eliminar("regla_proveedor", EntidadProveedor, id, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
+        g.MapPost("/instalaciones", (DatosReglaInstalacion d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarInstalacion(null, d, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
+        g.MapPut("/instalaciones/{id:long}", (long id, DatosReglaInstalacion d, ClaimsPrincipal u, NpgsqlDataSource ds) => GuardarInstalacion(id, d, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
         g.MapDelete("/instalaciones/{id:long}", (long id, ClaimsPrincipal u, NpgsqlDataSource ds) =>
-            Eliminar("regla_instalacion", EntidadInstalacion, id, u, ds));
+            Eliminar("regla_instalacion", EntidadInstalacion, id, u, ds)).AddEndpointFilter<ReintentarFacturasFiltro>();
         g.MapPost("/probar", Probar);
     }
 

@@ -32,6 +32,7 @@ const ACCIONES: Record<string, string> = {
   calcular: "Cálculo",
   rotar: "Llave rotada",
   revocar: "Revocación",
+  sincronizar: "Sincronización solicitada",
 };
 
 const CAMPOS: Record<string, string> = {

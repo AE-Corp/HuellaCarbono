@@ -95,10 +95,29 @@ Spec: `SPEC-conexiones.md`. Administración (solo admin, sesión + cabecera CSRF
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/conexiones` | `[{ id, nombre, prefijo, activa, creadoEn, ultimoUso, revocadaEn }]`. Nunca incluye la llave |
-| POST | `/conexiones` | `{ nombre }` (2–60). 201 `{ id, nombre, prefijo, llave, urlBase }`: única vez que se ve la llave. 409 `nombre_duplicado` o `limite_conexiones` (10 activas) |
+| POST | `/conexiones` | `{ nombre }` (2–60). 201 `{ id, nombre, tipo: "envio", prefijo, llave, urlBase }`: única vez que se ve la llave. 409 `nombre_duplicado` o `limite_conexiones` (10 activas). Con `tipo: "lectura"` y `lectura: { host, puerto, baseDatos, usuario, clave, vista, intervaloMinutos }` crea una conexión en la que Huella lee la base (ver abajo): prueba antes de guardar y responde 201 `{ id, nombre, tipo }` sin llave |
 | PUT | `/conexiones/{id}` | `{ nombre }`. 409 `conexion_revocada` |
-| POST | `/conexiones/{id}/rotar` | 200 `{ id, prefijo, llave, urlBase }`. La llave anterior deja de valer |
+| POST | `/conexiones/{id}/rotar` | 200 `{ id, prefijo, llave, urlBase }`. La llave anterior deja de valer. En una de lectura → 409 `no_aplica` |
+| POST | `/conexiones/reprocesar-facturas` | Vuelve a la cola lo «por asignar» y «rechazado» de la organización. `{ reintentados }` |
+| POST | `/conexiones/probar-lectura` | `{ host, puerto?, baseDatos, usuario, clave, vista?, conexionId? }` (con `conexionId`, lo que falte se toma de la guardada). No guarda. 200 `{ ok, documentos, error: { codigo, mensaje } \| null }` |
+| PUT | `/conexiones/{id}/lectura` | Edita el acceso (clave vacía = se mantiene). Prueba antes de guardar; 400 con el código del error |
 | POST | `/conexiones/{id}/revocar` | Definitivo. 409 si ya estaba revocada |
+| POST | `/conexiones/{id}/sincronizar` | Botón «Sincronizar»: 201 solicitud `{ id, estado: pendiente, solicitadaEn, solicitadaPor, tomadaEn, terminadaEn, mensaje }`; si ya hay una abierta (`pendiente`/`en_curso`), 200 con esa. 409 `conexion_revocada` |
+| GET | `/conexiones/{id}/estado` | Panel de estado (spec: `SPEC-estado-conexiones.md`): `{ id, nombre, prefijo, activa, ultimoUso, estadoConexion, entregas: { total, recibidas, sinLeer, rechazadas, documentos }, ultimasEntregas: [{ id, archivo, estado, recibidaEn, documentos }], sincronizacion, ultimaSolicitud, facturas: { totales: { pendientes, procesadas, porAsignar, rechazadas, registros }, problemas: [{ clave, estado, motivos: [{ codigo, mensaje, linea, item }], procesadoEn, entregaId }] } }` |
+
+`estadoConexion`: `conectada` (contacto en las últimas 24 h), `sin_contacto`, `nunca` o `revocada`.
+En una conexión de lectura: `conectada` (última lectura correcta), `error`, `nunca` o `revocada`; además `tipo`
+(`envio` | `lectura`), `prefijo` (null en lectura) y `lectura: { host, puerto, baseDatos, usuario, vista,
+intervaloMinutos, ultimaLecturaEn, ultimoIntentoEn, ultimoResultado, ultimoError, siguienteLecturaEn }` (nunca la clave).
+
+**Conexiones de lectura** (spec: `SPEC-conexion-lectura.md`): Huella lee una vista
+`(rut_emisor, tipo_dte, folio, xml bytea, actualizada_en)` de una base PostgreSQL del cliente, cada
+`intervaloMinutos` (15–1440, 60 por defecto) o al apretar «Sincronizar». Transacción de solo lectura, 60 s por
+consulta, hasta 20 000 filas y 500 facturas por lectura. Códigos de error: `red_no_permitida`, `no_conecta`,
+`tiempo_agotado`, `credenciales`, `sin_vista`, `columnas_faltantes`, `columnas_invalidas`, `sin_permiso`,
+`solo_lectura`, `demasiadas_filas`, `credenciales_ilegibles`. En producción solo direcciones públicas
+(`Lectura:PermitirRedesPrivadas`, true por defecto solo en Development y Testing). `GET /conexiones`
+incluye además `estadoConexion` y `sincronizacion: { estado, informadoEn, vigente, diferencias } | null`.
 
 Rutas para las herramientas, **fuera de `/api/v1`** y solo con `Authorization: Bearer <llave>` (sin cookie ni
 cabecera CSRF). Cualquier llave inválida → 401 `llave_invalida`; más de `Entrada:PeticionesPorMinuto` (120) por
@@ -109,6 +128,16 @@ conexión → 429 con `Retry-After`; más de `Entrada:LlavesInvalidasPorMinuto` 
 | GET | `/entrada/ping` | `{ organizacion, conexion }`: prueba de la conexión |
 | POST | `/entrada/facturas` | Recibe una factura (spec: `SPEC-recepcion-facturas.md`). Ver abajo |
 | GET | `/entrada/facturas/{id}` | Estado de una entrega de la misma organización (otra → 404 `no_existe`) |
+| POST | `/entrada/inventario` | La fuente informa qué documentos tiene; responde la comparación con lo recibido. Ver abajo |
+| POST | `/entrada/solicitud/tomar` | Toma la solicitud de sincronización pendiente de la conexión (200, pasa a `en_curso`) o 204 si no hay |
+| POST | `/entrada/solicitud/{id}/terminar` | `{ estado: completada \| fallida, mensaje? }` (≤ 500). 404 si no es de la conexión; 409 `solicitud_no_en_curso`. Sin resultado en 10 min → `vencida` |
+
+`POST /entrada/inventario` `{ documentos: [{ clave: "76111111-6/33/1001", hash?: "<sha256 hex del archivo>" }] }`
+(hasta 20 000; reemplaza el inventario anterior de la conexión). `400 inventario_invalido` si falta `documentos`,
+una clave no es `RUT/tipo/folio` válido, un hash no es hex de 64 o hay claves repetidas; `413` sobre 4 MB.
+Respuesta (también `sincronizacion` del panel de estado):
+`{ informadoEn, vigente, estado: sincronizada | con_diferencias, enFuente, alDia, faltan, desactualizadas, rechazadas, soloEnHuella, diferencias: [{ clave, estado: falta | desactualizada | rechazada | solo_en_huella, entregaId }], diferenciasTruncadas }`.
+`vigente`: informado hace menos de 24 h. `sincronizada`: sin `falta`, `desactualizada` ni `rechazada`.
 
 `POST /entrada/facturas` según `Content-Type`: `application/xml`, `text/xml`, `application/pdf` u
 `application/octet-stream` con el archivo tal cual (nombre en la cabecera `X-Archivo` o `?archivo=`);

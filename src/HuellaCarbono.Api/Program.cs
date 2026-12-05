@@ -52,6 +52,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     // Llave de conexión para herramientas externas. Solo se usa en /entrada (política "Conexion"):
     // el resto de la API sigue autenticando solo con la cookie, así que una llave no sirve allí.
     .AddScheme<AuthenticationSchemeOptions, AutenticacionConexion>(AutenticacionConexion.Esquema, null);
+// Conexiones de tipo «lectura»: Huella lee la base del cliente cada N minutos (SPEC-conexion-lectura.md).
+builder.Services.AddSingleton<HuellaCarbono.Api.Facturas.ServicioLectura>();
+builder.Services.AddHostedService<HuellaCarbono.Api.Facturas.LectorEnSegundoPlano>();
+// Procesamiento automático: lo recibido se convierte en registros con las reglas de facturas.
+builder.Services.AddSingleton<HuellaCarbono.Api.Facturas.ServicioProcesamiento>();
+builder.Services.AddHostedService<HuellaCarbono.Api.Facturas.ProcesadorEnSegundoPlano>();
 builder.Services.AddSingleton(new FrenoLlavesInvalidas(
     builder.Configuration.GetValue("Entrada:LlavesInvalidasPorMinuto", 30), TimeProvider.System));
 

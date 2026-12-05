@@ -214,6 +214,10 @@ psql_bd < db/14_reglas_asignacion.sql
 psql_bd < db/15_recepcion_facturas.sql
 psql_bd < db/16_metas_reduccion.sql
 psql_bd < db/17_evidencias.sql
+psql_bd < db/18_inventario_fuente.sql
+psql_bd < db/19_solicitud_sincronizacion.sql
+psql_bd < db/20_conexion_lectura.sql
+psql_bd < db/21_procesamiento_facturas.sql
 ok "esquema y usuarios al día"
 
 if [ ! -d web/node_modules ]; then

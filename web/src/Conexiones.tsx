@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Dialogo } from "./componentes/Dialogo";
+import { FormLectura } from "./componentes/FormLectura";
+import { CONTACTO, EstadoConexion, EtiquetaSincronizacion } from "./componentes/EstadoConexion";
 import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
-import { formatoFechaHoraCorta } from "./formato";
+import { formatoFechaHoraCorta, formatoHace } from "./formato";
 import type { ConexionHerramienta, LlaveNueva } from "./tipos";
 
 // Conexiones con herramientas externas (ERP, CRM, scripts, Zapier/Make/n8n). Spec: SPEC-conexiones.md
 type Panel =
   | { tipo: "cerrado" }
-  | { tipo: "nueva" }
+  | { tipo: "nueva"; modo?: "envio" | "lectura" }   // sin modo: se elige el tipo
+  | { tipo: "editarLectura"; conexion: ConexionHerramienta }
+  | { tipo: "estado"; conexion: ConexionHerramienta }
   | { tipo: "renombrar"; conexion: ConexionHerramienta }
   | { tipo: "rotar"; conexion: ConexionHerramienta }
   | { tipo: "revocar"; conexion: ConexionHerramienta }
@@ -126,7 +130,11 @@ export default function Conexiones() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>({ tipo: "cerrado" });
-  const cerrar = () => setPanel({ tipo: "cerrado" });
+  const cerrar = () => {
+    // Al cerrar el panel de estado, la tabla toma lo último que se vio en él.
+    if (panel.tipo === "estado") cargar();
+    setPanel({ tipo: "cerrado" });
+  };
   const abrir = (p: Panel) => { setAviso(null); setPanel(p); };
 
   const cargar = useCallback(async () => {
@@ -145,9 +153,37 @@ export default function Conexiones() {
   }, [cargar]);
 
   const activas = lista.filter((c) => c.activa).length;
+  const [sincronizando, setSincronizando] = useState(false);
+
+  // El botón no envía nada por sí mismo: deja una solicitud que cada herramienta toma en su próxima consulta.
+  async function sincronizar(conexiones: ConexionHerramienta[]) {
+    setAviso(null);
+    setError(null);
+    setSincronizando(true);
+    const fallidas: string[] = [];
+    for (const c of conexiones) {
+      try {
+        await api.sincronizarConexion(c.id);
+      } catch (e) {
+        fallidas.push(`«${c.nombre}»: ${mensajeDe(e, "no se pudo pedir")}`);
+      }
+    }
+    setSincronizando(false);
+    const pedidas = conexiones.length - fallidas.length;
+    if (pedidas > 0)
+      setAviso(conexiones.length === 1
+        ? conexiones[0].tipo === "lectura"
+          ? `Huella está leyendo «${conexiones[0].nombre}». Sigue el avance en «Ver estado».`
+          : `Se pidió sincronizar «${conexiones[0].nombre}». La herramienta lo hará en su próxima consulta; sigue el avance en «Ver estado».`
+        : `Se pidió sincronizar ${pedidas} conexiones. Las de lectura las lee Huella al momento; las de envío, cada herramienta en su próxima consulta.`);
+    if (fallidas.length > 0) setError(`No se pudo pedir la sincronización de ${fallidas.join("; ")}.`);
+  }
   const titulo = {
     cerrado: "",
-    nueva: "Nueva conexión",
+    nueva: panel.tipo === "nueva" && panel.modo === "lectura" ? "Nueva conexión: Huella lee la base"
+      : panel.tipo === "nueva" && panel.modo === "envio" ? "Nueva conexión: la herramienta envía" : "Nueva conexión",
+    editarLectura: panel.tipo === "editarLectura" ? `Acceso de «${panel.conexion.nombre}»` : "",
+    estado: panel.tipo === "estado" ? `Estado de «${panel.conexion.nombre}»` : "",
     renombrar: "Renombrar conexión",
     rotar: "Rotar la llave",
     revocar: "Revocar conexión",
@@ -161,11 +197,17 @@ export default function Conexiones() {
         <div>
           <h1 className="cabecera__titulo">Conexiones</h1>
           <p className="cabecera__texto">
-            Autoriza a una herramienta externa (ERP, CRM, base de datos, Zapier, Make, n8n) a enviar datos a tu
-            organización. Cada conexión tiene su propia llave secreta.
+            Conecta las fuentes de tus facturas: una herramienta externa (ERP, script, Zapier, Make, n8n) que envía
+            con su propia llave secreta, o una base de datos que Huella lee por sí misma.
           </p>
         </div>
         <div className="encabezado__acciones">
+          {activas > 0 && (
+            <button className="boton boton--secundario" type="button" disabled={sincronizando}
+              onClick={() => sincronizar(lista.filter((c) => c.activa))}>
+              {sincronizando ? "Pidiendo…" : activas === 1 ? "Sincronizar" : "Sincronizar todas"}
+            </button>
+          )}
           <button className="boton" type="button" onClick={() => abrir({ tipo: "nueva" })}>
             <Icono nombre="mas" />
             Nueva conexión
@@ -200,10 +242,11 @@ export default function Conexiones() {
               <thead>
                 <tr>
                   <th scope="col">Nombre</th>
-                  <th scope="col">Llave</th>
-                  <th scope="col">Estado</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Conexión</th>
+                  <th scope="col">Sincronización</th>
                   <th scope="col">Creada</th>
-                  <th scope="col">Último uso</th>
+                  <th scope="col">Último contacto</th>
                   <th scope="col"><span className="solo-lectores">Acciones</span></th>
                 </tr>
               </thead>
@@ -211,25 +254,45 @@ export default function Conexiones() {
                 {lista.map((c) => (
                   <tr key={c.id}>
                     <td>{c.nombre}</td>
-                    <td><code>{c.prefijo}…</code></td>
                     <td>
-                      <span className={c.activa ? "estado estado--ok" : "estado estado--alerta"}>
-                        {c.activa ? "Activa" : "Revocada"}
-                      </span>
+                      {c.tipo === "lectura"
+                        ? <>Huella lee <span className="conexiones__detalle">{c.lectura?.host}</span></>
+                        : <>Envía <code className="conexiones__detalle">{c.prefijo}…</code></>}
                     </td>
+                    <td>
+                      <span className={`estado ${CONTACTO[c.estadoConexion].tono}`}>{CONTACTO[c.estadoConexion].nombre}</span>
+                    </td>
+                    <td><EtiquetaSincronizacion s={c.sincronizacion} /></td>
                     <td>{formatoFechaHoraCorta(c.creadoEn)}</td>
-                    <td>{c.ultimoUso ? formatoFechaHoraCorta(c.ultimoUso) : "Nunca"}</td>
+                    <td title={c.ultimoUso ? formatoFechaHoraCorta(c.ultimoUso) : undefined}>
+                      {c.ultimoUso ? formatoHace(c.ultimoUso) : "Nunca"}
+                    </td>
                     <td className="tabla__acciones">
+                      <button type="button" className="boton boton--chico"
+                        aria-label={`Ver el estado de ${c.nombre}`} onClick={() => abrir({ tipo: "estado", conexion: c })}>
+                        Ver estado
+                      </button>
                       {c.activa && (
                         <>
+                          <button type="button" className="boton boton--chico boton--secundario" disabled={sincronizando}
+                            aria-label={`Sincronizar ${c.nombre}`} onClick={() => sincronizar([c])}>
+                            Sincronizar
+                          </button>
                           <button type="button" className="boton boton--chico boton--secundario"
                             aria-label={`Renombrar ${c.nombre}`} onClick={() => abrir({ tipo: "renombrar", conexion: c })}>
                             Renombrar
                           </button>
-                          <button type="button" className="boton boton--chico boton--secundario"
-                            aria-label={`Rotar la llave de ${c.nombre}`} onClick={() => abrir({ tipo: "rotar", conexion: c })}>
-                            Rotar llave
-                          </button>
+                          {c.tipo === "lectura" ? (
+                            <button type="button" className="boton boton--chico boton--secundario"
+                              aria-label={`Editar el acceso de ${c.nombre}`} onClick={() => abrir({ tipo: "editarLectura", conexion: c })}>
+                              Editar acceso
+                            </button>
+                          ) : (
+                            <button type="button" className="boton boton--chico boton--secundario"
+                              aria-label={`Rotar la llave de ${c.nombre}`} onClick={() => abrir({ tipo: "rotar", conexion: c })}>
+                              Rotar llave
+                            </button>
+                          )}
                           <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
                             aria-label={`Revocar ${c.nombre}`} onClick={() => abrir({ tipo: "revocar", conexion: c })}>
                             Revocar
@@ -245,13 +308,48 @@ export default function Conexiones() {
         )}
         <p className="ayuda">
           La herramienta envía la llave en la cabecera <code>Authorization: Bearer &lt;llave&gt;</code>. Para probarla,
-          llama a <code>GET /entrada/ping</code>: responde con el nombre de tu organización.
+          llama a <code>GET /entrada/ping</code>: responde con el nombre de tu organización. Para ver la sincronización,
+          la herramienta informa qué facturas tiene en <code>POST /entrada/inventario</code>.
         </p>
       </section>
 
       <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} titulo={titulo}
-        descripcion={panel.tipo === "llave" ? "Cópiala ahora: por seguridad no se volverá a mostrar." : undefined}>
-        {panel.tipo === "nueva" && (
+        variante={panel.tipo === "estado" || panel.tipo === "editarLectura" || (panel.tipo === "nueva" && panel.modo === "lectura")
+          ? "lateral" : "centro"}
+        descripcion={panel.tipo === "llave" ? "Cópiala ahora: por seguridad no se volverá a mostrar."
+          : panel.tipo === "estado" ? "Contacto de la herramienta y comparación entre lo que tiene la fuente y lo que recibió Huella." : undefined}>
+        {panel.tipo === "estado" && <EstadoConexion conexionId={panel.conexion.id} />}
+        {panel.tipo === "nueva" && !panel.modo && (
+          <div className="conexiones__tipos">
+            <button type="button" className="conexiones__tipo" onClick={() => setPanel({ tipo: "nueva", modo: "envio" })}>
+              <strong>La herramienta envía</strong>
+              <span>Un ERP, script, Zapier, Make o n8n envía las facturas con una llave secreta. Sirve aunque la base
+                esté dentro de la red de la empresa.</span>
+            </button>
+            <button type="button" className="conexiones__tipo" onClick={() => setPanel({ tipo: "nueva", modo: "lectura" })}>
+              <strong>Huella lee la base de datos</strong>
+              <span>Das un acceso de solo lectura a una base PostgreSQL publicada en internet y Huella lee las facturas
+                sola, cada cierto tiempo. No hay que instalar nada.</span>
+            </button>
+          </div>
+        )}
+        {panel.tipo === "nueva" && panel.modo === "lectura" && (
+          <FormLectura modo="crear" onCancelar={cerrar}
+            onGuardado={(nombre) => {
+              setPanel({ tipo: "cerrado" });
+              setAviso(`Conexión «${nombre}» creada. Huella hace la primera lectura en unos segundos.`);
+              cargar();
+            }} />
+        )}
+        {panel.tipo === "editarLectura" && panel.conexion.lectura && (
+          <FormLectura modo="editar" conexionId={panel.conexion.id} actual={panel.conexion.lectura} onCancelar={cerrar}
+            onGuardado={() => {
+              setPanel({ tipo: "cerrado" });
+              setAviso(`Acceso de «${panel.conexion.nombre}» actualizado. Huella vuelve a leer en unos segundos.`);
+              cargar();
+            }} />
+        )}
+        {panel.tipo === "nueva" && panel.modo === "envio" && (
           <FormNombre inicial="" textoBoton="Crear conexión" onCancelar={cerrar}
             guardar={async (nombre) => {
               const llave = await api.crearConexion(nombre);

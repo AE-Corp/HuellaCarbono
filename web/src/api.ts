@@ -1,5 +1,5 @@
 import type {
-  Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
+  Categoria, ConexionHerramienta, DatosLectura, EstadoConexionDetalle, LlaveNueva, PruebaLectura, SolicitudSincronizacion, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ComparacionAnioBase, Evidencia, MetaReduccion, Metas, PanelCategorias, PanelInstalaciones, ResultadoCalculo, Resumen, SerieMensual, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
@@ -124,6 +124,14 @@ export const api = {
     pedir<{ id: number; nombre: string }>(`/api/v1/conexiones/${id}`, enviar("PUT", { nombre })),
   rotarConexion: (id: number) => pedir<LlaveNueva>(`/api/v1/conexiones/${id}/rotar`, { method: "POST" }),
   revocarConexion: (id: number) => pedir<void>(`/api/v1/conexiones/${id}/revocar`, { method: "POST" }),
+  estadoConexion: (id: number) => pedir<EstadoConexionDetalle>(`/api/v1/conexiones/${id}/estado`),
+  crearConexionLectura: (nombre: string, lectura: DatosLectura) =>
+    pedir<{ id: number; nombre: string; tipo: "lectura" }>("/api/v1/conexiones", enviar("POST", { nombre, tipo: "lectura", lectura })),
+  probarLectura: (datos: DatosLectura) => pedir<PruebaLectura>("/api/v1/conexiones/probar-lectura", enviar("POST", datos)),
+  editarLectura: (id: number, datos: DatosLectura) => pedir<{ id: number }>(`/api/v1/conexiones/${id}/lectura`, enviar("PUT", datos)),
+  reprocesarFacturas: () => pedir<{ reintentados: number }>("/api/v1/conexiones/reprocesar-facturas", { method: "POST" }),
+  sincronizarConexion: (id: number) =>
+    pedir<SolicitudSincronizacion>(`/api/v1/conexiones/${id}/sincronizar`, { method: "POST" }),
 
   // Reglas de facturas (solo administradores)
   reglas: () => pedir<Reglas>("/api/v1/reglas"),

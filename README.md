@@ -64,6 +64,10 @@ done
 | `15_recepcion_facturas.sql` | Entregas: facturas recibidas de herramientas conectadas, con el archivo original |
 | `16_metas_reduccion.sql` | Restricciones de las metas de reducción (una por alcance y año objetivo, porcentaje entre 0 y 100) |
 | `17_evidencias.sql` | Evidencias adjuntas a los registros: el archivo, su tipo, tamaño, quién lo subió y unicidad por hash |
+| `18_inventario_fuente.sql` | Inventario que informa cada fuente externa, para el estado de sincronización en «Conexiones» |
+| `19_solicitud_sincronizacion.sql` | Solicitudes del botón «Sincronizar» que cada herramienta toma al consultar |
+| `20_conexion_lectura.sql` | Conexiones en las que Huella lee la base de datos del cliente (tipo «lectura») |
+| `21_procesamiento_facturas.sql` | Estado de cada factura recibida y su vínculo con los registros que creó |
 
 `./iniciar.sh` solo aplica `03` y del `12` al `17` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
 
@@ -71,8 +75,8 @@ done
 ```bash
 dotnet test
 ```
-Deben pasar las 420 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 169 de exportación, importación, llaves
-de conexión, lectura de facturas electrónicas, reglas de asignación, flujo de revisión, metas y evidencias (`HuellaCarbono.Api.Tests`) y 224 de
+Deben pasar las 478 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 197 de exportación, importación, llaves
+de conexión, lectura de facturas electrónicas, reglas de asignación, flujo de revisión, metas y evidencias (`HuellaCarbono.Api.Tests`) y 254 de
 integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
@@ -154,6 +158,32 @@ Responde con el nombre de la organización y de la conexión.
   con curl o con n8n en tu equipo.
 - Lo que envíe cada conexión figura en el historial con el nombre de la conexión como autor.
 
+### Estado de la conexión y sincronización
+En «Conexiones» cada herramienta muestra si está **conectada** (usó la llave en las últimas 24 h) y si está
+**sincronizada**: «Ver estado» abre un panel con el último contacto, cuántas facturas de la fuente están al día en
+Huella, cuáles faltan, cuáles cambiaron en la fuente sin reenviarse, cuáles fueron rechazadas y las últimas
+entregas. Se actualiza solo cada 30 s. Huella no se conecta a la base del cliente: para comparar, la herramienta
+informa su inventario (clave `RUT/tipo/folio` y SHA-256 de cada archivo) en `POST /entrada/inventario`, por ejemplo
+al terminar cada envío, como hace `herramientas/erp-demo/enviar.sh`. Spec: `SPEC-estado-conexiones.md`.
+
+El botón **«Sincronizar»** (por conexión, en el panel o «Sincronizar todas») deja una solicitud: la herramienta la
+toma al consultar `POST /entrada/solicitud/tomar` cada pocos segundos, envía lo pendiente y avisa el resultado
+(`POST /entrada/solicitud/{id}/terminar`). El panel muestra el avance. Ejemplo: `herramientas/erp-demo/agente.sh`.
+
+### Conexiones de lectura: Huella lee la base del cliente
+Al crear una conexión se elige el tipo: **«La herramienta envía»** (llave, lo anterior) o **«Huella lee la base de
+datos»**. En la segunda, el cliente crea en su PostgreSQL una vista `huella_facturas (rut_emisor, tipo_dte, folio,
+xml, actualizada_en)` y un usuario que solo puede leerla; el admin ingresa los datos de acceso, aprieta «Probar
+conexión» y Huella lee sola cada hora (configurable de 15 min a 1 día) o al apretar «Sincronizar», sin instalar nada
+del lado del cliente. La contraseña se guarda cifrada (ASP.NET Data Protection) y nunca se devuelve.
+
+- En producción solo se aceptan bases accesibles desde internet: las direcciones privadas, locales y de metadatos de la
+  nube se rechazan (`Lectura:PermitirRedesPrivadas`, activado por defecto solo en desarrollo).
+- **Antes de producción** hay que persistir las llaves de Data Protection (cambio pendiente): si se pierden al
+  reiniciar el contenedor, se cierran las sesiones y las contraseñas guardadas ya no se pueden descifrar.
+- Para probar con `erp_demo`: tipo «Huella lee la base de datos», host `localhost`, puerto `5432`, base `erp_demo`,
+  usuario `huella_lector`, contraseña `lector-dev`.
+
 ### Enviar facturas
 La herramienta envía cada factura (XML del SII, o PDF, que por ahora solo se guarda) a `POST /entrada/facturas`:
 ```bash
@@ -165,6 +195,17 @@ También acepta `multipart/form-data` (campo de archivo, lo habitual en Make, Za
 o `422` si el archivo no es una factura (queda registrado igual). Reenviar el mismo archivo no duplica nada:
 devuelve la misma entrega con `repetida: true`. Máximo 2 MB por archivo. Ejemplo completo con una base de datos:
 `herramientas/erp-demo/enviar.sh`.
+
+### De la factura al registro (procesamiento automático)
+Cada factura que llega (por envío o por lectura) se convierte sola, en segundo plano, en registros de actividad
+según las «Reglas de facturas»: se crea el registro en borrador en el período del año del consumo, se calcula, la
+factura queda como evidencia y el historial muestra la conexión como autora. Si la factura cambia, se actualiza su
+registro (vuelve a borrador). Lo que no se puede registrar queda con el motivo en «Conexiones» → «Ver estado»:
+- **Por asignar:** falta la regla del proveedor o de la instalación, la unidad no sirve, no existe el período, o es
+  una nota de crédito o débito (se ajustan a mano).
+- **Rechazada:** período cerrado, el registro ya está aprobado, o la factura ya se registró a mano.
+
+Al crear o cambiar una regla, crear o reabrir un período, o con «Reprocesar», esas facturas vuelven a procesarse.
 
 ### Reglas de facturas
 En **«Reglas de facturas»** el administrador indica cómo convertir las facturas electrónicas de cada proveedor en

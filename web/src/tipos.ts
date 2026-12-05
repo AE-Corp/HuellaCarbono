@@ -276,11 +276,101 @@ export type ResultadoPrueba = {
 export type ConexionHerramienta = {
   id: number;
   nombre: string;
-  prefijo: string;
+  // envio: la herramienta envía con llave; lectura: Huella lee la base del cliente (sin llave).
+  tipo: TipoConexion;
+  prefijo: string | null;
+  lectura: InfoLectura | null;
   activa: boolean;
   creadoEn: string;
   ultimoUso: string | null;
   revocadaEn: string | null;
+  estadoConexion: EstadoContacto;
+  // null: la fuente nunca informó su inventario.
+  sincronizacion: { estado: EstadoSincronizacion; informadoEn: string; vigente: boolean; diferencias: number } | null;
+};
+export type EstadoContacto = "conectada" | "sin_contacto" | "nunca" | "revocada" | "error";
+export type TipoConexion = "envio" | "lectura";
+
+// Conexión de lectura (SPEC-conexion-lectura.md). La contraseña nunca vuelve de la API.
+export type InfoLectura = {
+  host: string;
+  puerto: number;
+  baseDatos: string;
+  usuario: string;
+  vista: string;
+  intervaloMinutos: number;
+  ultimaLecturaEn: string | null;
+  ultimoIntentoEn: string | null;
+  ultimoResultado: string | null;
+  ultimoError: string | null;
+  siguienteLecturaEn: string;
+};
+// Al editar o probar una guardada, clave vacía = se mantiene la guardada.
+export type DatosLectura = {
+  host: string;
+  puerto: number;
+  baseDatos: string;
+  usuario: string;
+  clave: string;
+  vista: string;
+  intervaloMinutos: number;
+  conexionId?: number;
+};
+export type PruebaLectura =
+  | { ok: true; documentos: number; error: null }
+  | { ok: false; documentos: null; error: { codigo: string; mensaje: string } };
+export type EstadoSincronizacion = "sincronizada" | "con_diferencias";
+export type EstadoDocumentoFuente = "falta" | "desactualizada" | "rechazada" | "solo_en_huella";
+
+// Estado de una conexión: contacto, entregas y comparación con el inventario de la fuente (SPEC-estado-conexiones.md).
+export type SincronizacionFuente = {
+  informadoEn: string;
+  vigente: boolean;
+  estado: EstadoSincronizacion;
+  enFuente: number;
+  alDia: number;
+  faltan: number;
+  desactualizadas: number;
+  rechazadas: number;
+  soloEnHuella: number;
+  diferencias: { clave: string; estado: EstadoDocumentoFuente; entregaId: number | null }[];
+  diferenciasTruncadas: boolean;
+};
+export type EstadoConexionDetalle = {
+  id: number;
+  nombre: string;
+  tipo: TipoConexion;
+  prefijo: string | null;
+  lectura: InfoLectura | null;
+  activa: boolean;
+  ultimoUso: string | null;
+  estadoConexion: EstadoContacto;
+  entregas: { total: number; recibidas: number; sinLeer: number; rechazadas: number; documentos: number };
+  ultimasEntregas: { id: number; archivo: string; estado: "recibida" | "sin_leer" | "rechazada"; recibidaEn: string; documentos: number }[];
+  sincronizacion: SincronizacionFuente | null;
+  ultimaSolicitud: SolicitudSincronizacion | null;
+  facturas: FacturasConexion;
+};
+// Procesamiento automático: qué pasó con los documentos recibidos por la conexión.
+export type FacturasConexion = {
+  totales: { pendientes: number; procesadas: number; porAsignar: number; rechazadas: number; registros: number };
+  problemas: {
+    clave: string;
+    estado: "por_asignar" | "rechazado";
+    motivos: { codigo: string; mensaje: string; linea: number | null; item: string | null }[];
+    procesadoEn: string | null;
+    entregaId: number;
+  }[];
+};
+// Botón «Sincronizar»: la herramienta la toma al consultar y avisa cómo terminó.
+export type SolicitudSincronizacion = {
+  id: number;
+  estado: "pendiente" | "en_curso" | "completada" | "fallida" | "vencida";
+  solicitadaEn: string;
+  solicitadaPor: string;
+  tomadaEn: string | null;
+  terminadaEn: string | null;
+  mensaje: string | null;
 };
 export type LlaveNueva = { id: number; nombre?: string; prefijo: string; llave: string; urlBase: string };
 
