@@ -6,9 +6,18 @@ namespace HuellaCarbono.Api.Tests;
 
 public class ExportacionTests
 {
-    private static FilaInforme Fila(long id, string alcance, decimal? kg, string? referencia = "FAC-001") => new(
+    private static readonly FuenteInforme Defra = new(1, "DESNZ/DEFRA GHG conversion factors", 2025, "flat format",
+        "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025");
+    private static readonly FuenteInforme Peru = new(2, "Valores entregados por el usuario (Perú)", 2025, "30/11/2026", null);
+    private static readonly FuenteInforme Proveedor = new(3, "Certificado del proveedor eléctrico", 2025, "2025", null);
+
+    private static FactorInforme FactorDe(FuenteInforme fuente, decimal kg = 2.68m, string unidad = "l", bool propio = false) =>
+        new("Diésel", kg, unidad, propio, fuente);
+
+    private static FilaInforme Fila(long id, string alcance, decimal? kg, string? referencia = "FAC-001",
+        FactorInforme? factor = null) => new(
         id, alcance, $"Categoría {alcance}", "Planta Norte",
-        new DateOnly(2025, 1, 1), new DateOnly(2025, 1, 31), 1000m, "l", referencia, "borrador", kg);
+        new DateOnly(2025, 1, 1), new DateOnly(2025, 1, 31), 1000m, "l", referencia, "borrador", kg, factor);
 
     private static InformeInventario Informe(params FilaInforme[] filas) => new(
         "Acme", 2025, false, new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero), filas);
@@ -83,7 +92,7 @@ public class ExportacionTests
     {
         using var libro = AbrirExcel(Informe(Fila(1, "1", 2680m)));
 
-        Assert.Equal(["Resumen", "Registros"], libro.Worksheets.Select(h => h.Name));
+        Assert.Equal(["Resumen", "Registros", "Fuentes"], libro.Worksheets.Select(h => h.Name));
     }
 
     [Fact]
@@ -93,7 +102,8 @@ public class ExportacionTests
         var hoja = libro.Worksheet("Registros");
 
         Assert.Equal("N.º", hoja.Cell(1, 1).GetString());
-        Assert.Equal("kg CO2e", hoja.Row(1).Cells(true).Last().GetString());
+        Assert.Equal("kg CO2e", hoja.Cell(1, 11).GetString());
+        Assert.Equal("Fuente", hoja.Row(1).Cells(true).Last().GetString());
         Assert.Equal(3, hoja.LastRowUsed()!.RowNumber());
 
         // Las cifras van como números (no texto) para poder sumarlas en Excel.
@@ -164,6 +174,110 @@ public class ExportacionTests
 
         Assert.False(celda.HasFormula);
         Assert.Equal("=HYPERLINK(\"http://x\")", celda.GetString());
+    }
+
+    // --- Factores y fuentes (T6) ---
+
+    [Fact]
+    public void LasFuentesSeNumeranPorOrdenDeAparicionYSeAgrupan()
+    {
+        var informe = Informe(
+            Fila(1, "1", 2680m, factor: FactorDe(Peru)),
+            Fila(2, "1", 2680m, factor: FactorDe(Defra)),
+            Fila(3, "2", 500m, factor: FactorDe(Peru)),
+            Fila(4, "3", null));
+
+        Assert.Equal([Peru.Id, Defra.Id], informe.Fuentes.Select(f => f.Fuente.Id));
+        Assert.Equal([1, 2], informe.Fuentes.Select(f => f.Ref));
+        Assert.Equal(2, informe.Fuentes[0].Registros);
+        Assert.Equal(1, informe.RefFuente(informe.Registros[2]));
+        Assert.Equal(2, informe.RefFuente(informe.Registros[1]));
+        Assert.Null(informe.RefFuente(informe.Registros[3]));
+    }
+
+    [Fact]
+    public void SinVerificarEsCatalogoComunSinEnlace()
+    {
+        var informe = Informe(
+            Fila(1, "1", 1m, factor: FactorDe(Defra)),
+            Fila(2, "1", 1m, factor: FactorDe(Peru)),
+            Fila(3, "2", 1m, factor: FactorDe(Proveedor, propio: true)));
+
+        var porId = informe.Fuentes.ToDictionary(f => f.Fuente.Id);
+        Assert.False(porId[Defra.Id].SinVerificar);
+        Assert.True(porId[Peru.Id].SinVerificar);
+        Assert.False(porId[Proveedor.Id].SinVerificar);   // propio: lo declara la organización
+        Assert.True(porId[Proveedor.Id].Propia);
+    }
+
+    [Fact]
+    public void ExcelRegistrosMuestraFactorUnidadYFuente()
+    {
+        using var libro = AbrirExcel(Informe(
+            Fila(1, "2", 231.3m, factor: FactorDe(Defra, 0.2313m, "kwh")),
+            Fila(2, "1", null)));
+        var hoja = libro.Worksheet("Registros");
+
+        Assert.Equal(XLDataType.Number, hoja.Cell(2, 12).DataType);
+        Assert.Equal(0.2313d, hoja.Cell(2, 12).GetDouble(), 6);
+        Assert.Equal("kWh", hoja.Cell(2, 13).GetString());
+        Assert.Equal("[1] DESNZ/DEFRA GHG conversion factors (2025)", hoja.Cell(2, 14).GetString());
+        Assert.True(hoja.Cell(3, 12).IsEmpty());
+        Assert.True(hoja.Cell(3, 14).IsEmpty());
+    }
+
+    [Fact]
+    public void ExcelFuentesTieneEnlaceYMarcaLasSinVerificar()
+    {
+        using var libro = AbrirExcel(Informe(
+            Fila(1, "1", 1m, factor: FactorDe(Defra)),
+            Fila(2, "2", 1m, factor: FactorDe(Peru)),
+            Fila(3, "2", 1m, factor: FactorDe(Proveedor, propio: true))));
+        var hoja = libro.Worksheet("Fuentes");
+
+        Assert.Equal("[1]", hoja.Cell(2, 1).GetString());
+        Assert.Equal(Defra.Url, hoja.Cell(2, 6).GetString());
+        Assert.True(hoja.Cell(2, 6).HasHyperlink);
+        Assert.Equal("Sin enlace", hoja.Cell(3, 6).GetString());
+        Assert.StartsWith("Sin verificar", hoja.Cell(3, 7).GetString());
+        Assert.Equal("Factor propio de la organización", hoja.Cell(4, 7).GetString());
+    }
+
+    [Fact]
+    public void ExcelFuentesSinCalculosLoIndica()
+    {
+        using var libro = AbrirExcel(Informe(Fila(1, "1", null)));
+
+        Assert.Contains("no hay factores", libro.Worksheet("Fuentes").Cell(2, 1).GetString());
+    }
+
+    [Fact]
+    public void ElPeriodoCerradoIndicaLaFechaDeCierre()
+    {
+        var cerrado = Informe(Fila(1, "1", 1m)) with
+        {
+            Bloqueado = true, CerradoEn = new DateTimeOffset(2026, 12, 3, 15, 0, 0, TimeSpan.Zero),
+        };
+
+        Assert.Equal("cerrado el 03/12/2026", cerrado.EstadoPeriodo);
+        Assert.Equal("abierto", Informe().EstadoPeriodo);
+        Assert.Equal("cerrado", (Informe() with { Bloqueado = true }).EstadoPeriodo);
+
+        using var libro = AbrirExcel(cerrado);
+        Assert.Contains(libro.Worksheet("Resumen").CellsUsed(), c => c.GetString().Contains("cerrado el 03/12/2026"));
+    }
+
+    [Fact]
+    public void PdfConFactoresYFuentesNoFalla()
+    {
+        var muchas = Enumerable.Range(1, 200)
+            .Select(i => Fila(i, ((i % 3) + 1).ToString(), i, factor: FactorDe(i % 2 == 0 ? Defra : Peru, 0.000231m, "kwh")))
+            .Append(Fila(201, "1", null))
+            .ToArray();
+
+        var bytes = ExportadorPdf.Generar(Informe(muchas) with { Bloqueado = true, CerradoEn = DateTimeOffset.UtcNow });
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
     }
 
     // --- PDF ---

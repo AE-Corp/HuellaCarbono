@@ -4,8 +4,6 @@ import type { Tema } from "@/lib/tema";
 import { styleText } from "node:util";
 import { FontAwesome, FontAwesome5 } from "@expo/vector-icons";
 
-// La misma marca que la web (web/src/componentes/Marca.tsx): tres barras con los colores de los
-// alcances 1, 2 y 3 en proporción 5:3:2, y el nombre del producto.
 export function Marca({ t }: { t: Tema }) {
   const tx = useTextos();
   return (

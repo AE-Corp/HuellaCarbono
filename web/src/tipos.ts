@@ -40,6 +40,34 @@ export type Registro = {
   estado: EstadoRegistro;
 };
 
+// «¿De dónde sale?»: factor y fuente del cálculo vigente de un registro (null si no está calculado).
+export type Trazabilidad = {
+  registro: { id: number; cantidad: number; unidad: string };
+  calculo: {
+    cantidadNormalizada: number;
+    kgCo2e: number;
+    calculadoEn: string;
+    metodoAlcance2: "ubicacion" | "mercado" | null;
+  } | null;
+  factor: {
+    id: number;
+    descripcion: string;
+    region: string | null;
+    unidad: string;
+    kgCo2e: number;
+    vigenteDesde: string;
+    vigenteHasta: string | null;
+    propio: boolean;
+  } | null;
+  fuente: {
+    nombre: string;
+    anio: number;
+    version: string;
+    url: string | null;
+    sinVerificar: boolean;
+  } | null;
+};
+
 // Flujo de revisión: borrador → revisado → aprobado (solo el revisor lo cambia).
 export type EstadoRegistro = "borrador" | "revisado" | "aprobado" | "bloqueado";
 

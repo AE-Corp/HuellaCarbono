@@ -33,7 +33,7 @@ public static class ExportadorPdf
         string Kg(decimal v) => v.ToString("#,##0.00", c);
         string Pct(decimal v) => v.ToString("0.0", c) + " %";
         var generado = informe.GeneradoEn.UtcDateTime.ToString(@"dd\/MM\/yyyy HH:mm", c);
-        var estadoPeriodo = informe.Bloqueado ? "bloqueado" : "abierto";
+        var estadoPeriodo = informe.EstadoPeriodo;
         var pie = $"Inventario de emisiones {informe.Anio} · {informe.Organizacion}";
 
         return Document.Create(doc => doc.Page(p =>
@@ -81,6 +81,8 @@ public static class ExportadorPdf
                     }
 
                     cuerpo.Item().Element(e => TablaRegistros(e, informe, Kg));
+
+                    cuerpo.Item().PaddingTop(10).Element(e => AnexoFuentes(e, informe));
                 });
             });
 
@@ -178,24 +180,26 @@ public static class ExportadorPdf
                 cd.ConstantColumn(30);   // Alcance
                 cd.RelativeColumn(1.7f); // Categoría
                 cd.RelativeColumn();     // Instalación
-                cd.ConstantColumn(64);   // Desde
-                cd.ConstantColumn(64);   // Hasta
-                cd.ConstantColumn(66);   // Cantidad
-                cd.ConstantColumn(38);   // Unidad
-                cd.ConstantColumn(69);   // Documento
-                cd.ConstantColumn(58);   // Estado
-                cd.ConstantColumn(84);   // kg CO2e
+                cd.ConstantColumn(62);   // Desde
+                cd.ConstantColumn(62);   // Hasta
+                cd.ConstantColumn(62);   // Cantidad
+                cd.ConstantColumn(44);   // Unidad (MMBtu)
+                cd.ConstantColumn(58);   // Documento
+                cd.ConstantColumn(52);   // Estado
+                cd.ConstantColumn(70);   // Factor
+                cd.ConstantColumn(26);   // Fuente ([n], ver anexo)
+                cd.ConstantColumn(74);   // kg CO2e
             });
 
             // QuestPDF repite este encabezado en cada página.
             tabla.Header(h =>
             {
-                string[] titulos = ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "kg CO2e"];
+                string[] titulos = ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "Factor", "Fte.", "kg CO2e"];
                 for (var i = 0; i < titulos.Length; i++)
                 {
                     var celda = h.Cell().Background(FondoEncabezado).BorderBottom(1.5f).BorderColor(Tinta)
                         .PaddingVertical(5).PaddingHorizontal(4);
-                    (i is 6 or 10 ? celda.AlignRight() : celda).Text(titulos[i]).SemiBold();
+                    (i is 6 or 10 or 12 ? celda.AlignRight() : celda).Text(titulos[i]).SemiBold();
                 }
             });
 
@@ -215,6 +219,18 @@ public static class ExportadorPdf
                     Celda(tabla.Cell()).Text(r.Unidad);
                     Celda(tabla.Cell()).Text(r.ReferenciaDoc ?? "—").ClampLines(1);
                     Celda(tabla.Cell()).Text(InformeInventario.NombreEstado(r.Estado)).FontColor(TintaSuave);
+                    if (r.Factor is { } f)
+                    {
+                        Celda(tabla.Cell()).AlignRight().Text(
+                            $"{f.KgCo2e.ToString("#,##0.0#####", c)}/{InformeInventario.UnidadVisible(f.Unidad)}")
+                            .FontSize(8).ClampLines(1);
+                        Celda(tabla.Cell()).Text($"[{informe.RefFuente(r)}]").FontColor(TintaSuave);
+                    }
+                    else
+                    {
+                        Celda(tabla.Cell()).AlignRight().Text("—").FontColor(TintaSuave);
+                        Celda(tabla.Cell()).Text("");
+                    }
                     if (r.KgCo2e is { } valor)
                         Celda(tabla.Cell()).AlignRight().Text(kg(valor)).Medium();
                     else
@@ -222,14 +238,74 @@ public static class ExportadorPdf
                             .Text("Sin cálculo").SemiBold().FontColor(Colors.White);
                 }
 
-                tabla.Cell().ColumnSpan(9).Element(x => Subtotal(x, color))
+                tabla.Cell().ColumnSpan(11).Element(x => Subtotal(x, color))
                     .Text($"Subtotal {grupo.Nombre}").SemiBold().FontColor(color.Texto);
                 tabla.Cell().ColumnSpan(2).Element(x => Subtotal(x, color)).AlignRight()
                     .Text($"{kg(grupo.TCo2e * 1000)} kg").Bold().FontColor(color.Texto);
             }
 
-            tabla.Cell().ColumnSpan(9).Element(Total).Text("Total del período").SemiBold();
+            tabla.Cell().ColumnSpan(11).Element(Total).Text("Total del período").SemiBold();
             tabla.Cell().ColumnSpan(2).Element(Total).AlignRight().Text($"{kg(informe.TotalTCo2e * 1000)} kg CO2e").Bold();
+        });
+    }
+
+    // Anexo: las fuentes citadas en la columna «Fte.», con su enlace al documento oficial.
+    private static void AnexoFuentes(IContainer e, InformeInventario informe)
+    {
+        // Sin espacio para el título y algunas filas, el anexo empieza en la página siguiente.
+        e.EnsureSpace(130).Column(col =>
+        {
+            col.Spacing(6);
+            col.Item().Text("Fuentes de los factores").FontSize(12).SemiBold();
+            if (informe.Fuentes.Count == 0)
+            {
+                col.Item().Text("Ningún registro tiene cálculo vigente: no hay factores que citar.").FontColor(TintaSuave);
+                return;
+            }
+            col.Item().Text("Cada emisión es cantidad × factor. El número entre corchetes de la columna «Fte.» " +
+                            "remite a esta lista.").FontColor(TintaSuave);
+
+            col.Item().Table(tabla =>
+            {
+                tabla.ColumnsDefinition(cd =>
+                {
+                    cd.ConstantColumn(30);   // Ref.
+                    cd.RelativeColumn(2);    // Fuente, año y versión
+                    cd.ConstantColumn(54);   // Registros
+                    cd.RelativeColumn(2);    // Documento
+                });
+                tabla.Header(h =>
+                {
+                    string[] titulos = ["Ref.", "Fuente", "Registros", "Documento"];
+                    for (var i = 0; i < titulos.Length; i++)
+                    {
+                        var celda = h.Cell().Background(FondoEncabezado).BorderBottom(1.5f).BorderColor(Tinta)
+                            .PaddingVertical(5).PaddingHorizontal(4);
+                        (i == 2 ? celda.AlignRight() : celda).Text(titulos[i]).SemiBold();
+                    }
+                });
+
+                foreach (var f in informe.Fuentes)
+                {
+                    Celda(tabla.Cell()).Text($"[{f.Ref}]").SemiBold();
+                    Celda(tabla.Cell()).Column(fuente =>
+                    {
+                        fuente.Item().Text($"{f.Fuente.Nombre} ({f.Fuente.Anio})");
+                        fuente.Item().Text(f.Fuente.Version).FontColor(TintaSuave).FontSize(8);
+                        if (f.SinVerificar)
+                            fuente.Item().PaddingTop(2).Text("Sin verificar: no enlaza a un documento oficial")
+                                .FontColor(Alerta).SemiBold().FontSize(8);
+                        else if (f.Propia)
+                            fuente.Item().PaddingTop(2).Text("Factor propio de la organización")
+                                .FontColor(TintaSuave).FontSize(8);
+                    });
+                    Celda(tabla.Cell()).AlignRight().Text(f.Registros.ToString(InformeInventario.Cultura));
+                    if (f.Fuente.Url is { } url)
+                        Celda(tabla.Cell()).Hyperlink(url).Text(url).FontColor(Colores["1"].Texto).Underline().FontSize(8);
+                    else
+                        Celda(tabla.Cell()).Text("Sin enlace").FontColor(TintaSuave);
+                }
+            });
         });
     }
 

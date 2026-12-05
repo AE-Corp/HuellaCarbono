@@ -18,6 +18,8 @@ type Props = {
   cambiandoId: number | null;
   onTransicion: (registro: Registro, estado: EstadoRegistro) => void;
   onDevolver: (registro: Registro) => void;
+  // «¿De dónde sale?»: abre el factor y la fuente del cálculo (todos los roles).
+  onVerOrigen: (registro: Registro) => void;
 };
 
 const ESTADOS_EDITABLES = ["borrador", "revisado"];
@@ -26,7 +28,7 @@ const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o re
 
 export function TablaRegistros({
   registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar, onEliminar,
-  puedeRevisar, cambiandoId, onTransicion, onDevolver,
+  puedeRevisar, cambiandoId, onTransicion, onDevolver, onVerOrigen,
 }: Props) {
   const conAcciones = puedeEditar || puedeRevisar;
   const { visibles, arriba, props } = usePaginacion(registros);
@@ -81,7 +83,10 @@ export function TablaRegistros({
                 </td>
                 <td className="tabla__num">
                   {r.kgCo2e !== null ? (
-                    formatoKg(r.kgCo2e)
+                    <button type="button" className="origen" onClick={() => onVerOrigen(r)}
+                      title="¿De dónde sale?" aria-label={`${formatoKg(r.kgCo2e)} kg CO₂e: ver de dónde sale (${nombre})`}>
+                      {formatoKg(r.kgCo2e)}
+                    </button>
                   ) : sinFactor.has(r.id) ? (
                     <span className="estado estado--alerta">Sin factor aplicable</span>
                   ) : (

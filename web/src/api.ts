@@ -1,7 +1,7 @@
 import type {
   Categoria, ConexionHerramienta, LlaveNueva, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
-  ResultadoCalculo, Resumen, Sesion, UnidadesAplicables, UsuarioOrg,
+  ResultadoCalculo, Resumen, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -150,6 +150,7 @@ export const api = {
     pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/cerrar`, enviar("POST", { aceptarAdvertencias })),
   reabrirPeriodo: (periodo: number, motivo: string) =>
     pedir<{ bloqueado: boolean }>(`/api/v1/periodos/${periodo}/reabrir`, enviar("POST", { motivo })),
+  trazabilidad: (id: number) => pedir<Trazabilidad>(`/api/v1/registros/${id}/trazabilidad`),
   editarRegistro: (id: number, datos: EdicionRegistro) => pedir<void>(`/api/v1/registros/${id}`, enviar("PUT", datos)),
   transicionRegistro: (id: number, estado: EstadoRegistro, motivo?: string) =>
     pedir<{ id: number; estado: EstadoRegistro }>(`/api/v1/registros/${id}/transicion`, enviar("POST", { estado, motivo })),

@@ -69,8 +69,8 @@ done
 ```bash
 dotnet test
 ```
-Deben pasar las 318 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 128 de exportación, importación, llaves
-de conexión, lectura de facturas electrónicas, reglas de asignación y flujo de revisión (`HuellaCarbono.Api.Tests`) y 163 de
+Deben pasar las 336 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 135 de exportación, importación, llaves
+de conexión, lectura de facturas electrónicas, reglas de asignación y flujo de revisión (`HuellaCarbono.Api.Tests`) y 174 de
 integración de la API (`HuellaCarbono.Api.Integracion`).
 Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
 y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo

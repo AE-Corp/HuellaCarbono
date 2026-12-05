@@ -12,6 +12,7 @@ import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
 import { ImportarRegistros } from "./componentes/ImportarRegistros";
 import { TablaRegistros } from "./componentes/TablaRegistros";
+import { TrazabilidadRegistro } from "./componentes/TrazabilidadRegistro";
 import { useSesion } from "./sesion";
 import type {
   Categoria, EstadoRegistro, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen,
@@ -52,6 +53,7 @@ export default function Inventario() {
   const [filtroEstado, setFiltroEstado] = useState<EstadoRegistro | "todos">("todos");
   const [cambiandoId, setCambiandoId] = useState<number | null>(null);
   const [porDevolver, setPorDevolver] = useState<Registro | null>(null);
+  const [verOrigen, setVerOrigen] = useState<Registro | null>(null);
 
   // Datos de referencia: se cargan una vez.
   useEffect(() => {
@@ -391,8 +393,11 @@ export default function Inventario() {
                 cambiandoId={cambiandoId}
                 onTransicion={transicion}
                 onDevolver={(r) => { setAvisoEdicion(null); setPorDevolver(r); }}
+                onVerOrigen={setVerOrigen}
               />
             )}
+
+            <TrazabilidadRegistro registro={verOrigen} onCerrar={() => setVerOrigen(null)} />
 
             {puedeRevisar && (
               <DevolverRegistro

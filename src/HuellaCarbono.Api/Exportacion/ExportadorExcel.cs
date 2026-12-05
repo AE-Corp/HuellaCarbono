@@ -9,9 +9,14 @@ public static class ExportadorExcel
     private const string FormatoCantidad = "#,##0.###";
     private const string FormatoFecha = "dd/mm/yyyy";
     private const string FormatoPct = "0.0 %";
+    private const string FormatoFactor = "#,##0.0#####";
 
     private static readonly string[] Encabezados =
-        ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "kg CO2e"];
+        ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "kg CO2e",
+         "Factor (kg CO2e/unidad)", "Unidad del factor", "Fuente"];
+
+    // Columnas del factor en la hoja Registros (después de kg CO2e).
+    private const int ColFactor = 12, ColUnidadFactor = 13, ColFuente = 14;
 
     private static XLColor C(string hex) => XLColor.FromHtml(hex);
 
@@ -24,6 +29,7 @@ public static class ExportadorExcel
 
         HojaResumen(libro.AddWorksheet("Resumen"), informe);
         HojaRegistros(libro.AddWorksheet("Registros"), informe);
+        HojaFuentes(libro.AddWorksheet("Fuentes"), informe);
 
         using var salida = new MemoryStream();
         libro.SaveAs(salida);
@@ -51,10 +57,9 @@ public static class ExportadorExcel
         hoja.Row(5).Height = 8;
 
         var generado = informe.GeneradoEn.UtcDateTime.ToString(@"dd\/MM\/yyyy HH:mm", InformeInventario.Cultura);
-        var estado = informe.Bloqueado ? "bloqueado" : "abierto";
         LineaBanda(hoja, 2, "INFORME DE HUELLA DE CARBONO", Paleta.BandaEtiqueta, 9, negrita: true, alto: 16);
         LineaBanda(hoja, 3, $"Inventario de emisiones {informe.Anio}", "#FFFFFF", 18, negrita: true, alto: 28);
-        LineaBanda(hoja, 4, $"{informe.Organizacion} · Período {informe.Anio} {estado} · Generado el {generado} UTC",
+        LineaBanda(hoja, 4, $"{informe.Organizacion} · Período {informe.Anio} {informe.EstadoPeriodo} · Generado el {generado} UTC",
             Paleta.BandaSecundario, 10, negrita: false, alto: 18);
 
         var bloqueTotal = hoja.Range(7, 1, 8, ColUltima);
@@ -129,7 +134,8 @@ public static class ExportadorExcel
             siguiente += 2;
         }
 
-        hoja.Cell(siguiente, 1).Value = "El detalle de cada registro está en la hoja Registros.";
+        hoja.Cell(siguiente, 1).Value = "El detalle de cada registro está en la hoja Registros; " +
+                                        "las fuentes de los factores, en la hoja Fuentes.";
         hoja.Cell(siguiente, 1).Style.Font.SetItalic().Font.SetFontColor(C(Paleta.TintaSuave));
 
         Impresion(hoja, informe, horizontal: false);
@@ -155,6 +161,7 @@ public static class ExportadorExcel
         EstiloEncabezado(hoja.Range(1, 1, 1, Encabezados.Length));
         hoja.Cell(1, 7).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         hoja.Cell(1, 11).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+        hoja.Cell(1, ColFactor).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         hoja.Cell(1, 2).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
         var fila = 2;
@@ -172,6 +179,12 @@ public static class ExportadorExcel
             hoja.Cell(fila, 10).Value = InformeInventario.NombreEstado(r.Estado);
             if (r.KgCo2e is { } kg) hoja.Cell(fila, 11).Value = kg;
             else hoja.Cell(fila, 11).Style.Fill.SetBackgroundColor(C(Paleta.AlertaFondo));
+            if (r.Factor is { } f)
+            {
+                hoja.Cell(fila, ColFactor).Value = f.KgCo2e;
+                hoja.Cell(fila, ColUnidadFactor).Value = InformeInventario.UnidadVisible(f.Unidad);
+                hoja.Cell(fila, ColFuente).Value = $"[{informe.RefFuente(r)}] {f.Fuente.Nombre} ({f.Fuente.Anio})";
+            }
             fila++;
         }
 
@@ -186,6 +199,8 @@ public static class ExportadorExcel
             hoja.Range(2, 5, ultima, 6).Style.DateFormat.Format = FormatoFecha;
             hoja.Range(2, 7, ultima, 7).Style.NumberFormat.Format = FormatoCantidad;
             hoja.Range(2, 11, ultima, 11).Style.NumberFormat.Format = FormatoKg;
+            hoja.Range(2, ColFactor, ultima, ColFactor).Style.NumberFormat.Format = FormatoFactor;
+            hoja.Range(2, ColUnidadFactor, ultima, ColFuente).Style.Font.SetFontColor(C(Paleta.TintaSuave));
             hoja.Range(1, 1, ultima, Encabezados.Length).SetAutoFilter();
             hoja.Rows(2, ultima).Height = 18;
         }
@@ -194,9 +209,65 @@ public static class ExportadorExcel
         hoja.Columns(1, Encabezados.Length).AdjustToContents(1, Math.Min(fila, 500));
         hoja.Column(2).Width = 6;
         hoja.Column(11).Width = Math.Max(hoja.Column(11).Width, 14);
+        hoja.Column(ColFuente).Width = Math.Min(hoja.Column(ColFuente).Width, 60);
 
         Impresion(hoja, informe, horizontal: true);
         hoja.PageSetup.SetRowsToRepeatAtTop(1, 1);
+    }
+
+    // --- Fuentes ---
+
+    // Una fila por fuente citada en Registros (columna Fuente: «[n] …»), con el enlace al documento oficial.
+    private static void HojaFuentes(IXLWorksheet hoja, InformeInventario informe)
+    {
+        hoja.SetTabColor(C(Paleta.TintaSuave));
+        hoja.ShowGridLines = false;
+
+        string[] titulos = ["Ref.", "Fuente", "Año", "Versión", "Registros", "Documento", "Observación"];
+        for (var c = 0; c < titulos.Length; c++) hoja.Cell(1, c + 1).Value = titulos[c];
+        EstiloEncabezado(hoja.Range(1, 1, 1, titulos.Length));
+
+        var fila = 2;
+        foreach (var f in informe.Fuentes)
+        {
+            hoja.Cell(fila, 1).Value = $"[{f.Ref}]";
+            hoja.Cell(fila, 2).Value = f.Fuente.Nombre;
+            hoja.Cell(fila, 3).Value = f.Fuente.Anio;
+            hoja.Cell(fila, 4).Value = f.Fuente.Version;
+            hoja.Cell(fila, 5).Value = f.Registros;
+            if (f.Fuente.Url is { } url)
+            {
+                hoja.Cell(fila, 6).Value = url;
+                hoja.Cell(fila, 6).SetHyperlink(new XLHyperlink(url));
+                hoja.Cell(fila, 6).Style.Font.SetUnderline().Font.SetFontColor(C(Paleta.Alcances["1"].Texto));
+            }
+            else hoja.Cell(fila, 6).Value = "Sin enlace";
+
+            if (f.SinVerificar)
+            {
+                hoja.Cell(fila, 7).Value = "Sin verificar: no enlaza a un documento oficial";
+                hoja.Cell(fila, 7).Style.Fill.SetBackgroundColor(C(Paleta.AlertaFondo)).Font.SetFontColor(C(Paleta.Alerta));
+            }
+            else if (f.Propia) hoja.Cell(fila, 7).Value = "Factor propio de la organización";
+            fila++;
+        }
+
+        if (informe.Fuentes.Count == 0)
+        {
+            hoja.Cell(2, 1).Value = "Ningún registro tiene cálculo vigente: no hay factores que citar.";
+            hoja.Cell(2, 1).Style.Font.SetItalic().Font.SetFontColor(C(Paleta.TintaSuave));
+        }
+        else
+        {
+            var cuerpo = hoja.Range(2, 1, fila - 1, titulos.Length);
+            cuerpo.Style.Border.SetBottomBorder(XLBorderStyleValues.Thin).Border.SetBottomBorderColor(C(Paleta.LineaFila));
+            cuerpo.Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
+            hoja.Columns(1, titulos.Length).AdjustToContents();
+            hoja.Column(6).Width = Math.Min(hoja.Column(6).Width, 70);
+        }
+
+        hoja.SheetView.FreezeRows(1);
+        Impresion(hoja, informe, horizontal: true);
     }
 
     // --- Comunes ---

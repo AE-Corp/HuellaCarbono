@@ -42,7 +42,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 | PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado. Un registro `revisado` vuelve a `borrador` |
 | POST | `/registros/{id}/transicion` | Solo revisor. Body `{ "estado", "motivo" }`: borrador→revisado, revisado→aprobado, revisado/aprobado→borrador (motivo obligatorio). 403 otro rol, 409 `transicion_invalida` o `periodo_bloqueado`, 400 `motivo_requerido`. Historial: `revisar`, `aprobar`, `devolver` |
 | POST | `/registros/{id}/evidencias` | Adjunta archivo |
-| GET | `/registros/{id}/trazabilidad` | Registro → factor → versión → cálculo → evidencia → historial |
+| GET | `/registros/{id}/trazabilidad` | Todos los roles. `{ registro, calculo, factor, fuente }` del cálculo vigente: cantidad normalizada, kg CO2e, fecha y método; factor (descripción, región, unidad, valor, vigencia, `propio`); fuente (nombre, año, versión, `url`, `sinVerificar` = catálogo común sin enlace oficial). Sin cálculo vigente: `calculo`, `factor` y `fuente` en `null`. Otra organización o inexistente: 404 `registro_no_encontrado`. Pendiente: evidencias e historial |
 
 ## Cálculo
 | Método | Ruta | Descripción |
@@ -67,7 +67,7 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Reportes
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/periodos/{id}/exportar?formato=xlsx\|pdf` | Descarga inmediata del inventario del período (resumen por alcance + registros). Implementado. |
+| GET | `/periodos/{id}/exportar?formato=xlsx\|pdf` | Descarga inmediata del inventario del período (resumen por alcance + registros con factor y fuente [n] + fuentes citadas con su enlace; en Excel, hoja «Fuentes»; en PDF, anexo «Fuentes de los factores»). Período cerrado: «cerrado el dd/mm/aaaa» (último `bloquear` del historial). Implementado. |
 | POST | `/reportes` | Genera PDF/Excel (`{ periodo, formato, plantilla }`); asíncrono |
 | GET | `/reportes/{id}/descargar` | Descarga el archivo |
 

@@ -152,6 +152,7 @@ api.MapAuth();
 api.MapUsuarios();
 api.MapInstalaciones();
 api.MapInventario();
+api.MapTrazabilidad();
 api.MapAuditoria();
 api.MapFactores();
 api.MapCierrePeriodo();

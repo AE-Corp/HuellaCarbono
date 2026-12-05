@@ -7,7 +7,7 @@ import { Icono } from "./componentes/Icono";
 import { Marco } from "./componentes/Marco";
 import { Paginacion } from "./componentes/Paginacion";
 import { usePaginacion } from "./componentes/usePaginacion";
-import { ALCANCES, formatoCantidad, formatoFechaCorta } from "./formato";
+import { ALCANCES, formatoCantidad, formatoFechaCorta, unidadVisible } from "./formato";
 import type { Categoria, FactorEmision } from "./tipos";
 
 type Filtro = "todos" | "propios" | "comunes";
@@ -30,9 +30,6 @@ const FILTROS: { valor: Filtro; texto: string }[] = [
   { valor: "propios", texto: "Propios" },
   { valor: "comunes", texto: "Catálogo común" },
 ];
-
-const UNIDAD_VISIBLE: Record<string, string> = { kwh: "kWh", mwh: "MWh", gj: "GJ", m3: "m³", mmbtu: "MMBtu", usd: "USD" };
-const unidadVisible = (u: string) => UNIDAD_VISIBLE[u.toLowerCase()] ?? u;
 
 const vigencia = (f: FactorEmision) =>
   f.vigenteHasta
