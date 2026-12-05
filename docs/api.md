@@ -41,13 +41,16 @@ Prefijo `/api/v1`. Autenticación JWT; rol verificado por endpoint.
 ## Registros de actividad
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/registros?periodo=&instalacion=&alcance=&estado=` | Listado paginado |
+| GET | `/registros?periodo=&instalacion=&alcance=&estado=` | Listado paginado. Cada registro incluye `evidencias` (cantidad de archivos de respaldo) |
 | POST | `/registros` | Ingreso manual |
 | PUT | `/registros/{id}` | Solo en `borrador` o `revisado`, período no bloqueado. Un registro `revisado` vuelve a `borrador` |
 | POST | `/registros/{id}/transicion` | Solo revisor. Body `{ "estado", "motivo" }`: borrador→revisado, revisado→aprobado, revisado/aprobado→borrador (motivo obligatorio). 403 otro rol, 409 `transicion_invalida` o `periodo_bloqueado`, 400 `motivo_requerido`. Historial: `revisar`, `aprobar`, `devolver` |
 | POST | `/registros/transicion` | Selección múltiple, solo revisor. Body `{ "ids": [..], "estado", "motivo" }` (1–500 ids; repetidos cuentan una vez). Cada registro se procesa por separado con las mismas reglas y su propia entrada en el historial: 200 `{ estado, cambiados: [ids], rechazados: [{ id, codigo, mensaje }] }` con `codigo` `transicion_invalida`, `periodo_bloqueado` o `no_existe` (también para ids de otra organización). 400 selección vacía, más de 500 o `motivo_requerido`; 403 otro rol |
-| POST | `/registros/{id}/evidencias` | Adjunta archivo |
-| GET | `/registros/{id}/trazabilidad` | Todos los roles. `{ registro, calculo, factor, fuente }` del cálculo vigente: cantidad normalizada, kg CO2e, fecha y método; factor (descripción, región, unidad, valor, vigencia, `propio`); fuente (nombre, año, versión, `url`, `sinVerificar` = catálogo común sin enlace oficial). Sin cálculo vigente: `calculo`, `factor` y `fuente` en `null`. Otra organización o inexistente: 404 `registro_no_encontrado`. Pendiente: evidencias e historial |
+| GET | `/registros/{id}/evidencias` | Todos los roles. `[{ id, nombre, tipoContenido, tamano, hashSha256, subidoEn, subidoPor }]`. Otra organización: 404 `registro_no_encontrado`. Implementado |
+| POST | `/registros/{id}/evidencias` | Admin y analista. `{ nombre, contenidoBase64 }`. PDF, PNG, JPG, WEBP o XML detectado por el contenido (SVG y HTML no): 400 `tipo_no_permitido`; vacío o base64 inválido 400 `archivo_invalido`; más de 10 MB 400 `archivo_muy_grande`. El nombre se limpia y lleva la extensión del tipo real. 201 con la evidencia. Período cerrado 409 `periodo_bloqueado`; mismo archivo (SHA-256) en el registro 409 `evidencia_duplicada`; más de 20 409 `limite_evidencias`. Se permite en cualquier estado del registro. Historial: `evidencia`/`crear`. Implementado |
+| GET | `/evidencias/{id}/descargar` | Todos los roles. El archivo original, siempre como descarga (`Content-Disposition: attachment`, `nosniff`, `no-store`). Otra organización 404. Implementado |
+| DELETE | `/evidencias/{id}` | Admin y analista. 204. Período cerrado 409 `periodo_bloqueado`; registro aprobado 409 `registro_no_editable` (conserva su respaldo). Historial: `evidencia`/`eliminar` con nombre y hash (no el archivo). Un registro con evidencias no se elimina (409 `tiene_evidencia`). Implementado |
+| GET | `/registros/{id}/trazabilidad` | Todos los roles. `{ registro, calculo, factor, fuente }` del cálculo vigente: cantidad normalizada, kg CO2e, fecha y método; factor (descripción, región, unidad, valor, vigencia, `propio`); fuente (nombre, año, versión, `url`, `sinVerificar` = catálogo común sin enlace oficial). Sin cálculo vigente: `calculo`, `factor` y `fuente` en `null`. Otra organización o inexistente: 404 `registro_no_encontrado`. Las evidencias del registro van aparte (`/registros/{id}/evidencias`) |
 
 ## Cálculo
 | Método | Ruta | Descripción |
