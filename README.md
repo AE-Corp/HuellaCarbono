@@ -1,14 +1,135 @@
-# Plataforma de huella de carbono — MVP
+# Huella Carbono
 
-Motor de cálculo (Alcance 1, 2 y 3) + API ASP.NET Core + PostgreSQL + frontend React.
-Flujo: registros de actividad → cálculo con factores → total por alcance. Cada organización ve solo su propia información.
+Plataforma para medir la **huella de carbono corporativa** (Alcance 1, 2 y 3): registra la actividad de cada
+instalación, la calcula con factores de emisión oficiales por país y año, y entrega el inventario por alcance con
+trazabilidad completa. Las facturas electrónicas de los proveedores (DTE del SII de Chile) pueden llegar solas desde
+el ERP del cliente y convertirse en registros sin digitar nada.
 
-Incluye: registro manual e importación masiva (CSV/Excel) de actividad, cálculo con factores oficiales por país y año,
-factores propios por organización, períodos que se crean, cierran y reabren desde la app, historial de auditoría,
-exportación a Excel/PDF, usuarios con roles y una app móvil para terreno.
+**Stack:** .NET 10 (ASP.NET Core minimal APIs, Npgsql sin ORM) · PostgreSQL 16 · React + TypeScript + Vite ·
+Expo (app móvil) · xUnit.
+
+## Funcionalidades
+
+**Inventario de emisiones**
+- Registro manual e importación masiva (CSV/Excel) de datos de actividad, por instalación y período.
+- Cálculo con factores oficiales (DESNZ/DEFRA, Ministerio de Energía de Chile, EPA eGRID, UPME, MITECO, SEMARNAT y
+  otros) y factores propios de cada organización.
+- Flujo de revisión (borrador → revisado → aprobado), cierre y reapertura de períodos, evidencias adjuntas a cada
+  registro y «¿De dónde sale?» para rastrear cada cifra hasta su factor y su fuente.
+- Análisis: evolución mensual por alcance, emisiones por instalación y categoría, año base y metas de reducción.
+- Exportación a Excel y PDF, historial de auditoría de cada cambio y app móvil para terreno.
+
+**Facturas automáticas** (detalle en [`MAPA-facturas-automaticas.md`](MAPA-facturas-automaticas.md))
+- **Conexiones de envío:** un ERP, script, Zapier, Make o n8n envía las facturas con una llave secreta.
+- **Conexiones de lectura:** Huella lee las facturas de una base PostgreSQL del cliente con un usuario de solo
+  lectura, sin instalar nada del lado del cliente.
+- **Estado y sincronización:** panel por conexión con el último contacto, qué falta, qué cambió en la fuente y un
+  botón «Sincronizar».
+- **Procesamiento automático:** cada factura se convierte en registros calculados según las «Reglas de facturas»;
+  lo que no se puede registrar queda «por asignar» con el motivo.
+
+**Multiorganización y seguridad:** cada usuario ve solo los datos de su organización, con cuatro roles
+(administrador, analista, revisor y auditor), sesiones por cookie `HttpOnly` y protección contra CSRF y fuerza bruta.
+
+## Inicio rápido
+
+Requisitos: [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto,
+[.NET 10 SDK](https://dotnet.microsoft.com/download) y [Node.js](https://nodejs.org/) 20 o superior.
+En macOS: `brew install --cask dotnet-sdk` y `brew install node`.
+
+```bash
+git clone https://github.com/AE-Corp/HuellaCarbono.git
+cd HuellaCarbono
+./iniciar.sh
+```
+
+`iniciar.sh` levanta la base de datos (Docker), la API y el frontend, aplica las migraciones y deja los registros en
+`logs/`. Se detiene con Ctrl+C; `./iniciar.sh --ayuda` muestra las opciones.
+
+Abre <http://localhost:5173> e ingresa con el **usuario demo** (solo desarrollo): `demo@local` /
+`Demo-huella-2025`. También puedes pulsar **Crear cuenta**: se crea una organización vacía con tu usuario como
+administrador y el período del año en curso.
+
+| Servicio | Dirección |
+|---|---|
+| Aplicación web | <http://localhost:5173> |
+| API | <http://localhost:5080> (salud: `/salud`) |
+| PostgreSQL | `localhost:5432`, base `huella`, usuario `postgres` / `dev` |
+
+## Instalación paso a paso
+
+Si prefieres levantar cada pieza por separado:
+
+**1. Base de datos.** En una base vacía, Docker aplica todos los scripts de `db/` en orden (`01` a `21`).
+```bash
+docker compose up -d
+docker exec pg-huella psql -U postgres -d huella -c "select count(*) from registro_actividad;"   # debe devolver 4
+```
+Para empezar de cero: `docker compose down -v && docker compose up -d`.
+
+**2. API** (en `http://localhost:5080`, entorno Development). En el log debe aparecer `Usuario demo listo: demo@local`.
+```bash
+dotnet run --project src/HuellaCarbono.Api
+```
+
+**3. Frontend** (en otra terminal). El proxy de Vite reenvía `/api` a la API, así que no hace falta configurar CORS.
+```bash
+cd web
+npm install
+npm run dev
+```
+
+**Si ya tenías una base creada:** los scripts de `db/` solo corren solos en una base vacía. Todas las migraciones son
+idempotentes, así que basta con aplicarlas todas de nuevo (`iniciar.sh` aplica en cada arranque la `03` y de la `12`
+en adelante):
+```bash
+for f in db/0[3-9]_*.sql db/[12][0-9]_*.sql; do
+  docker exec -i pg-huella psql -U postgres -d huella -v ON_ERROR_STOP=1 < "$f" || break
+done
+```
+
+<details>
+<summary>Qué agrega cada migración</summary>
+
+| Script | Qué agrega |
+|---|---|
+| `01_schema.sql`, `02_seed.sql` | Esquema base y datos de ejemplo del usuario demo |
+| `03_auth.sql` | Usuarios, contraseñas y roles |
+| `04_auditoria.sql` | Índices del historial de cambios |
+| `05`–`08` | Factores oficiales (ver «Factores de emisión») |
+| `09_combustion_por_combustible.sql` | Combustión móvil por tipo de combustible: diésel, gasolina, GLP y gas natural |
+| `10_factores_organizacion.sql` | Factores propios de cada organización |
+| `11_mantenimiento_catalogo.sql` | Funciones para mantener el catálogo común (guía en `docs/catalogo-comun.md`) |
+| `12_logo_organizacion.sql` | Logo de la organización. **Obligatoria**: sin ella falla el ingreso |
+| `13_conexiones.sql` | Conexiones con herramientas externas |
+| `14_reglas_asignacion.sql` | Reglas para convertir facturas en registros |
+| `15_recepcion_facturas.sql` | Facturas recibidas de herramientas conectadas, con el archivo original |
+| `16_metas_reduccion.sql` | Metas de reducción (una por alcance y año objetivo) |
+| `17_evidencias.sql` | Evidencias adjuntas a los registros |
+| `18_inventario_fuente.sql` | Inventario que informa cada fuente externa (estado de sincronización) |
+| `19_solicitud_sincronizacion.sql` | Solicitudes del botón «Sincronizar» |
+| `20_conexion_lectura.sql` | Conexiones en las que Huella lee la base de datos del cliente |
+| `21_procesamiento_facturas.sql` | Estado de cada factura recibida y su vínculo con los registros que creó |
+
+</details>
+
+## Pruebas
+
+```bash
+dotnet test           # API y motor
+cd web && npm run build   # tipos y compilación del frontend
+```
+Son 478 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 197 unitarias de la API
+(`HuellaCarbono.Api.Tests`: importación, exportación, lectura de DTE, reglas, revisión, metas, evidencias, red
+permitida…) y 254 de integración (`HuellaCarbono.Api.Integracion`).
+
+Las de integración necesitan el PostgreSQL corriendo: crean una base temporal con los scripts de `db/` y la borran
+al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
+`Host=localhost;Port=5433;Username=postgres;Password=dev`).
 
 ## Factores de emisión
-Los factores vienen de fuentes oficiales, cargadas por las migraciones de `db/`:
+
+Los factores vienen de fuentes oficiales y los cargan las migraciones de `db/`:
 
 | Fuente | Cubre | Script |
 |---|---|---|
@@ -17,217 +138,103 @@ Los factores vienen de fuentes oficiales, cargadas por las migraciones de `db/`:
 | UPME (Colombia), MITECO (España), SEMARNAT/RENE (México), MIEM (Uruguay) | Electricidad de red | `07_factores_electricidad_latam_es.sql` |
 | Valores entregados por el usuario | Perú | `08_factores_peru.sql` |
 
-> **Perú está sin verificar:** sus factores no se han contrastado con el MINAM. No los uses para reportar hasta reemplazarlos por el valor oficial.
+> [!WARNING]
+> **Los factores de Perú no están verificados** contra el MINAM. No los uses para reportar hasta reemplazarlos por
+> el valor oficial.
 
-Los factores de `db/02_seed.sql` son solo datos de ejemplo para el usuario demo. Cada organización puede agregar
-sus propios factores (página «Factores de emisión»); el catálogo común se mantiene con `docs/catalogo-comun.md`.
+Los factores de `db/02_seed.sql` son solo datos de ejemplo. Cada organización puede agregar sus propios factores
+(página «Factores de emisión»); el catálogo común se mantiene con [`docs/catalogo-comun.md`](docs/catalogo-comun.md).
 
-## Requisitos (macOS)
-- Docker Desktop abierto
-- .NET 10 SDK: `brew install --cask dotnet-sdk` (verifica con `dotnet --version`)
-- Node.js 20 o superior: `brew install node` (verifica con `node --version`)
+## Usuarios y roles
 
-## Paso a paso
-
-**1. Descomprimir y entrar a la carpeta**
-```bash
-unzip HuellaCarbono.zip && cd HuellaCarbono
-```
-
-**2. Base de datos** (en una base nueva aplica automáticamente todos los scripts de `db/`, del `01` al `14`, en orden)
-```bash
-docker rm -f pg-huella 2>/dev/null   # elimina el contenedor creado a mano antes, si existe
-docker compose up -d
-docker exec pg-huella psql -U postgres -d huella -c "select count(*) from registro_actividad;"
-```
-Debe devolver `4`. Para reiniciar desde cero: `docker compose down -v && docker compose up -d`.
-
-**Si ya tenías la base creada** (los scripts de `db/` solo corren solos en una base vacía), aplica las migraciones
-del `03` al `17`. Todas son idempotentes: se pueden repetir sin problema, así que basta con correr todas:
-```bash
-for f in db/0[3-9]_*.sql db/1[0-7]_*.sql; do
-  docker exec -i pg-huella psql -U postgres -d huella -v ON_ERROR_STOP=1 < "$f" || break
-done
-```
-
-| Script | Qué agrega |
-|---|---|
-| `03_auth.sql` | Usuarios, contraseñas y roles |
-| `04_auditoria.sql` | Índices del historial de cambios |
-| `05`–`08` | Factores oficiales (ver «Factores de emisión») |
-| `09_combustion_por_combustible.sql` | Combustión móvil por tipo de combustible: diésel, gasolina, GLP y gas natural |
-| `10_factores_organizacion.sql` | Factores propios de cada organización |
-| `11_mantenimiento_catalogo.sql` | Funciones para mantener el catálogo común (guía en `docs/catalogo-comun.md`) |
-| `12_logo_organizacion.sql` | Logo de la organización. **Obligatoria**: sin ella falla el ingreso |
-| `13_conexiones.sql` | Conexiones con herramientas externas (página «Conexiones») |
-| `14_reglas_asignacion.sql` | Reglas para convertir facturas en registros (página «Reglas de facturas») |
-| `15_recepcion_facturas.sql` | Entregas: facturas recibidas de herramientas conectadas, con el archivo original |
-| `16_metas_reduccion.sql` | Restricciones de las metas de reducción (una por alcance y año objetivo, porcentaje entre 0 y 100) |
-| `17_evidencias.sql` | Evidencias adjuntas a los registros: el archivo, su tipo, tamaño, quién lo subió y unicidad por hash |
-| `18_inventario_fuente.sql` | Inventario que informa cada fuente externa, para el estado de sincronización en «Conexiones» |
-| `19_solicitud_sincronizacion.sql` | Solicitudes del botón «Sincronizar» que cada herramienta toma al consultar |
-| `20_conexion_lectura.sql` | Conexiones en las que Huella lee la base de datos del cliente (tipo «lectura») |
-| `21_procesamiento_facturas.sql` | Estado de cada factura recibida y su vínculo con los registros que creó |
-
-`./iniciar.sh` solo aplica `03` y del `12` al `17` en cada arranque; las demás hay que aplicarlas a mano en una base existente.
-
-**3. Pruebas**
-```bash
-dotnet test
-```
-Deben pasar las 478 pruebas: 27 del motor (`HuellaCarbono.Motor.Tests`), 197 de exportación, importación, llaves
-de conexión, lectura de facturas electrónicas, reglas de asignación, flujo de revisión, metas y evidencias (`HuellaCarbono.Api.Tests`) y 254 de
-integración de la API (`HuellaCarbono.Api.Integracion`).
-Las de integración necesitan el PostgreSQL del paso 2 corriendo: crean una base temporal con los scripts de `db/`
-y la borran al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
-`Host=localhost;Port=5433;Username=postgres;Password=dev`).
-
-**4. Iniciar la API** (queda en `http://localhost:5080`, en entorno Development)
-```bash
-dotnet run --project src/HuellaCarbono.Api
-```
-En el log debe aparecer `Usuario demo listo: demo@local`. Si aparece «Faltan las columnas de usuarios», aplica la migración del paso 2.
-
-**5. Iniciar el frontend** (en otra terminal)
-```bash
-cd web
-npm install
-npm run dev
-```
-Abre `http://localhost:5173`.
-
-> **Atajo:** `./iniciar.sh` hace los pasos 2, 4 y 5 en un solo comando (base, API y frontend) y deja los registros
-> en `logs/`. Se detiene con Ctrl+C; `./iniciar.sh --ayuda` muestra las opciones.
-
-**6. Ingresar**
-- **Usuario demo** (solo desarrollo): `demo@local` con contraseña `Demo-huella-2025`. Tiene los datos de ejemplo.
-- O pulsa **Crear cuenta**: se crea una organización nueva, vacía, con tu usuario como administrador y el período
-  del año en curso. Para reportar otro año (por ejemplo el anterior o un año base), el administrador lo agrega desde «Inventario».
-
-## Usuarios, roles y datos propios
-Cada usuario pertenece a una organización y solo ve y modifica los datos de esa organización. Un recurso de otra organización responde como inexistente (404).
+Cada usuario pertenece a una organización y solo ve y modifica los datos de esa organización: un recurso de otra
+organización responde como inexistente (404).
 
 | Rol | Puede |
 |---|---|
-| Administrador | Todo lo del analista y del auditor, y además: crear períodos, cerrar y reabrir períodos, gestionar instalaciones, factores propios, datos y logo de la organización, usuarios, conexiones con herramientas externas y reglas de facturas |
-| Analista | Ver, agregar, importar (CSV/Excel), editar y eliminar registros, y calcular el período |
+| Administrador | Todo lo del analista y del auditor, y además: períodos (crear, cerrar, reabrir), instalaciones, factores propios, datos y logo de la organización, usuarios, conexiones y reglas de facturas |
+| Analista | Ver, agregar, importar, editar y eliminar registros, y calcular el período |
+| Revisor | Consultar el inventario y llevar el flujo de revisión: marcar como revisados, aprobar o rechazar con un motivo |
 | Auditor | Consultar el inventario y el «Historial de cambios» |
-| Revisor | Consultar el inventario y llevar el flujo de revisión: marcar registros como revisados, aprobarlos o rechazarlos con un motivo (vuelven a borrador) |
 
-- Un período **cerrado** no admite registros nuevos, importaciones, ediciones, eliminaciones ni cálculos. Solo un
-  administrador lo cierra o lo reabre, y reabrir exige un motivo.
-- **Revisión de registros:** borrador → revisado → aprobado, solo el revisor. Un registro revisado o aprobado se
-  puede rechazar con un motivo y vuelve a borrador. Uno aprobado no se edita ni se elimina hasta rechazarlo; editar uno revisado lo
-  devuelve a borrador. Cada paso queda en el historial. El revisor puede seleccionar varios registros
-  (casillas en la tabla) y marcarlos revisados o aprobarlos de una vez. El cierre del período no exige registros aprobados.
-- Solo se pueden editar o eliminar registros en borrador o revisados.
-- **Evidencias:** cada registro puede llevar archivos de respaldo (factura, boleta, foto del medidor, XML del DTE;
-  PDF, imágenes o XML hasta 10 MB, máximo 20). Todos los roles los ven y descargan, también desde «¿De dónde sale?»;
-  admin y analista los adjuntan con el período abierto, y los eliminan solo si el registro no está aprobado. Un
-  registro con evidencias no se puede eliminar.
-- **Análisis** (todos los roles): evolución mensual por alcance, emisiones por instalación y por categoría. Solo
-  cuentan los registros calculados; una factura que abarca dos meses se reparte según los días de cada uno.
-- **Año base y metas de reducción:** el administrador elige el año base (un año con período; una cuenta nueva parte
-  con el año en curso) y define metas por alcance o sobre el total («reducir 42 % al 2030»). «Análisis» compara cada
-  período con el año base y muestra si cada meta va en camino según una trayectoria lineal.
+- **Períodos:** uno cerrado no admite registros nuevos, importaciones, ediciones ni cálculos. Reabrirlo exige un
+  motivo.
+- **Revisión:** solo se editan o eliminan registros en borrador o revisados. Editar uno revisado lo devuelve a
+  borrador; uno aprobado no se toca hasta rechazarlo. El revisor puede revisar o aprobar varios a la vez.
+- **Evidencias:** PDF, imágenes o XML de hasta 10 MB (máximo 20 por registro). Un registro con evidencias no se
+  puede eliminar.
+- **Análisis:** solo cuentan los registros calculados; una factura que abarca dos meses se reparte según los días de
+  cada uno.
+- **Cuentas:** el administrador crea usuarios con una contraseña temporal que se cambia en el primer ingreso. No hay
+  recuperación por correo: un administrador la restablece. Siempre queda al menos un administrador activo.
+- **Historial:** cada cambio de usuarios, registros, cálculos, períodos, conexiones y reglas queda en `log_auditoria`
+  y se ve en «Historial de cambios», con descarga a Excel y PDF.
 
-- El administrador crea usuarios con una **contraseña temporal**: la persona debe cambiarla en su primer ingreso, antes de ver cualquier dato.
-- No hay recuperación por correo: si alguien olvida su contraseña, un administrador la restablece desde «Usuarios».
-- Siempre debe quedar al menos un administrador activo.
-- Al cambiar la contraseña, el rol o desactivar una cuenta, las sesiones abiertas de esa persona se cierran.
-- Cada cambio de usuarios, registros (crear, editar, eliminar), cálculos y períodos (crear, cerrar, reabrir) queda en
-  `log_auditoria` y se ve en «Historial de cambios», con descarga a Excel y PDF (nunca se guardan contraseñas).
+## Facturas automáticas
 
-## Conexiones con herramientas externas
-Un administrador autoriza a una herramienta (ERP, CRM, base de datos, script, Zapier, Make, n8n, Power Automate)
-a enviar datos a su organización desde **«Conexiones»**: crea la conexión, copia la URL y la llave secreta (se
-muestra una sola vez) y la configura en la herramienta. La herramienta envía la llave en la cabecera
-`Authorization: Bearer <llave>`; para probarla:
+### Conexiones de envío
+Un administrador crea la conexión en **«Conexiones»**, copia la URL y la llave secreta (se muestra una sola vez) y
+la configura en la herramienta, que envía cada factura (XML del SII o PDF) con la llave:
+
 ```bash
-curl -H "Authorization: Bearer hc_…" http://localhost:5080/entrada/ping
-```
-Responde con el nombre de la organización y de la conexión.
+curl -H "Authorization: Bearer hc_…" http://localhost:5080/entrada/ping      # prueba la llave
 
-- Solo se guarda el hash de la llave. Si se pierde o se filtra, **rótala** (la anterior deja de valer al instante)
-  o **revoca** la conexión (definitivo).
-- Las rutas `/entrada/*` solo aceptan llaves y el resto de la API solo acepta la sesión del navegador.
-- Límites: 10 conexiones activas por organización, 120 peticiones por minuto por conexión
-  (`Entrada:PeticionesPorMinuto`) y 30 llaves inválidas por minuto por IP (`Entrada:LlavesInvalidasPorMinuto`).
-- En producción fija la URL pública que se muestra al crear la conexión con `Entrada:UrlPublica`
-  (por ejemplo `https://huella.miempresa.cl`). Zapier o Make no pueden llegar a `localhost`: en desarrollo prueba
-  con curl o con n8n en tu equipo.
-- Lo que envíe cada conexión figura en el historial con el nombre de la conexión como autor.
-
-### Estado de la conexión y sincronización
-En «Conexiones» cada herramienta muestra si está **conectada** (usó la llave en las últimas 24 h) y si está
-**sincronizada**: «Ver estado» abre un panel con el último contacto, cuántas facturas de la fuente están al día en
-Huella, cuáles faltan, cuáles cambiaron en la fuente sin reenviarse, cuáles fueron rechazadas y las últimas
-entregas. Se actualiza solo cada 30 s. Huella no se conecta a la base del cliente: para comparar, la herramienta
-informa su inventario (clave `RUT/tipo/folio` y SHA-256 de cada archivo) en `POST /entrada/inventario`, por ejemplo
-al terminar cada envío, como hace `herramientas/erp-demo/enviar.sh`. Spec: `SPEC-estado-conexiones.md`.
-
-El botón **«Sincronizar»** (por conexión, en el panel o «Sincronizar todas») deja una solicitud: la herramienta la
-toma al consultar `POST /entrada/solicitud/tomar` cada pocos segundos, envía lo pendiente y avisa el resultado
-(`POST /entrada/solicitud/{id}/terminar`). El panel muestra el avance. Ejemplo: `herramientas/erp-demo/agente.sh`.
-
-### Conexiones de lectura: Huella lee la base del cliente
-Al crear una conexión se elige el tipo: **«La herramienta envía»** (llave, lo anterior) o **«Huella lee la base de
-datos»**. En la segunda, el cliente crea en su PostgreSQL una vista `huella_facturas (rut_emisor, tipo_dte, folio,
-xml, actualizada_en)` y un usuario que solo puede leerla; el admin ingresa los datos de acceso, aprieta «Probar
-conexión» y Huella lee sola cada hora (configurable de 15 min a 1 día) o al apretar «Sincronizar», sin instalar nada
-del lado del cliente. La contraseña se guarda cifrada (ASP.NET Data Protection) y nunca se devuelve.
-
-- En producción solo se aceptan bases accesibles desde internet: las direcciones privadas, locales y de metadatos de la
-  nube se rechazan (`Lectura:PermitirRedesPrivadas`, activado por defecto solo en desarrollo).
-- **Antes de producción** hay que persistir las llaves de Data Protection (cambio pendiente): si se pierden al
-  reiniciar el contenedor, se cierran las sesiones y las contraseñas guardadas ya no se pueden descifrar.
-- Para probar con `erp_demo`: tipo «Huella lee la base de datos», host `localhost`, puerto `5432`, base `erp_demo`,
-  usuario `huella_lector`, contraseña `lector-dev`.
-
-### Enviar facturas
-La herramienta envía cada factura (XML del SII, o PDF, que por ahora solo se guarda) a `POST /entrada/facturas`:
-```bash
 curl -H "Authorization: Bearer hc_…" -H "Content-Type: application/xml" -H "X-Archivo: factura-1001.xml" \
      --data-binary @factura-1001.xml http://localhost:5080/entrada/facturas
 ```
-También acepta `multipart/form-data` (campo de archivo, lo habitual en Make, Zapier o Power Automate) y JSON
-`{ "archivo": "f.xml", "contenidoBase64": "…" }`. Responde `201` con el N.º de entrega y los documentos leídos,
-o `422` si el archivo no es una factura (queda registrado igual). Reenviar el mismo archivo no duplica nada:
-devuelve la misma entrega con `repetida: true`. Máximo 2 MB por archivo. Ejemplo completo con una base de datos:
-`herramientas/erp-demo/enviar.sh`.
 
-### De la factura al registro (procesamiento automático)
-Cada factura que llega (por envío o por lectura) se convierte sola, en segundo plano, en registros de actividad
-según las «Reglas de facturas»: se crea el registro en borrador en el período del año del consumo, se calcula, la
-factura queda como evidencia y el historial muestra la conexión como autora. Si la factura cambia, se actualiza su
-registro (vuelve a borrador). Lo que no se puede registrar queda con el motivo en «Conexiones» → «Ver estado»:
-- **Por asignar:** falta la regla del proveedor o de la instalación, la unidad no sirve, no existe el período, o es
-  una nota de crédito o débito (se ajustan a mano).
-- **Rechazada:** período cerrado, el registro ya está aprobado, o la factura ya se registró a mano.
+- También acepta `multipart/form-data` (lo habitual en Make, Zapier o Power Automate) y JSON
+  `{ "archivo": "f.xml", "contenidoBase64": "…" }`. Máximo 2 MB por archivo.
+- Reenviar el mismo archivo no duplica nada.
+- Solo se guarda el hash de la llave. Si se pierde o se filtra, se **rota** o se **revoca**.
+- Las rutas `/entrada/*` solo aceptan llaves y el resto de la API solo la sesión del navegador.
+- Límites: 10 conexiones activas por organización, 120 peticiones por minuto por conexión y 30 llaves inválidas por
+  minuto por IP.
+- En producción, fija la URL pública con `Entrada:UrlPublica`.
 
-Al crear o cambiar una regla, crear o reabrir un período, o con «Reprocesar», esas facturas vuelven a procesarse.
+Specs: [`SPEC-conexiones.md`](SPEC-conexiones.md), [`SPEC-recepcion-facturas.md`](SPEC-recepcion-facturas.md).
 
-### Reglas de facturas
-En **«Reglas de facturas»** el administrador indica cómo convertir las facturas electrónicas de cada proveedor en
-registros: qué **categoría** son y qué **ítem** trae el consumo (por RUT del proveedor), y a qué **instalación**
-corresponden (por N.º de cliente, texto del ítem o dirección). Con **«Probar con una factura»** se sube un XML del
-SII y se ve qué registros se crearían o qué regla falta, sin guardar nada. Para probar con datos de ejemplo:
-`herramientas/erp-demo/` (base `erp_demo`, vista `factura_xml`).
+### Conexiones de lectura
+Con el tipo **«Huella lee la base de datos»**, el cliente crea en su PostgreSQL una vista
+`huella_facturas (rut_emisor, tipo_dte, folio, xml, actualizada_en)` y un usuario que solo puede leerla. El admin
+ingresa los datos de acceso, aprieta «Probar conexión», y Huella lee sola cada hora (de 15 min a 1 día) o al apretar
+«Sincronizar».
 
-La recepción automática de facturas se está construyendo por módulos: ver `MAPA-facturas-automaticas.md`.
+- Las lecturas son de solo lectura, con tiempo límite y un máximo de filas.
+- La contraseña se guarda cifrada y nunca se devuelve.
+- En producción solo se aceptan bases accesibles desde internet: se rechazan las direcciones privadas, locales y de
+  metadatos de la nube (`Lectura:PermitirRedesPrivadas`, activado solo en desarrollo).
 
-## Seguridad: qué incluye y qué falta
-Incluye: contraseñas con PBKDF2-SHA256 (600.000 iteraciones, sal aleatoria), sesión en cookie `HttpOnly` y `SameSite=Strict` (el JavaScript de la página nunca ve el token), cabecera obligatoria contra CSRF en toda petición que modifica datos, bloqueo de 15 minutos tras 5 intentos fallidos, límite de 10 intentos por minuto por IP en login/registro/cambio de clave, y mensajes de error idénticos para «correo inexistente» y «contraseña incorrecta».
+Spec: [`SPEC-conexion-lectura.md`](SPEC-conexion-lectura.md).
 
-Antes de publicarlo en internet:
-- Servirlo por **HTTPS** y cambiar `CookieSecurePolicy.SameAsRequest` por `Always` en `Program.cs`.
-- Desactivar el registro abierto con `"Auth": { "RegistroAbierto": false }` si no quieres cuentas nuevas públicas.
-- La contraseña del usuario demo es solo para desarrollo (no se crea fuera de Development). Cámbiala con `dotnet user-secrets set "Auth:ClaveDemo" "otra-clave-larga" --project src/HuellaCarbono.Api` o elimina ese usuario.
-- Falta: segundo factor (2FA), recuperación por correo, y cerrar sesión en el servidor (la cookie es independiente del servidor: «Cerrar sesión» la borra del navegador, pero una cookie copiada seguiría valiendo hasta 8 horas o hasta que cambie la contraseña o el rol de esa persona).
-- Detrás de un proxy, el límite por IP necesita configurar `ForwardedHeaders` para ver la IP real.
+### Estado, sincronización y procesamiento
+- **«Ver estado»** muestra el último contacto, cuántas facturas de la fuente están al día en Huella, cuáles faltan,
+  cuáles cambiaron sin reenviarse y las últimas entregas. En las conexiones de envío, la herramienta informa su
+  inventario en `POST /entrada/inventario`.
+- **«Sincronizar»** deja una solicitud: en las conexiones de lectura, Huella lee al instante; en las de envío, la
+  herramienta la toma al consultar `POST /entrada/solicitud/tomar`.
+- **Procesamiento automático:** cada factura se convierte en registros según las **«Reglas de facturas»** (categoría
+  e ítem por RUT del proveedor; instalación por N.º de cliente, ítem o dirección). El registro queda en borrador y
+  calculado, con la factura como evidencia y la conexión como autora en el historial. Si la factura cambia, se
+  actualiza su registro.
+- **Lo que no se puede registrar** queda **por asignar** (falta una regla o el período, o es una nota de crédito o
+  débito) o **rechazado** (período cerrado, registro ya aprobado o factura registrada a mano). Se reintenta al cambiar
+  las reglas o los períodos, o con «Reprocesar».
+- **«Probar con una factura»** (en «Reglas de facturas») muestra qué registros saldrían de un XML, sin guardar nada.
 
-## Probar la API con curl
-Toda petición que modifica datos exige la cabecera `X-Requested-With: huella-web`, y las rutas protegidas exigen la cookie de sesión:
+Spec: [`SPEC-estado-conexiones.md`](SPEC-estado-conexiones.md).
+
+### ERP de prueba
+[`herramientas/erp-demo/`](herramientas/erp-demo/README.md) crea la base `erp_demo`: un ERP ficticio con las facturas
+de 2025 de Demo SpA. Incluye ejemplos de las dos formas de conectarlo:
+- `enviar.sh` envía las facturas y `agente.sh` responde al botón «Sincronizar».
+- Para el modo lectura, usa `localhost:5432`, base `erp_demo`, usuario `huella_lector` / `lector-dev`.
+
+## API
+
+La API vive bajo `/api/v1` (sesión del navegador) y `/entrada` (llave de conexión). El diseño completo está en
+[`docs/api.md`](docs/api.md). Toda petición que modifica datos exige la cabecera `X-Requested-With: huella-web`:
+
 ```bash
 curl -c cookies.txt -X POST http://localhost:5080/api/v1/auth/login \
   -H "Content-Type: application/json" -H "X-Requested-With: huella-web" \
@@ -237,36 +244,65 @@ curl -b cookies.txt "http://localhost:5080/api/v1/registros?periodo=1"
 curl -b cookies.txt -X POST -H "X-Requested-With: huella-web" http://localhost:5080/api/v1/periodos/1/calcular
 curl -b cookies.txt "http://localhost:5080/api/v1/dashboard/resumen?periodo=1"
 ```
-Resultado esperado del resumen en una base nueva: Alcance 1 = 3,669 tCO2e, Alcance 2 = 1,234, Alcance 3 = 0,700, total 5,603.
-Si tu base no tiene las migraciones `05`–`09`, el resultado será distinto (usa solo los factores de ejemplo). Sin la cookie las rutas responden `401`.
+En una base nueva, el resumen da Alcance 1 = 3,669 tCO2e, Alcance 2 = 1,234 y Alcance 3 = 0,700 (total 5,603).
 
-## Problemas frecuentes
-- **`Connection refused` en el 5432:** Docker Desktop no está abierto o el contenedor no corre (`docker ps`). Si otro proceso usa el puerto (`lsof -i :5432`), cambia `"5432:5432"` por `"5433:5432"` en `docker-compose.yml` y `Port=5433` en `src/HuellaCarbono.Api/appsettings.json`.
-- **No puedo ingresar con el usuario demo:** comprueba que la API arrancó en Development (`Usuario demo listo` en el log) y que aplicaste `db/03_auth.sql` y `db/12_logo_organizacion.sql`. Si ya intentaste varias veces con una clave incorrecta, la cuenta se bloquea 15 minutos.
-- **El frontend dice «No se pudo conectar con la API»:** la API no está corriendo en el puerto 5080. Si cambiaste el puerto, actualiza el `proxy` en `web/vite.config.ts`.
-- **Error 404/405 en el frontend:** estás ejecutando una versión antigua de la API; reinicia la API con el código actual.
-- **Faltan categorías o factores (registros «sin factor»):** la base es anterior a las migraciones `05`–`10`; aplícalas (paso 2).
-- **Fallan las pruebas de integración con `Connection refused`:** el PostgreSQL no está corriendo (`docker compose up -d`) o está en otro puerto (`HUELLA_PG_PRUEBAS`).
-- **`vite: command not found`:** falta `npm install` dentro de `web/`.
-- **No resuelve el paquete `Npgsql` 10.\*:** en `HuellaCarbono.Api.csproj` cambia `Version="10.*"` por `"9.*"`.
-- **Puerto 5080 ocupado:** cambia la URL en `src/HuellaCarbono.Api/Program.cs` (`UseUrls`) y en `web/vite.config.ts`.
-- Los registros sin factor aplicable aparecen señalados en el panel y en `sinFactor` de la respuesta de `/calcular`.
+## Seguridad
 
-## Estructura
-- `db/` esquema, datos de ejemplo y migraciones (`01`–`17`, ver paso 2)
-- `src/HuellaCarbono.Motor` motor de cálculo (sin dependencias)
-- `src/HuellaCarbono.Api` API (Npgsql directo, sin ORM): `Seguridad/` (contraseñas, validaciones, sesión), `Datos/`,
-  `Endpoints/`, `Importacion/` (CSV/Excel), `Exportacion/` (Excel/PDF)
-- `tests/HuellaCarbono.Motor.Tests` pruebas del motor
-- `tests/HuellaCarbono.Api.Tests` pruebas de importación y exportación
-- `tests/HuellaCarbono.Api.Integracion` pruebas de la API contra una base PostgreSQL temporal
-- `web/` frontend (Vite + React + TypeScript)
-- `mobile/` app móvil (Expo)
-- `iniciar.sh` arranca base, API y frontend con un comando
-- `docs/dte.md` lectura de facturas electrónicas (DTE del SII) y cómo agregar muestras
-- `docs/api.md` diseño de la API (lo implementado es un subconjunto); `docs/catalogo-comun.md` mantenimiento del catálogo común de factores
+**Incluye:**
+- Contraseñas con PBKDF2-SHA256 (600.000 iteraciones, sal aleatoria).
+- Sesión en cookie `HttpOnly` y `SameSite=Strict`, y cabecera obligatoria contra CSRF.
+- Bloqueo de 15 minutos tras 5 intentos fallidos y límite de 10 intentos por minuto por IP.
+- Mensajes de error idénticos para «correo inexistente» y «contraseña incorrecta».
+- Llaves de conexión guardadas solo como hash y contraseñas de conexiones de lectura cifradas.
+- Bloqueo de redes internas en las conexiones de lectura.
+
+**Antes de publicarlo en internet:**
+- Servirlo por **HTTPS** y cambiar `CookieSecurePolicy.SameAsRequest` por `Always` en `Program.cs`.
+- **Persistir las llaves de ASP.NET Data Protection.** Hoy no se configuran; en un contenedor se perderían al
+  reiniciar, lo que cerraría las sesiones y dejaría ilegibles las contraseñas de las conexiones de lectura.
+- Desactivar el registro abierto con `"Auth": { "RegistroAbierto": false }` si no quieres cuentas públicas.
+- El usuario demo solo existe en Development. Cambia su contraseña con
+  `dotnet user-secrets set "Auth:ClaveDemo" "otra-clave-larga" --project src/HuellaCarbono.Api` o elimínalo.
+- Detrás de un proxy, configurar `ForwardedHeaders` para que el límite por IP vea la IP real.
+
+**Falta:** segundo factor (2FA), recuperación de contraseña por correo y cierre de sesión en el servidor (una cookie
+copiada sigue valiendo hasta 8 horas, o hasta que cambie la contraseña o el rol de esa persona).
+
+## Estructura del repositorio
+
+```
+db/                          esquema, datos de ejemplo y migraciones (01–21)
+src/HuellaCarbono.Motor/     motor de cálculo, sin dependencias
+src/HuellaCarbono.Api/       API: Endpoints/, Datos/, Seguridad/, Facturas/ (DTE, reglas, conexiones,
+                             procesamiento), Importacion/ (CSV/Excel), Exportacion/ (Excel/PDF)
+tests/                       pruebas del motor, unitarias de la API e integración contra PostgreSQL
+web/                         frontend (Vite + React + TypeScript)
+mobile/                      app móvil (Expo), ver mobile/README.md
+herramientas/erp-demo/       ERP ficticio para probar las conexiones
+docs/                        API (api.md), facturas electrónicas (dte.md), catálogo de factores (catalogo-comun.md)
+SPEC-*.md, MAPA-*.md         especificaciones de cada módulo y mapa de las facturas automáticas
+iniciar.sh                   arranca base, API y frontend con un comando
+```
 
 ## App móvil
-En `mobile/` está la app para iOS y Android (Expo) para el trabajo de terreno: consultar el inventario y
-registrar actividad. Cómo ejecutarla: `mobile/README.md`.
 
+En [`mobile/`](mobile/README.md) está la app para iOS y Android (Expo) para el trabajo de terreno: consultar el
+inventario y registrar actividad con la misma cuenta y la misma API que la web.
+
+## Problemas frecuentes
+
+- **`Connection refused` en el 5432:** Docker Desktop no está abierto o el contenedor no corre (`docker ps`). Si
+  otro proceso usa el puerto (`lsof -i :5432`), cambia `"5432:5432"` por `"5433:5432"` en `docker-compose.yml` y
+  `Port=5433` en `src/HuellaCarbono.Api/appsettings.json`.
+- **No puedo ingresar con el usuario demo:** comprueba que la API arrancó en Development (`Usuario demo listo` en el
+  log) y que la base tiene las migraciones `03` y `12`. Tras varios intentos fallidos, la cuenta se bloquea 15 minutos.
+- **«No se pudo conectar con la API» o errores 404/405 en el frontend:** la API no corre en el puerto 5080 o es una
+  versión antigua; reiníciala con el código actual.
+- **Registros «sin factor»:** la base es anterior a las migraciones `05`–`10`; aplícalas.
+- **Fallan las pruebas de integración con `Connection refused`:** el PostgreSQL no está corriendo
+  (`docker compose up -d`) o está en otro puerto (`HUELLA_PG_PRUEBAS`).
+- **`vite: command not found`:** falta `npm install` dentro de `web/`.
+- **Puerto 5080 ocupado:** cambia la URL en `src/HuellaCarbono.Api/Program.cs` (`UseUrls`) y el `proxy` de
+  `web/vite.config.ts`.
+- **Una factura no crea registros:** «Conexiones» → «Ver estado» muestra el motivo de cada una. Lo habitual es que
+  falte una regla en «Reglas de facturas» o que el período no exista o esté cerrado.
