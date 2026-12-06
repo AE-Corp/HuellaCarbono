@@ -80,6 +80,9 @@ public static class ExportadorPdf
                         return;
                     }
 
+                    cuerpo.Item().ShowOnce().Text($"{informe.ResumenEvidencias} La columna «Ev.» indica cuántos tiene cada registro.")
+                        .FontColor(TintaSuave);
+
                     cuerpo.Item().Element(e => TablaRegistros(e, informe, Kg));
 
                     cuerpo.Item().PaddingTop(10).Element(e => AnexoFuentes(e, informe));
@@ -188,18 +191,19 @@ public static class ExportadorPdf
                 cd.ConstantColumn(52);   // Estado
                 cd.ConstantColumn(70);   // Factor
                 cd.ConstantColumn(26);   // Fuente ([n], ver anexo)
+                cd.ConstantColumn(24);   // Evidencias adjuntas
                 cd.ConstantColumn(74);   // kg CO2e
             });
 
             // QuestPDF repite este encabezado en cada página.
             tabla.Header(h =>
             {
-                string[] titulos = ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "Factor", "Fte.", "kg CO2e"];
+                string[] titulos = ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "Factor", "Fte.", "Ev.", "kg CO2e"];
                 for (var i = 0; i < titulos.Length; i++)
                 {
                     var celda = h.Cell().Background(FondoEncabezado).BorderBottom(1.5f).BorderColor(Tinta)
                         .PaddingVertical(5).PaddingHorizontal(4);
-                    (i is 6 or 10 or 12 ? celda.AlignRight() : celda).Text(titulos[i]).SemiBold();
+                    (i is 6 or 10 or 12 or 13 ? celda.AlignRight() : celda).Text(titulos[i]).SemiBold();
                 }
             });
 
@@ -231,6 +235,10 @@ public static class ExportadorPdf
                         Celda(tabla.Cell()).AlignRight().Text("—").FontColor(TintaSuave);
                         Celda(tabla.Cell()).Text("");
                     }
+                    if (r.Evidencias > 0)
+                        Celda(tabla.Cell()).AlignRight().Text(r.Evidencias.ToString(c));
+                    else
+                        Celda(tabla.Cell()).AlignRight().Text("—").FontColor(TintaSuave);
                     if (r.KgCo2e is { } valor)
                         Celda(tabla.Cell()).AlignRight().Text(kg(valor)).Medium();
                     else
@@ -238,13 +246,13 @@ public static class ExportadorPdf
                             .Text("Sin cálculo").SemiBold().FontColor(Colors.White);
                 }
 
-                tabla.Cell().ColumnSpan(11).Element(x => Subtotal(x, color))
+                tabla.Cell().ColumnSpan(12).Element(x => Subtotal(x, color))
                     .Text($"Subtotal {grupo.Nombre}").SemiBold().FontColor(color.Texto);
                 tabla.Cell().ColumnSpan(2).Element(x => Subtotal(x, color)).AlignRight()
                     .Text($"{kg(grupo.TCo2e * 1000)} kg").Bold().FontColor(color.Texto);
             }
 
-            tabla.Cell().ColumnSpan(11).Element(Total).Text("Total del período").SemiBold();
+            tabla.Cell().ColumnSpan(12).Element(Total).Text("Total del período").SemiBold();
             tabla.Cell().ColumnSpan(2).Element(Total).AlignRight().Text($"{kg(informe.TotalTCo2e * 1000)} kg CO2e").Bold();
         });
     }

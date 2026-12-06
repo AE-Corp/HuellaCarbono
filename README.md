@@ -121,9 +121,9 @@ done
 dotnet test           # API y motor
 cd web && npm run build   # tipos y compilación del frontend
 ```
-Son 488 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 197 unitarias de la API
+Son 492 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 200 unitarias de la API
 (`HuellaCarbono.Api.Tests`: importación, exportación, lectura de DTE, reglas, revisión, metas, evidencias, red
-permitida…) y 264 de integración (`HuellaCarbono.Api.Integracion`).
+permitida…) y 265 de integración (`HuellaCarbono.Api.Integracion`).
 
 Las de integración necesitan el PostgreSQL corriendo: crean una base temporal con los scripts de `db/` y la borran
 al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo

@@ -39,7 +39,8 @@ public static class RepoInforme
             "select r.id, c.alcance::text, c.nombre, i.nombre, r.fecha_inicio, r.fecha_fin, r.cantidad, r.unidad, " +
             "r.referencia_doc, r.estado::text, ce.kg_co2e, " +
             "f.descripcion, f.kg_co2e, f.unidad_actividad, f.organizacion_id is not null, " +
-            "ff.id, ff.nombre, ff.anio, ff.version, ff.url " +
+            "ff.id, ff.nombre, ff.anio, ff.version, ff.url, " +
+            "(select count(*) from evidencia ev where ev.registro_id = r.id)::int " +
             "from registro_actividad r " +
             "join instalacion i on i.id = r.instalacion_id and i.organizacion_id = @org " +
             "join categoria_emision c on c.id = r.categoria_id " +
@@ -67,7 +68,7 @@ public static class RepoInforme
                     r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
                     r.GetFieldValue<DateOnly>(4), r.GetFieldValue<DateOnly>(5), r.GetDecimal(6), r.GetString(7),
                     r.IsDBNull(8) ? null : r.GetString(8), r.GetString(9),
-                    r.IsDBNull(10) ? null : r.GetDecimal(10), factor));
+                    r.IsDBNull(10) ? null : r.GetDecimal(10), factor, r.GetInt32(20)));
             }
         }
 

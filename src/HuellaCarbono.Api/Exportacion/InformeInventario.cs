@@ -14,7 +14,8 @@ public sealed record FilaInforme(
     string? ReferenciaDoc,
     string Estado,
     decimal? KgCo2e,    // null = sin cálculo vigente
-    FactorInforme? Factor = null);  // factor del cálculo vigente (null = sin cálculo)
+    FactorInforme? Factor = null,   // factor del cálculo vigente (null = sin cálculo)
+    int Evidencias = 0);            // documentos de respaldo adjuntos al registro
 
 public sealed record FuenteInforme(int Id, string Nombre, int Anio, string Version, string? Url);
 
@@ -83,6 +84,25 @@ public sealed record InformeInventario(
     public decimal TotalTCo2e => Registros.Sum(r => r.KgCo2e ?? 0m) / 1000m;
 
     public int SinCalculo => Registros.Count(r => r.KgCo2e is null);
+
+    // Registros con al menos un documento de respaldo adjunto.
+    public int ConEvidencia => Registros.Count(r => r.Evidencias > 0);
+
+    // «3 de 5 registros tienen documentos de respaldo adjuntos (7 archivos).»
+    public string ResumenEvidencias
+    {
+        get
+        {
+            var total = Registros.Count;
+            var archivos = Registros.Sum(r => r.Evidencias);
+            if (archivos == 0)
+                return total == 1 ? "El registro no tiene documentos de respaldo adjuntos."
+                    : $"Ninguno de los {total} registros tiene documentos de respaldo adjuntos.";
+            var verbo = ConEvidencia == 1 ? "tiene" : "tienen";
+            return $"{ConEvidencia} de {total} {(total == 1 ? "registro" : "registros")} {verbo} documentos de respaldo " +
+                   $"adjuntos ({(archivos == 1 ? "1 archivo" : $"{archivos} archivos")}).";
+        }
+    }
 
     public static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-CL");
 

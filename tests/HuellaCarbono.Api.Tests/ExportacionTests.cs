@@ -15,9 +15,9 @@ public class ExportacionTests
         new("Diésel", kg, unidad, propio, fuente);
 
     private static FilaInforme Fila(long id, string alcance, decimal? kg, string? referencia = "FAC-001",
-        FactorInforme? factor = null) => new(
+        FactorInforme? factor = null, int evidencias = 0) => new(
         id, alcance, $"Categoría {alcance}", "Planta Norte",
-        new DateOnly(2025, 1, 1), new DateOnly(2025, 1, 31), 1000m, "l", referencia, "borrador", kg, factor);
+        new DateOnly(2025, 1, 1), new DateOnly(2025, 1, 31), 1000m, "l", referencia, "borrador", kg, factor, evidencias);
 
     private static InformeInventario Informe(params FilaInforme[] filas) => new(
         "Acme", 2025, false, new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero), filas);
@@ -52,6 +52,43 @@ public class ExportacionTests
         Assert.Equal(1m, informe.TotalTCo2e);
         Assert.Equal(1, informe.SinCalculo);
         Assert.Equal(2, informe.PorAlcance[0].Registros);
+    }
+
+    // --- Evidencias ---
+
+    [Fact]
+    public void ResumenDeEvidenciasCuentaRegistrosYArchivos()
+    {
+        Assert.Equal("2 de 3 registros tienen documentos de respaldo adjuntos (5 archivos).",
+            Informe(Fila(1, "1", 1m, evidencias: 1), Fila(2, "1", 1m), Fila(3, "2", 1m, evidencias: 4)).ResumenEvidencias);
+        Assert.Equal("1 de 2 registros tiene documentos de respaldo adjuntos (1 archivo).",
+            Informe(Fila(1, "1", 1m, evidencias: 1), Fila(2, "1", 1m)).ResumenEvidencias);
+        Assert.Equal("Ninguno de los 2 registros tiene documentos de respaldo adjuntos.",
+            Informe(Fila(1, "1", 1m), Fila(2, "1", 1m)).ResumenEvidencias);
+        Assert.Equal("El registro no tiene documentos de respaldo adjuntos.", Informe(Fila(1, "1", 1m)).ResumenEvidencias);
+    }
+
+    [Fact]
+    public void ExcelTraeLaCantidadDeEvidenciasPorRegistroYElResumen()
+    {
+        using var libro = AbrirExcel(Informe(Fila(1, "1", 1m, evidencias: 2), Fila(2, "1", 1m)));
+        var hoja = libro.Worksheet("Registros");
+
+        Assert.Equal("Evidencias", hoja.Cell(1, 15).GetString());
+        Assert.Equal(XLDataType.Number, hoja.Cell(2, 15).DataType);
+        Assert.Equal(2d, hoja.Cell(2, 15).GetDouble());
+        Assert.Equal(0d, hoja.Cell(3, 15).GetDouble());   // cero, no vacío: se puede filtrar «sin respaldo»
+
+        var resumen = libro.Worksheet("Resumen").CellsUsed().Select(c => c.GetString());
+        Assert.Contains("1 de 2 registros tiene documentos de respaldo adjuntos (2 archivos).", resumen);
+    }
+
+    [Fact]
+    public void PdfConEvidenciasNoFalla()
+    {
+        var bytes = ExportadorPdf.Generar(Informe(Fila(1, "1", 1m, evidencias: 3), Fila(2, "2", null), Fila(3, "3", 2m, evidencias: 120)));
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
     }
 
     // --- Formato ---
@@ -103,7 +140,7 @@ public class ExportacionTests
 
         Assert.Equal("N.º", hoja.Cell(1, 1).GetString());
         Assert.Equal("kg CO2e", hoja.Cell(1, 11).GetString());
-        Assert.Equal("Fuente", hoja.Row(1).Cells(true).Last().GetString());
+        Assert.Equal("Evidencias", hoja.Row(1).Cells(true).Last().GetString());
         Assert.Equal(3, hoja.LastRowUsed()!.RowNumber());
 
         // Las cifras van como números (no texto) para poder sumarlas en Excel.

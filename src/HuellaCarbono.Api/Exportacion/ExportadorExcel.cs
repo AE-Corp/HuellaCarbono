@@ -13,10 +13,10 @@ public static class ExportadorExcel
 
     private static readonly string[] Encabezados =
         ["N.º", "Alc.", "Categoría", "Instalación", "Desde", "Hasta", "Cantidad", "Unidad", "Documento", "Estado", "kg CO2e",
-         "Factor (kg CO2e/unidad)", "Unidad del factor", "Fuente"];
+         "Factor (kg CO2e/unidad)", "Unidad del factor", "Fuente", "Evidencias"];
 
     // Columnas del factor en la hoja Registros (después de kg CO2e).
-    private const int ColFactor = 12, ColUnidadFactor = 13, ColFuente = 14;
+    private const int ColFactor = 12, ColUnidadFactor = 13, ColFuente = 14, ColEvidencias = 15;
 
     private static XLColor C(string hex) => XLColor.FromHtml(hex);
 
@@ -134,8 +134,15 @@ public static class ExportadorExcel
             siguiente += 2;
         }
 
-        hoja.Cell(siguiente, 1).Value = "El detalle de cada registro está en la hoja Registros; " +
-                                        "las fuentes de los factores, en la hoja Fuentes.";
+        if (informe.Registros.Count > 0)
+        {
+            hoja.Range(siguiente, 1, siguiente, ColUltima).Merge().Value = informe.ResumenEvidencias;
+            hoja.Cell(siguiente, 1).Style.Alignment.SetIndent(1);
+            siguiente += 2;
+        }
+
+        hoja.Cell(siguiente, 1).Value = "El detalle de cada registro (con su cantidad de evidencias) está en la hoja " +
+                                        "Registros; las fuentes de los factores, en la hoja Fuentes.";
         hoja.Cell(siguiente, 1).Style.Font.SetItalic().Font.SetFontColor(C(Paleta.TintaSuave));
 
         Impresion(hoja, informe, horizontal: false);
@@ -162,6 +169,7 @@ public static class ExportadorExcel
         hoja.Cell(1, 7).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         hoja.Cell(1, 11).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         hoja.Cell(1, ColFactor).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+        hoja.Cell(1, ColEvidencias).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         hoja.Cell(1, 2).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
         var fila = 2;
@@ -185,6 +193,7 @@ public static class ExportadorExcel
                 hoja.Cell(fila, ColUnidadFactor).Value = InformeInventario.UnidadVisible(f.Unidad);
                 hoja.Cell(fila, ColFuente).Value = $"[{informe.RefFuente(r)}] {f.Fuente.Nombre} ({f.Fuente.Anio})";
             }
+            hoja.Cell(fila, ColEvidencias).Value = r.Evidencias;
             fila++;
         }
 
@@ -201,6 +210,8 @@ public static class ExportadorExcel
             hoja.Range(2, 11, ultima, 11).Style.NumberFormat.Format = FormatoKg;
             hoja.Range(2, ColFactor, ultima, ColFactor).Style.NumberFormat.Format = FormatoFactor;
             hoja.Range(2, ColUnidadFactor, ultima, ColFuente).Style.Font.SetFontColor(C(Paleta.TintaSuave));
+            // Sin respaldo: el 0 queda en gris claro para que resalten los que sí tienen.
+            hoja.Range(2, ColEvidencias, ultima, ColEvidencias).Style.NumberFormat.Format = "0;-0;[Color15]0";
             hoja.Range(1, 1, ultima, Encabezados.Length).SetAutoFilter();
             hoja.Rows(2, ultima).Height = 18;
         }

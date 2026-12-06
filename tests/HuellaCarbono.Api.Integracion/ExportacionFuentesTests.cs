@@ -50,6 +50,28 @@ public class ExportacionFuentesTests(ApiConBaseDePrueba api)
     }
 
     [Fact]
+    public async Task ElExcelCuentaLasEvidenciasDeCadaRegistro()
+    {
+        var admin = await api.CuentaNuevaAsync();
+        var periodo = await PeriodoCalculadoAsync(admin);
+        var registro = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/registros?periodo={periodo}"))[0].GetProperty("id").GetInt64();
+        foreach (var texto in new[] { "uno", "dos" })
+            (await admin.PostAsJsonAsync($"/api/v1/registros/{registro}/evidencias", new
+            {
+                nombre = $"{texto}.pdf",
+                contenidoBase64 = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"%PDF-1.7\n{texto}\n%%EOF")),
+            })).EnsureSuccessStatusCode();
+
+        using var libro = await ExcelAsync(admin, periodo);
+        Assert.Equal(2d, libro.Worksheet("Registros").Cell(2, 15).GetDouble());
+        Assert.Contains("1 de 1 registro tiene documentos de respaldo adjuntos (2 archivos).",
+            libro.Worksheet("Resumen").CellsUsed().Select(c => c.GetString()));
+
+        var pdf = await admin.GetByteArrayAsync($"/api/v1/periodos/{periodo}/exportar?formato=pdf");
+        Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdf, 0, 5));
+    }
+
+    [Fact]
     public async Task UnPeriodoCerradoIndicaLaFechaDeCierre()
     {
         var admin = await api.CuentaNuevaAsync();
