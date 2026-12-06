@@ -19,7 +19,7 @@ let alExpirar: (() => void) | null = null;
 export const avisarSesionExpirada = (fn: (() => void) | null) => { alExpirar = fn; };
 
 // La sesión es la misma cookie HttpOnly que usa la web: el sistema del teléfono la guarda y la envía sola.
-async function pedir<T>(ruta: string, init?: { method?: string; body?: unknown }): Promise<T> {
+async function llamar(ruta: string, init?: { method?: string; body?: unknown }): Promise<Response> {
   let respuesta: Response;
   try {
     respuesta = await fetch(`${URL_API}/api/v1${ruta}`, {
@@ -49,6 +49,11 @@ async function pedir<T>(ruta: string, init?: { method?: string; body?: unknown }
     if (respuesta.status === 401 && !ruta.startsWith("/auth/login")) alExpirar?.();
     throw new ErrorApi(respuesta.status, mensaje);
   }
+  return respuesta;
+}
+
+async function pedir<T>(ruta: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  const respuesta = await llamar(ruta, init);
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
 }
@@ -78,7 +83,26 @@ export const api = {
   importar: (periodo: number, archivo: ArchivoImportacion) =>
     pedir<{ loteId: number; creados: number }>(`/periodos/${periodo}/importar`,
       { method: "POST", body: cuerpoImportacion(archivo, true) }),
+
+  informe: pedirInforme,
 };
+
+// Informe del período en Excel o PDF (el mismo de la web), con el nombre de archivo que propone la API.
+export type FormatoInforme = "pdf" | "xlsx";
+async function pedirInforme(periodo: number, formato: FormatoInforme): Promise<{ bytes: Uint8Array; nombre: string }> {
+  const respuesta = await llamar(`/periodos/${periodo}/exportar?formato=${formato}`);
+  return { bytes: new Uint8Array(await respuesta.arrayBuffer()), nombre: nombreDescarga(respuesta, `inventario-emisiones.${formato}`) };
+}
+
+// filename* (RFC 5987, admite tildes) antes que filename.
+function nombreDescarga(respuesta: Response, porDefecto: string): string {
+  const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
+  const extendido = /filename\*=(?:UTF-8'')?([^;]+)/i.exec(disposicion)?.[1];
+  if (extendido) {
+    try { return decodeURIComponent(extendido.trim().replace(/^"|"$/g, "")); } catch { /* mal codificado: se usa filename */ }
+  }
+  return /filename="?([^";]+)"?/i.exec(disposicion)?.[1]?.trim() || porDefecto;
+}
 
 // Un CSV viaja como texto; un .xlsx, en base64.
 export type ArchivoImportacion = { nombre: string; formato: "csv" | "xlsx"; contenido: string };

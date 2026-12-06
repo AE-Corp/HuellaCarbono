@@ -169,6 +169,7 @@ api.MapOrganizacion();
 api.MapMetas();
 api.MapConexiones();
 api.MapReglas();
+api.MapEntregas();
 app.MapEntrada();
 
 if (app.Environment.IsDevelopment())

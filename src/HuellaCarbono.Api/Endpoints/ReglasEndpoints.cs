@@ -233,8 +233,14 @@ public static class ReglasEndpoints
         try { bytes = Convert.FromBase64String(d.ContenidoBase64); }
         catch (FormatException) { return Resp.Error(400, "archivo_invalido", "El archivo no llegó completo. Vuelve a cargarlo."); }
 
+        return Results.Ok(await ProbarAsync(ds, user.Usuario().OrganizacionId, bytes));
+    }
+
+    // Lee el XML y aplica las reglas actuales sin guardar nada. También lo usa el panel de entregas para explicar
+    // qué le falta a una factura recibida.
+    internal static async Task<object> ProbarAsync(NpgsqlDataSource ds, long org, byte[] bytes)
+    {
         var lectura = LectorDte.Leer(bytes);
-        var org = user.Usuario().OrganizacionId;
         var contexto = await RepoReglas.CargarContextoAsync(ds, org);
         var categorias = new Dictionary<int, string>();
         await using (var cmd = ds.Comando("select id, nombre from categoria_emision"))
@@ -280,11 +286,11 @@ public static class ReglasEndpoints
                 ignorados = a.Ignorados.Select(i => new { linea = i.Linea, nombre = i.Nombre }),
             };
         });
-        return Results.Ok(new
+        return new
         {
-            documentos,
+            documentos = documentos.ToList(),
             errores = lectura.Errores.Select(e => new { codigo = e.Codigo, mensaje = e.Mensaje, indice = e.Indice, campo = e.Campo }),
-        });
+        };
     }
 
     private static async Task<bool> InstalacionDeLaOrganizacionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long id, long org)

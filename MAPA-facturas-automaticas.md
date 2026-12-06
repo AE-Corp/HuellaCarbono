@@ -27,7 +27,7 @@ registro de actividad calculado y auditado. Conectar una herramienta debe ser co
 | `reglas-asignacion` | Reglas del admin para deducir categoría, unidad e instalación de una factura (API + pantalla) | — | implementado |
 | `recepcion-facturas` | `POST /entrada/facturas`: recibe el archivo, evita duplicados por hash, guarda el documento y la entrega con su estado | `conexiones` | implementado |
 | `procesamiento-automatico` | Lee, asigna, crea/actualiza el registro, calcula, audita; rechaza conflictos; deja «por asignar» lo que no tiene regla | `recepcion-facturas`, `lector-dte`, `reglas-asignacion` | implementado (05/12/2026) |
-| `panel-entregas` | Pantalla del admin: copiar URL/llave con ejemplos (curl, n8n, Make, Power Automate), lista de entregas, resolver «por asignar» | `conexiones`, `procesamiento-automatico` | pendiente |
+| `panel-entregas` | Pantalla del admin: copiar URL/llave con ejemplos (curl, n8n, Make, Power Automate), lista de entregas, resolver «por asignar» | `conexiones`, `procesamiento-automatico` | implementado (06/12/2026): «Facturas recibidas» (`#/entregas`, `EntregasEndpoints.cs`) y el estado por conexión (`SPEC-estado-conexiones.md`) |
 
 **Orden de construcción:** `conexiones`, `lector-dte`, `reglas-asignacion` (en paralelo) → `recepcion-facturas`
 → `procesamiento-automatico` → `panel-entregas`.

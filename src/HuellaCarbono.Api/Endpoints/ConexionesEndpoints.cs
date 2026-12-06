@@ -289,7 +289,7 @@ public static class ConexionesEndpoints
     }
 
     // Panel de estado de una conexión: contacto, entregas recibidas y sincronización con la fuente.
-    private static async Task<IResult> Estado(long id, ClaimsPrincipal user, NpgsqlDataSource ds)
+    private static async Task<IResult> Estado(long id, ClaimsPrincipal user, NpgsqlDataSource ds, HttpRequest req, IConfiguration config)
     {
         var org = user.Usuario().OrganizacionId;
         string nombre, tipo;
@@ -337,6 +337,7 @@ public static class ConexionesEndpoints
             prefijo,
             activa,
             ultimoUso,
+            urlBase = UrlBase(req, config),
             estadoConexion = EstadoConexion(activa, ultimoUso, infoLectura),
             lectura = infoLectura,
             entregas,

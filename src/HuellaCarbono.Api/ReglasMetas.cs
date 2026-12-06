@@ -21,12 +21,12 @@ public static class ReglasMetas
         return null;
     }
 
-    // Fracción de la reducción que debería llevarse en `anio` (0 en el año base, 1 desde el año objetivo).
-    // null antes del año base: la meta todavía no aplica.
+    // Fracción de la reducción que debería llevarse en `año` (0 en el año base, 1 desde el año objetivo).
+    // null antes del año base, la meta aun no aplicaria
     public static decimal? Avance(int anioBase, int anioObjetivo, int anio) =>
         anio < anioBase ? null : Math.Min(1m, (decimal)(anio - anioBase) / (anioObjetivo - anioBase));
 
-    // Emisiones máximas esperadas en `anio` para ir en camino a la meta (mismas unidades que `emisionesBase`).
+    // Emisiones máximas esperadas en `año` para ir en camino a la meta (mismas unidades que `emisionesBase`).
     public static decimal? Esperado(decimal emisionesBase, int anioBase, int anioObjetivo, decimal porcentaje, int anio) =>
         Avance(anioBase, anioObjetivo, anio) is { } avance ? emisionesBase * (1 - porcentaje / 100m * avance) : null;
 }

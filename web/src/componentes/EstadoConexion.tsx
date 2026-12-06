@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { formatoFechaHoraCorta, formatoHace } from "../formato";
+import { EjemplosEnvio } from "./EjemplosEnvio";
 import type { ConexionHerramienta, EstadoConexionDetalle, EstadoContacto, EstadoDocumentoFuente, SolicitudSincronizacion, TipoConexion } from "../tipos";
 
 // Estado de una conexión: si la herramienta está en contacto y si lo que tiene la fuente coincide con lo que
@@ -204,6 +205,12 @@ export function EstadoConexion({ conexionId }: { conexionId: number }) {
             {" · "}llave <code>{datos.prefijo}…</code>
           </p>
         )}
+        {datos.tipo === "envio" && datos.activa && (
+          <details className="ejemplos__desplegable" open={datos.estadoConexion === "nunca"}>
+            <summary>Cómo enviar facturas</summary>
+            <EjemplosEnvio urlBase={datos.urlBase} />
+          </details>
+        )}
         {datos.estadoConexion === "sin_contacto" && (
           <p className="mensaje mensaje--aviso">
             Hace más de un día que la herramienta no se comunica. Revisa que siga funcionando y que use la llave actual.
@@ -325,11 +332,20 @@ export function EstadoConexion({ conexionId }: { conexionId: number }) {
             ))}
           </ul>
         )}
+        {(f.porAsignar > 0 || f.rechazadas > 0) && (
+          <p className="estado-conexion__detalle">
+            <a href={`#/entregas?conexion=${datos.id}&estado=por_resolver`}>Resolver en «Facturas recibidas»</a>:
+            muestra qué regla falta y la crea con los datos de la factura.
+          </p>
+        )}
         {aviso && <p className="mensaje mensaje--ok" role="status">{aviso}</p>}
       </section>
 
       <section className="estado-conexion__bloque" aria-labelledby="ec-entregas">
-        <h3 id="ec-entregas" className="estado-conexion__titulo">Entregas recibidas</h3>
+        <div className="estado-conexion__cabecera">
+          <h3 id="ec-entregas" className="estado-conexion__titulo">Entregas recibidas</h3>
+          {datos.entregas.total > 0 && <a href={`#/entregas?conexion=${datos.id}`}>Ver todas</a>}
+        </div>
         <p className="estado-conexion__detalle">
           {plural(datos.entregas.total, "entrega", "entregas")} con {plural(datos.entregas.documentos, "documento", "documentos")}
           {" · "}{datos.entregas.recibidas} recibidas · {datos.entregas.sinLeer} sin leer · {datos.entregas.rechazadas} rechazadas

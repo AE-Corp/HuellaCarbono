@@ -944,3 +944,33 @@ h1, h2, p { margin: 0; }
 .estado-conexion__problemas li { padding: 0.5rem 0; }
 .estado-conexion__problemas li + li { border-top: 1px solid var(--linea); }
 .estado-conexion__problemas .estado-conexion__detalle { margin-top: 0.25rem; }
+
+/* Facturas recibidas (panel de entregas) */
+.entregas__filtro-conexion { width: 14rem; }
+.entregas__filtro-texto { width: 18rem; }
+.entregas__archivo { display: block; overflow-wrap: anywhere; }
+.entregas__archivo + .estado { margin-top: 0.25rem; }
+.entregas__documento + .entregas__documento { margin-top: 0.5rem; }
+.entregas__documento-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.entregas__detalle { margin: 0.2rem 0 0; font-size: 0.875rem; color: var(--tinta-suave); max-width: 42rem; }
+.entregas__panel { display: flex; flex-direction: column; gap: 1rem; }
+.entregas__datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; margin: 0; }
+.entregas__datos dt { font-size: 0.8125rem; color: var(--tinta-suave); }
+.entregas__datos dd { margin: 0; overflow-wrap: anywhere; }
+.entregas__subtitulo { margin: 0 0 0.5rem; font-size: 1rem; }
+.entregas__estado-doc { padding: 0.5rem 0; }
+.entregas__estado-doc + .entregas__estado-doc { border-top: 1px solid var(--linea); }
+.entregas__panel .mensaje ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+@media (max-width: 640px) {
+  .entregas__filtro-conexion, .entregas__filtro-texto { width: 100%; }
+}
+
+/* Ejemplos de envío de facturas */
+.ejemplos { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; }
+.ejemplos__codigo { display: flex; gap: 0.5rem; align-items: flex-start; }
+.ejemplos__codigo pre { flex: 1; min-width: 0; }
+.ejemplos__pasos { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9375rem; }
+.ejemplos__pasos .ejemplos__codigo { margin-top: 0.4rem; }
+.ejemplos__pasos code { overflow-wrap: anywhere; }
+.ejemplos__desplegable summary { cursor: pointer; font-weight: 600; }
+.ejemplos__desplegable summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }

@@ -1,8 +1,12 @@
 # Huella Carbono · app móvil (iOS y Android)
 
 App para el trabajo de terreno: ingresar con la misma cuenta de la web, ver el inventario del período
-(total y desglose por alcance) y agregar, editar o eliminar registros de actividad. Usa la misma API que la web;
-lo demás (factores, instalaciones, usuarios, historial, importación, cierre) sigue en la versión web.
+(total y desglose por alcance), agregar, editar o eliminar registros de actividad, importar Excel o CSV y
+descargar el informe del período en PDF o Excel (menú ☰). Usa la misma API que la web; lo demás (factores,
+instalaciones, usuarios, historial, cierre) sigue en la versión web.
+
+El informe descargado es el mismo de la web. Se abre la hoja de compartir del sistema para abrirlo, guardarlo en
+Archivos o Drive, o enviarlo (usa `expo-sharing`; en un build nativo existente hay que reconstruir la app).
 
 Hecha con Expo (SDK 58) y Expo Router. Las pantallas están en `src/app/`.
 

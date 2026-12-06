@@ -53,7 +53,15 @@ export const ko: Textos = {
     idioma: "언어",
     idiomaSistema: "시스템",
     importar: "Excel 또는 CSV 가져오기",
+    descargarPdf: "PDF 보고서 다운로드",
+    descargarExcel: "Excel 보고서 다운로드",
     salir: "로그아웃",
+  },
+
+  informe: {
+    preparando: (formato) => `${formato} 보고서를 준비하는 중…`,
+    error: "보고서를 다운로드하지 못했습니다.",
+    sinCompartir: "이 기기에서는 파일을 공유할 수 없습니다.",
   },
 
   inventario: {

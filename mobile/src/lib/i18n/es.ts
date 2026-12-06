@@ -55,7 +55,15 @@ export const es = {
     idioma: "Idioma",
     idiomaSistema: "Sistema",
     importar: "Importar Excel o CSV",
+    descargarPdf: "Descargar informe PDF",
+    descargarExcel: "Descargar informe Excel",
     salir: "Cerrar sesión",
+  },
+
+  informe: {
+    preparando: (formato: string) => `Preparando el informe ${formato}…`,
+    error: "No se pudo descargar el informe.",
+    sinCompartir: "Este dispositivo no permite compartir archivos.",
   },
 
   inventario: {

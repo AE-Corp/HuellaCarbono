@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRef } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { FormatoInforme } from "@/lib/api";
 import { NOMBRE_IDIOMA, usePreferenciaIdioma, useTextos, type PreferenciaIdioma } from "@/lib/idioma";
 import { usePreferenciaTema, type PreferenciaTema } from "@/lib/preferenciaTema";
 import { useTema } from "@/lib/tema";
@@ -19,10 +20,12 @@ type Props = {
   onCerrar: () => void;
   // null: la opción no se muestra (sin permiso de escritura o período cerrado).
   onImportar: (() => void) | null;
+  // null: no hay período para descargar.
+  onDescargar: ((formato: FormatoInforme) => void) | null;
   onSalir: () => void;
 };
 
-export function MenuPrincipal({ visible, onCerrar, onImportar, onSalir }: Props) {
+export function MenuPrincipal({ visible, onCerrar, onImportar, onDescargar, onSalir }: Props) {
   const t = useTema();
   const insets = useSafeAreaInsets();
   const tx = useTextos();
@@ -86,6 +89,12 @@ export function MenuPrincipal({ visible, onCerrar, onImportar, onSalir }: Props)
 
         {onImportar && (
           <Opcion icono="document-attach-outline" texto={tx.menu.importar} onPress={elegir(onImportar)} />
+        )}
+        {onDescargar && (
+          <>
+            <Opcion icono="document-text-outline" texto={tx.menu.descargarPdf} onPress={elegir(() => onDescargar("pdf"))} />
+            <Opcion icono="grid-outline" texto={tx.menu.descargarExcel} onPress={elegir(() => onDescargar("xlsx"))} />
+          </>
         )}
         <Opcion icono="log-out-outline" texto={tx.menu.salir} onPress={elegir(onSalir)} />
       </View>

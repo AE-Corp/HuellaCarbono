@@ -25,6 +25,7 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
       { ruta: "#/usuarios", texto: "Usuarios", icono: "usuarios", roles: ["admin"] },
       { ruta: "#/conexiones", texto: "Conexiones", icono: "traza", roles: ["admin"] },
       { ruta: "#/reglas", texto: "Reglas de facturas", icono: "calcular", roles: ["admin"] },
+      { ruta: "#/entregas", texto: "Facturas recibidas", icono: "bandeja", roles: ["admin"] },
     ],
   },
 ];
@@ -35,7 +36,7 @@ const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
 export function Marco({ children, minima = false }: { children: ReactNode; minima?: boolean }) {
   const { usuario, salir } = useSesion();
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const ruta = window.location.hash || "#/";
+  const ruta = (window.location.hash || "#/").split("?")[0];
 
   useEffect(() => {
     if (!menuAbierto) return;

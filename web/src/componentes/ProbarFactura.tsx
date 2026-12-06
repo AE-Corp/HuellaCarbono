@@ -74,7 +74,7 @@ export function ProbarFactura({ crearReglaProveedor, crearReglaInstalacion, reca
             </p>
           ))}
           {resultado.documentos.map((d) => (
-            <Documento key={d.indice} documento={d}
+            <DocumentoProbadoTarjeta key={d.indice} documento={d}
               crearReglaProveedor={crearReglaProveedor} crearReglaInstalacion={crearReglaInstalacion} />
           ))}
         </div>
@@ -83,7 +83,7 @@ export function ProbarFactura({ crearReglaProveedor, crearReglaInstalacion, reca
   );
 }
 
-function Documento({ documento: d, crearReglaProveedor, crearReglaInstalacion }: Props & { documento: DocumentoProbado }) {
+export function DocumentoProbadoTarjeta({ documento: d, crearReglaProveedor, crearReglaInstalacion }: Props & { documento: DocumentoProbado }) {
   const listo = d.registros.length > 0;
   const itemConUnidad = d.items.find((i) => i.unidad);
   return (

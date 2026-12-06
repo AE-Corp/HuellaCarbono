@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Dialogo } from "./componentes/Dialogo";
+import { EjemplosEnvio } from "./componentes/EjemplosEnvio";
 import { FormLectura } from "./componentes/FormLectura";
 import { CONTACTO, EstadoConexion, EtiquetaSincronizacion } from "./componentes/EstadoConexion";
 import { Icono } from "./componentes/Icono";
@@ -309,7 +310,8 @@ export default function Conexiones() {
         <p className="ayuda">
           La herramienta envía la llave en la cabecera <code>Authorization: Bearer &lt;llave&gt;</code>. Para probarla,
           llama a <code>GET /entrada/ping</code>: responde con el nombre de tu organización. Para ver la sincronización,
-          la herramienta informa qué facturas tiene en <code>POST /entrada/inventario</code>.
+          la herramienta informa qué facturas tiene en <code>POST /entrada/inventario</code>. Lo que llega se ve en{" "}
+          <a href="#/entregas">Facturas recibidas</a>.
         </p>
       </section>
 
@@ -399,6 +401,10 @@ export default function Conexiones() {
             <Copiable etiqueta="Llave secreta" valor={panel.llave.llave} />
             <Copiable etiqueta="Prueba con curl"
               valor={`curl -H "Authorization: Bearer ${panel.llave.llave}" ${panel.llave.urlBase}/ping`} />
+            <details className="ejemplos__desplegable" open>
+              <summary>Cómo enviar facturas</summary>
+              <EjemplosEnvio urlBase={panel.llave.urlBase} llave={panel.llave.llave} />
+            </details>
             <div className="formulario__acciones">
               <button type="button" className="boton boton--ancho" onClick={cerrar}>Ya la guardé</button>
             </div>

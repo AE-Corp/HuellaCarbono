@@ -8,9 +8,10 @@ import { Boton } from "@/componentes/Boton";
 import { LogoOrganizacion } from "@/componentes/LogoOrganizacion";
 import { MenuPrincipal } from "@/componentes/MenuPrincipal";
 import { Mensaje } from "@/componentes/Mensaje";
-import { api } from "@/lib/api";
+import { api, type FormatoInforme } from "@/lib/api";
 import { fechaVisible, formatoCantidad, formatoKg, formatoTonelada, unidadVisible } from "@/lib/formato";
 import { textos, useTextos, type Textos } from "@/lib/idioma";
+import { descargarInforme } from "@/lib/informe";
 import { puedeEscribir, useSesion } from "@/lib/sesion";
 import { useTema, type Tema } from "@/lib/tema";
 import type { CodigoAlcance, Periodo, Registro, Resumen } from "@/lib/tipos";
@@ -34,6 +35,7 @@ export default function Inventario() {
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [calculando, setCalculando] = useState(false);
+  const [descargando, setDescargando] = useState<FormatoInforme | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -129,6 +131,21 @@ export default function Inventario() {
     }
   }
 
+  // El informe es el mismo de la web: lo que se ve en el inventario, con factores y fuentes.
+  async function descargar(formato: FormatoInforme) {
+    if (!periodo || descargando) return;
+    setDescargando(formato);
+    setAviso(null);
+    setError(null);
+    try {
+      await descargarInforme(periodo.id, formato);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tx.informe.error);
+    } finally {
+      setDescargando(null);
+    }
+  }
+
   function confirmarSalida() {
     Alert.alert(tx.inventario.salirTitulo, tx.inventario.salirPregunta, [
       { text: tx.comun.cancelar, style: "cancel" },
@@ -180,6 +197,12 @@ export default function Inventario() {
 
       {error ? <Mensaje tipo="error" texto={error} /> : null}
       {aviso ? <Mensaje tipo="ok" texto={aviso} /> : null}
+      {descargando && (
+        <View style={estilos.descargando} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={t.tinta} />
+          <Text style={{ color: t.tinta, fontSize: 15 }}>{tx.informe.preparando(descargando === "pdf" ? "PDF" : "Excel")}</Text>
+        </View>
+      )}
 
       {escribe && periodo && !periodo.bloqueado && pendientes > 0 && (
         <Tarjeta t={t}>
@@ -218,6 +241,7 @@ export default function Inventario() {
       }} />
 
       <MenuPrincipal visible={menuAbierto} onCerrar={() => setMenuAbierto(false)} onSalir={confirmarSalida}
+        onDescargar={periodo ? descargar : null}
         onImportar={escribe && periodo && !periodo.bloqueado ? () => {
           setAviso(null);
           router.push({ pathname: "/importar", params: { periodoId: String(periodo.id), anio: String(periodo.anio) } });
@@ -345,6 +369,7 @@ const estilos = StyleSheet.create({
   totalUnidad: { fontSize: 18, fontWeight: "600" },
   barra: { height: 10, borderRadius: 5, overflow: "hidden", flexDirection: "row" },
   seccion: { fontSize: 17, fontWeight: "700", marginTop: 6 },
+  descargando: { flexDirection: "row", alignItems: "center", gap: 10 },
   insignia: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   flotante: { position: "absolute", left: 16, right: 16 },
   botonFlotante: { shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },

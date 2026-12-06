@@ -344,6 +344,8 @@ export type EstadoConexionDetalle = {
   lectura: InfoLectura | null;
   activa: boolean;
   ultimoUso: string | null;
+  // Dirección para /entrada/* (la de los ejemplos de envío).
+  urlBase: string;
   estadoConexion: EstadoContacto;
   entregas: { total: number; recibidas: number; sinLeer: number; rechazadas: number; documentos: number };
   ultimasEntregas: { id: number; archivo: string; estado: "recibida" | "sin_leer" | "rechazada"; recibidaEn: string; documentos: number }[];
@@ -449,4 +451,43 @@ export type InformeImportacion = {
   totalErrores: number;
   errores: ErrorImportacion[];
   resumen: { categoria: string; unidad: string; filas: number; cantidad: number }[];
+};
+
+// Panel de entregas: lo recibido por las conexiones y qué pasó con cada factura.
+export type FiltroEntregas =
+  | "por_resolver" | "en_cola" | "procesado" | "por_asignar" | "rechazado" | "reemplazado" | "sin_leer" | "archivo_rechazado";
+export type EstadoDocumentoRecibido = "pendiente" | "procesado" | "por_asignar" | "rechazado" | "reemplazado";
+export type MotivoPendiente = { codigo: string; mensaje: string; linea: number | null; item: string | null };
+export type DocumentoRecibido = {
+  id: number;
+  indice: number;
+  clave: string;
+  rutEmisor: string;
+  tipoDte: number;
+  folio: number;
+  fechaEmision: string;
+  estado: EstadoDocumentoRecibido;
+  motivos: MotivoPendiente[];
+  resultado: string | null;
+  procesadoEn: string | null;
+  registros: number[];
+};
+export type EntregaRecibida = {
+  id: number;
+  conexionId: number;
+  conexion: string;
+  archivo: string;
+  tipoContenido: string;
+  tamano: number;
+  estado: "recibida" | "sin_leer" | "rechazada";
+  errores: { codigo: string; mensaje: string; indice: number | null; campo: string | null }[];
+  recibidaEn: string;
+  documentos: DocumentoRecibido[];
+};
+export type ListaEntregas = {
+  total: number;
+  pagina: number;
+  tamano: number;
+  resumen: Record<FiltroEntregas | "todas", number>;
+  entregas: EntregaRecibida[];
 };

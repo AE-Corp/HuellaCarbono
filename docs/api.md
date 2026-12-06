@@ -103,7 +103,7 @@ Administración (solo admin, sesión + cabecera CSRF):
 | PUT | `/conexiones/{id}/lectura` | Edita el acceso (clave vacía = se mantiene). Prueba antes de guardar; 400 con el código del error |
 | POST | `/conexiones/{id}/revocar` | Definitivo. 409 si ya estaba revocada |
 | POST | `/conexiones/{id}/sincronizar` | Botón «Sincronizar»: 201 solicitud `{ id, estado: pendiente, solicitadaEn, solicitadaPor, tomadaEn, terminadaEn, mensaje }`; si ya hay una abierta (`pendiente`/`en_curso`), 200 con esa. 409 `conexion_revocada` |
-| GET | `/conexiones/{id}/estado` | Panel de estado: `{ id, nombre, prefijo, activa, ultimoUso, estadoConexion, entregas: { total, recibidas, sinLeer, rechazadas, documentos }, ultimasEntregas: [{ id, archivo, estado, recibidaEn, documentos }], sincronizacion, ultimaSolicitud, facturas: { totales: { pendientes, procesadas, porAsignar, rechazadas, registros }, problemas: [{ clave, estado, motivos: [{ codigo, mensaje, linea, item }], procesadoEn, entregaId }] } }` |
+| GET | `/conexiones/{id}/estado` | Panel de estado: `{ id, nombre, prefijo, activa, ultimoUso, urlBase, estadoConexion, entregas: { total, recibidas, sinLeer, rechazadas, documentos }, ultimasEntregas: [{ id, archivo, estado, recibidaEn, documentos }], sincronizacion, ultimaSolicitud, facturas: { totales: { pendientes, procesadas, porAsignar, rechazadas, registros }, problemas: [{ clave, estado, motivos: [{ codigo, mensaje, linea, item }], procesadoEn, entregaId }] } }` |
 
 `estadoConexion`: `conectada` (contacto en las últimas 24 h), `sin_contacto`, `nunca` o `revocada`.
 En una conexión de lectura: `conectada` (última lectura correcta), `error`, `nunca` o `revocada`; además `tipo`
@@ -162,6 +162,15 @@ Solo admin (sesión + cabecera CSRF).
 Motivos pendientes: `sin_regla_proveedor`, `sin_instalacion`, `instalacion_ambigua`, `sin_cantidad`,
 `cantidad_no_positiva`, `unidad_desconocida`, `unidad_no_aplicable`. Historial: entidades `regla_proveedor` y
 `regla_instalacion`. Eliminar una instalación usada por reglas → 409 `tiene_reglas`.
+
+## Facturas recibidas (panel de entregas)
+Solo admin (sesión).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/entregas?conexion=&estado=&buscar=&pagina=1&tamano=25` | Lo recibido por las conexiones, de lo más reciente a lo más antiguo (`tamano` máx. 100). `estado`: `por_resolver` (archivo rechazado o alguna factura por asignar o rechazada), `en_cola`, `procesado`, `por_asignar`, `rechazado`, `reemplazado`, `sin_leer`, `archivo_rechazado`; otro valor → 400 `filtro_invalido`. `buscar` coincide con el nombre del archivo, la clave o el folio. `{ total, pagina, tamano, resumen: { todas, por_resolver, … }, entregas: [{ id, conexionId, conexion, archivo, tipoContenido, tamano, estado, errores, recibidaEn, documentos: [{ id, indice, clave, rutEmisor, tipoDte, folio, fechaEmision, estado, motivos, resultado, procesadoEn, registros: [id] }] }] }`. `resumen` cuenta con los filtros de conexión y texto, sin el de estado |
+| GET | `/entregas/{id}/archivo` | El archivo tal como llegó, siempre como descarga (`nosniff`). 404 si es de otra organización |
+| GET | `/entregas/{id}/diagnostico` | Aplica las reglas actuales al archivo, sin guardar nada (misma respuesta que `/reglas/probar`). 409 `sin_leer` para un PDF |
 
 ## Convenciones
 - Errores: `{ "codigo": "...", "mensaje": "...", "detalle": [...] }`.

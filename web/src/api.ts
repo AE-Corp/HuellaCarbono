@@ -1,7 +1,7 @@
 import type {
   Categoria, ConexionHerramienta, DatosLectura, EstadoConexionDetalle, LlaveNueva, PruebaLectura, SolicitudSincronizacion, Reglas, DatosReglaProveedor, DatosReglaInstalacion, ResultadoPrueba, DatosInstalacion, InformeImportacion, DiagnosticoCierre, EdicionRegistro, EdicionUsuario, EstadoRegistro, FactorEmision, FiltroAuditoria, Instalacion,
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
-  ComparacionAnioBase, Evidencia, MetaReduccion, Metas, PanelCategorias, PanelInstalaciones, ResultadoCalculo, Resumen, SerieMensual, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg,
+  ComparacionAnioBase, Evidencia, MetaReduccion, Metas, PanelCategorias, PanelInstalaciones, ResultadoCalculo, Resumen, SerieMensual, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg, FiltroEntregas, ListaEntregas,
 } from "./tipos";
 
 export class ErrorApi extends Error {
@@ -129,6 +129,17 @@ export const api = {
     pedir<{ id: number; nombre: string; tipo: "lectura" }>("/api/v1/conexiones", enviar("POST", { nombre, tipo: "lectura", lectura })),
   probarLectura: (datos: DatosLectura) => pedir<PruebaLectura>("/api/v1/conexiones/probar-lectura", enviar("POST", datos)),
   editarLectura: (id: number, datos: DatosLectura) => pedir<{ id: number }>(`/api/v1/conexiones/${id}/lectura`, enviar("PUT", datos)),
+  entregas: (f: { conexion?: number | null; estado?: FiltroEntregas | null; buscar?: string; pagina?: number; tamano?: number }) => {
+    const q = new URLSearchParams();
+    if (f.conexion) q.set("conexion", String(f.conexion));
+    if (f.estado) q.set("estado", f.estado);
+    if (f.buscar?.trim()) q.set("buscar", f.buscar.trim());
+    if (f.pagina) q.set("pagina", String(f.pagina));
+    if (f.tamano) q.set("tamano", String(f.tamano));
+    return pedir<ListaEntregas>(`/api/v1/entregas?${q}`);
+  },
+  diagnosticoEntrega: (id: number) => pedir<ResultadoPrueba>(`/api/v1/entregas/${id}/diagnostico`),
+  descargarEntrega: (id: number, nombre: string) => pedirArchivo(`/api/v1/entregas/${id}/archivo`, nombre),
   reprocesarFacturas: () => pedir<{ reintentados: number }>("/api/v1/conexiones/reprocesar-facturas", { method: "POST" }),
   sincronizarConexion: (id: number) =>
     pedir<SolicitudSincronizacion>(`/api/v1/conexiones/${id}/sincronizar`, { method: "POST" }),

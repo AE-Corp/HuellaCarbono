@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Analisis from "./Analisis";
 import Conexiones from "./Conexiones";
 import Cuenta from "./Cuenta";
+import Entregas from "./Entregas";
 import Historial from "./Historial";
 import { Inicio } from "./componentes/Inicio";
 import Ingresar from "./Ingresar";
@@ -40,12 +41,14 @@ const TITULOS: Record<string, string> = {
   "#/usuarios": "Usuarios",
   "#/conexiones": "Conexiones con herramientas",
   "#/reglas": "Reglas de facturas",
+  "#/entregas": "Facturas recibidas",
   "#/historial": "Historial de cambios",
   "#/cuenta": "Mi cuenta",
 };
 
 export default function App() {
-  const ruta = useRuta();
+  // Lo que va después de «?» son filtros de la página (#/entregas?estado=por_resolver), no otra ruta.
+  const ruta = useRuta().split("?")[0];
   const { usuario, cargando } = useSesion();
 
   useEffect(() => {
@@ -81,6 +84,8 @@ export default function App() {
       return usuario?.rol === "admin" ? <Usuarios /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/conexiones":
       return usuario?.rol === "admin" ? <Conexiones /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
+    case "#/entregas":
+      return usuario?.rol === "admin" ? <Entregas /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/reglas":
       return usuario?.rol === "admin" ? <Reglas /> : <Redirigir a={usuario ? "#/inventario" : "#/ingresar"} />;
     case "#/historial":

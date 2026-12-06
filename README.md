@@ -27,6 +27,8 @@ Expo (app móvil) · xUnit.
   botón «Sincronizar».
 - **Procesamiento automático:** cada factura se convierte en registros calculados según las «Reglas de facturas»;
   lo que no se puede registrar queda «por asignar» con el motivo.
+- **Facturas recibidas:** lista de todo lo que llegó, con filtros, el archivo original y, para lo «por asignar», la
+  regla que falta, que se crea desde ahí con los datos de la factura.
 
 **Multiorganización y seguridad:** cada usuario ve solo los datos de su organización, con cuatro roles
 (administrador, analista, revisor y auditor), sesiones por cookie `HttpOnly` y protección contra CSRF y fuerza bruta.
@@ -119,9 +121,9 @@ done
 dotnet test           # API y motor
 cd web && npm run build   # tipos y compilación del frontend
 ```
-Son 478 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 197 unitarias de la API
+Son 488 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 197 unitarias de la API
 (`HuellaCarbono.Api.Tests`: importación, exportación, lectura de DTE, reglas, revisión, metas, evidencias, red
-permitida…) y 254 de integración (`HuellaCarbono.Api.Integracion`).
+permitida…) y 264 de integración (`HuellaCarbono.Api.Integracion`).
 
 Las de integración necesitan el PostgreSQL corriendo: crean una base temporal con los scripts de `db/` y la borran
 al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
@@ -217,6 +219,10 @@ ingresa los datos de acceso, aprieta «Probar conexión», y Huella lee sola cad
   débito) o **rechazado** (período cerrado, registro ya aprobado o factura registrada a mano). Se reintenta al cambiar
   las reglas o los períodos, o con «Reprocesar».
 - **«Probar con una factura»** (en «Reglas de facturas») muestra qué registros saldrían de un XML, sin guardar nada.
+- **«Facturas recibidas»** lista cada archivo recibido y qué pasó con cada factura (registrada, en cola, por asignar,
+  rechazada), con filtros por estado, conexión y folio. «Resolver» aplica las reglas actuales al archivo, muestra qué
+  falta y abre la regla ya rellenada; al guardarla, la factura se procesa sola. El original se puede descargar.
+- **Ejemplos de envío** para curl, n8n, Make y Power Automate en el panel de la llave nueva y en «Ver estado».
 
 ### ERP de prueba
 [`herramientas/erp-demo/`](herramientas/erp-demo/README.md) crea la base `erp_demo`: un ERP ficticio con las facturas
@@ -281,7 +287,8 @@ iniciar.sh                   arranca base, API y frontend con un comando
 ## App móvil
 
 En [`mobile/`](mobile/README.md) está la app para iOS y Android (Expo) para el trabajo de terreno: consultar el
-inventario y registrar actividad con la misma cuenta y la misma API que la web.
+inventario, registrar actividad y descargar el informe en PDF o Excel, con la misma cuenta y la misma API que la
+web.
 
 ## Problemas frecuentes
 
