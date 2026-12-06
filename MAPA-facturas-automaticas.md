@@ -23,7 +23,7 @@ registro de actividad calculado y auditado. Conectar una herramienta debe ser co
 | Id | Responsabilidad | Depende de | Estado |
 |---|---|---|---|
 | `conexiones` | Conexiones por organización: URL + llave secreta (se muestra una vez, se guarda en hash), rotar, revocar, autenticación por llave y límite de envíos | — | implementado |
-| `lector-dte` | Biblioteca pura: XML DTE → emisor, receptor, tipo, folio, fechas e ítems con cantidad y unidad | — | implementado; faltan muestras reales |
+| `lector-dte` | Biblioteca pura: XML DTE → emisor, receptor, tipo, folio, fechas e ítems con cantidad y unidad | — | implementado (muestras generadas; las reales quedan para más adelante) |
 | `reglas-asignacion` | Reglas del admin para deducir categoría, unidad e instalación de una factura (API + pantalla) | — | implementado |
 | `recepcion-facturas` | `POST /entrada/facturas`: recibe el archivo, evita duplicados por hash, guarda el documento y la entrega con su estado | `conexiones` | implementado |
 | `procesamiento-automatico` | Lee, asigna, crea/actualiza el registro, calcula, audita; rechaza conflictos; deja «por asignar» lo que no tiene regla | `recepcion-facturas`, `lector-dte`, `reglas-asignacion` | implementado (05/12/2026) |
@@ -32,7 +32,13 @@ registro de actividad calculado y auditado. Conectar una herramienta debe ser co
 **Orden de construcción:** `conexiones`, `lector-dte`, `reglas-asignacion` (en paralelo) → `recepcion-facturas`
 → `procesamiento-automatico` → `panel-entregas`.
 
-## Preguntas abiertas de la iniciativa
-- Notas de crédito y débito (DTE 61/56): por ahora quedan «por asignar» con el folio que corrigen (ajuste manual).
-- Muestras reales de XML DTE de los proveedores (electricidad, combustible, gas) para `lector-dte`.
+## Preguntas de la iniciativa (resueltas)
+- Notas de crédito y débito (DTE 61/56, 112/111): **se aplican solas** a la factura que corrigen (decisión del
+  06/12/2026, `AplicacionNotas.cs`, migración `db/22`). Según `CodRef`: 1 anula el documento referido (sus registros
+  se eliminan; una nota que anula otra nota la deja sin efecto); 2 corrige texto (sin cambios); 3 corrige montos: las
+  cantidades de sus ítems se restan (crédito) o suman (débito) al registro de la factura con la misma categoría,
+  instalación y unidad. Una nota que llega antes que su factura espera y se aplica cuando llega. Queda «por asignar»
+  si no indica qué corrige, si descuenta algo que la factura no tiene o si dejaría el consumo negativo.
+- Muestras reales de XML DTE de los proveedores: **no se harán por ahora** (decisión del 06/12/2026); `lector-dte`
+  sigue probado con muestras generadas.
 - Factura con varios ítems de consumo: un registro por categoría, instalación y unidad (como `MotorAsignacion`).

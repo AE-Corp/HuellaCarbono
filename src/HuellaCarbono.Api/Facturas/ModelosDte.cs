@@ -60,5 +60,7 @@ public static class TiposDte
         [112] = "Nota de crédito de exportación electrónica",
     };
 
+    public static bool Existe(int tipo) => Nombres.ContainsKey(tipo);
+
     public static string Nombre(int tipo) => Nombres.GetValueOrDefault(tipo, $"Documento tipo {tipo}");
 }

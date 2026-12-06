@@ -430,6 +430,9 @@
 .tema--lateral .tema__opcion { flex: 1; }
 
 /* Logo de la organización en lugar de las iniciales; fondo claro fijo porque muchos logos son oscuros o transparentes */
+/* Sin logo de la organización: la marca de Huella, en el mismo recuadro que tendría el logo. */
+.perfil__avatar--huella { border: 1px solid var(--linea); border-radius: var(--radio-1); background: var(--superficie); }
+.perfil__avatar--huella .marca-grafica { width: 1.5rem; height: 0.6rem; }
 .perfil__avatar--logo { padding: 2px; border: 1px solid var(--linea); border-radius: var(--radio-1); background: #fff; object-fit: contain; }
 
 /* Filtro de registros por estado de revisión, con la cantidad de cada uno */

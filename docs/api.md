@@ -160,7 +160,10 @@ Solo admin (sesión + cabecera CSRF).
 | POST | `/reglas/probar` | `{ archivo, contenidoBase64 }` (XML de DTE, máx. 2 MB). No guarda nada. `{ documentos: [{ clave, tipo, folio, emisor, receptor, items, registros, pendientes: [{ codigo, mensaje, linea, item }], ignorados }], errores }` |
 
 Motivos pendientes: `sin_regla_proveedor`, `sin_instalacion`, `instalacion_ambigua`, `sin_cantidad`,
-`cantidad_no_positiva`, `unidad_desconocida`, `unidad_no_aplicable`. Historial: entidades `regla_proveedor` y
+`cantidad_no_positiva`, `unidad_desconocida`, `unidad_no_aplicable`. Notas de crédito y débito: `nota_sin_referencia`,
+`factura_no_recibida`, `factura_en_cola`, `factura_por_asignar`, `nota_sin_coincidencia`, `ajuste_negativo`. En
+`/reglas/probar` una nota trae `nota: { corrige, codigoReferencia, efecto }` y no propone registros propios: al procesarla
+se aplica a la factura que corrige (CodRef 1 anula, 2 corrige texto, 3 resta o suma cantidades). Historial: entidades `regla_proveedor` y
 `regla_instalacion`. Eliminar una instalación usada por reglas → 409 `tiene_reglas`.
 
 ## Facturas recibidas (panel de entregas)

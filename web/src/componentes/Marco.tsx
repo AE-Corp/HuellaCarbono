@@ -3,6 +3,7 @@ import { ROLES } from "../formato";
 import { useSesion } from "../sesion";
 import type { Rol } from "../tipos";
 import { Icono, type NombreIcono } from "./Icono";
+import { LogoOrganizacion } from "./LogoOrganizacion";
 import { Marca } from "./Marca";
 import { SelectorTema } from "./SelectorTema";
 
@@ -53,7 +54,6 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
         .map((s) => ({ ...s, enlaces: s.enlaces.filter((e) => !e.roles || e.roles.includes(usuario.rol)) }))
         .filter((s) => s.enlaces.length > 0);
 
-  const iniciales = usuario.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
   return (
     <div className={menuAbierto ? "marco marco--menu-abierto" : "marco"}>
@@ -100,9 +100,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
         <div className="marco__pie">
           <SelectorTema className="tema--lateral" />
           <div className="perfil">
-            {usuario.organizacion.logo
-              ? <img className="perfil__avatar perfil__avatar--logo" src={usuario.organizacion.logo} alt="" />
-              : <span className="perfil__avatar" aria-hidden="true">{iniciales}</span>}
+            <LogoOrganizacion logo={usuario.organizacion.logo} />
             <p className="perfil__datos">
               <strong>{usuario.nombre}</strong>
               <span>{usuario.organizacion.nombre} · {ROLES[usuario.rol].nombre}</span>

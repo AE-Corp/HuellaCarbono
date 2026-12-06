@@ -112,6 +112,7 @@ done
 | `19_solicitud_sincronizacion.sql` | Solicitudes del botón «Sincronizar» |
 | `20_conexion_lectura.sql` | Conexiones en las que Huella lee la base de datos del cliente |
 | `21_procesamiento_facturas.sql` | Estado de cada factura recibida y su vínculo con los registros que creó |
+| `22_notas_credito_debito.sql` | Documento que corrige cada nota de crédito o débito, para aplicarla sola |
 
 </details>
 
@@ -121,9 +122,9 @@ done
 dotnet test           # API y motor
 cd web && npm run build   # tipos y compilación del frontend
 ```
-Son 492 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 200 unitarias de la API
+Son 506 pruebas: 27 del motor de cálculo (`HuellaCarbono.Motor.Tests`), 207 unitarias de la API
 (`HuellaCarbono.Api.Tests`: importación, exportación, lectura de DTE, reglas, revisión, metas, evidencias, red
-permitida…) y 265 de integración (`HuellaCarbono.Api.Integracion`).
+permitida…) y 272 de integración (`HuellaCarbono.Api.Integracion`).
 
 Las de integración necesitan el PostgreSQL corriendo: crean una base temporal con los scripts de `db/` y la borran
 al terminar. Para usar otra instancia: variable `HUELLA_PG_PRUEBAS` (por ejemplo
@@ -215,8 +216,11 @@ ingresa los datos de acceso, aprieta «Probar conexión», y Huella lee sola cad
   e ítem por RUT del proveedor; instalación por N.º de cliente, ítem o dirección). El registro queda en borrador y
   calculado, con la factura como evidencia y la conexión como autora en el historial. Si la factura cambia, se
   actualiza su registro.
-- **Lo que no se puede registrar** queda **por asignar** (falta una regla o el período, o es una nota de crédito o
-  débito) o **rechazado** (período cerrado, registro ya aprobado o factura registrada a mano). Se reintenta al cambiar
+- **Notas de crédito y débito** se aplican solas a la factura que corrigen: anulan sus registros, restan o suman las
+  cantidades de sus ítems, o no cambian nada si solo corrigen texto o montos en pesos. Si llegan antes que la factura,
+  esperan y se aplican cuando llega.
+- **Lo que no se puede registrar** queda **por asignar** (falta una regla o el período, o una nota no se puede aplicar)
+  o **rechazado** (período cerrado, registro ya aprobado o factura registrada a mano). Se reintenta al cambiar
   las reglas o los períodos, o con «Reprocesar».
 - **«Probar con una factura»** (en «Reglas de facturas») muestra qué registros saldrían de un XML, sin guardar nada.
 - **«Facturas recibidas»** lista cada archivo recibido y qué pasó con cada factura (registrada, en cola, por asignar,

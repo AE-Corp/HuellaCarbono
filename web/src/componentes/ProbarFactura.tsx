@@ -85,6 +85,20 @@ export function ProbarFactura({ crearReglaProveedor, crearReglaInstalacion, reca
 
 export function DocumentoProbadoTarjeta({ documento: d, crearReglaProveedor, crearReglaInstalacion }: Props & { documento: DocumentoProbado }) {
   const listo = d.registros.length > 0;
+  if (d.nota) {
+    return (
+      <article className="tarjeta probar__documento">
+        <header className="probar__cabecera">
+          <div>
+            <h3 className="probar__titulo">{d.nombreTipo} N.º {d.folio}</h3>
+            <p className="ayuda">{d.emisor.razonSocial ?? "Proveedor"} · RUT {d.emisor.rut} · emitida el {formatoFecha(d.fechaEmision)}</p>
+          </div>
+          <span className={d.nota.corrige ? "estado estado--ok" : "estado estado--aviso"}>{d.nota.corrige ? "Se aplica sola" : "Ajuste manual"}</span>
+        </header>
+        <p>{d.nota.efecto}</p>
+      </article>
+    );
+  }
   const itemConUnidad = d.items.find((i) => i.unidad);
   return (
     <article className="tarjeta probar__documento">

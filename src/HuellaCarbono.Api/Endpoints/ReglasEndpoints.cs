@@ -251,7 +251,10 @@ public static class ReglasEndpoints
 
         var documentos = lectura.Documentos.Select(doc =>
         {
-            var a = MotorAsignacion.Asignar(doc, contexto);
+            // Una nota no crea registros propios: se aplica a la factura que corrige al procesarla.
+            var referida = AplicacionNotas.Referida(doc);
+            var esNota = AplicacionNotas.EsNota(doc);
+            var a = esNota ? new ResultadoAsignacion([], [], []) : MotorAsignacion.Asignar(doc, contexto);
             return new
             {
                 indice = doc.Indice,
@@ -284,6 +287,15 @@ public static class ReglasEndpoints
                 }),
                 pendientes = a.Pendientes.Select(p => new { codigo = p.Codigo, mensaje = p.Mensaje, linea = p.Linea, item = p.Item }),
                 ignorados = a.Ignorados.Select(i => new { linea = i.Linea, nombre = i.Nombre }),
+                nota = !esNota ? null : new
+                {
+                    corrige = referida?.Clave,
+                    codigoReferencia = referida?.Codigo,
+                    efecto = referida is null ? "No indica qué factura corrige: hay que ajustar el registro a mano."
+                        : referida.Value.Codigo == AplicacionNotas.Anula ? $"Anula el documento {referida.Value.Clave}: sus registros se eliminan."
+                        : referida.Value.Codigo == AplicacionNotas.CorrigeTexto ? $"Corrige solo texto del documento {referida.Value.Clave}: no cambia el consumo."
+                        : $"{(doc.EsNotaDeCredito ? "Resta" : "Suma")} las cantidades de sus ítems a los registros del documento {referida.Value.Clave}.",
+                },
             };
         });
         return new

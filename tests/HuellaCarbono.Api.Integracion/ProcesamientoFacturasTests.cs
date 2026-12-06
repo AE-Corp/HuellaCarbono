@@ -195,21 +195,19 @@ public class ProcesamientoFacturasTests(ApiConBaseDePrueba api)
     }
 
     [Fact]
-    public async Task NotasDeCreditoQuedanPorAsignarYLasVersionesViejasSeDescartan()
+    public async Task LasVersionesViejasSeDescartanYLaNotaSeAplicaALaUltima()
     {
         var (admin, herramienta, conexion, periodo) = await PrepararAsync();
         await EnviarAsync(herramienta, Muestra("nota-credito.xml"));
 
-        // Dos versiones de la misma factura llegan antes de procesar: solo se aplica la última.
+        // Dos versiones de la misma factura llegan antes de procesar: solo se aplica la última, con la nota.
         var original = Muestra("factura-electricidad.xml");
         await EnviarAsync(herramienta, original);
         await EnviarAsync(herramienta, Cambiar(original, "<QtyItem>1234.5</QtyItem>", "<QtyItem>1500</QtyItem>"));
         await ProcesarAsync();
 
-        var facturas = await FacturasAsync(admin, conexion);
-        Assert.Equal("nota_credito", PrimerMotivo(facturas));
-        Assert.Contains("1001", facturas.GetProperty("problemas")[0].GetProperty("motivos")[0].GetProperty("mensaje").GetString());
-        Assert.Equal(1500m, Assert.Single(await RegistrosAsync(admin, periodo)).Cantidad);
+        Assert.Equal(1465.5m, Assert.Single(await RegistrosAsync(admin, periodo)).Cantidad);   // 1500 − 34,5
+        Assert.Equal(0, (await FacturasAsync(admin, conexion)).GetProperty("totales").GetProperty("porAsignar").GetInt64());
         await using var conn = await api.ConexionAsync();
         await using var cmd = new NpgsqlCommand(
             "select count(*) from entrega_documento d join entrega e on e.id = d.entrega_id where e.conexion_id = @c and d.estado = 'reemplazado'", conn);

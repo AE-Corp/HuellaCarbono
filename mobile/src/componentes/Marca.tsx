@@ -1,8 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useTextos } from "@/lib/idioma";
 import type { Tema } from "@/lib/tema";
-import { styleText } from "node:util";
-import { FontAwesome, FontAwesome5 } from "@expo/vector-icons";
 
 export function Marca({ t }: { t: Tema }) {
   const tx = useTextos();

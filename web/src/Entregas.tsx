@@ -44,7 +44,8 @@ const FILTROS_VALIDOS: FiltroEntregas[] =
   ["por_resolver", "en_cola", "procesado", "por_asignar", "rechazado", "reemplazado", "sin_leer", "archivo_rechazado"];
 
 // Motivos que se resuelven en el inventario (no con una regla).
-const EN_INVENTARIO = new Set(["sin_periodo", "periodo_cerrado", "registro_aprobado", "documento_duplicado", "nota_credito", "nota_debito"]);
+const EN_INVENTARIO = new Set(["sin_periodo", "periodo_cerrado", "registro_aprobado", "documento_duplicado", "nota_sin_referencia",
+  "nota_sin_coincidencia", "ajuste_negativo"]);
 
 const tamanoLegible = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -154,7 +155,7 @@ function DetalleEntrega({ entrega, onCrearProveedor, onCrearInstalacion, version
           {enInventario && (
             <p className="ayuda">
               Esto se resuelve en el <a href="#/inventario">inventario</a> (crear o reabrir el período, devolver el registro a
-              borrador). Después usa «Reprocesar».
+              borrador o ajustarlo a mano). Después usa «Reprocesar».
             </p>
           )}
         </section>

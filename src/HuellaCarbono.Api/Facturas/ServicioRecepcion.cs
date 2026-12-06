@@ -62,10 +62,10 @@ public static class ServicioRecepcion
         foreach (var d in documentos)
         {
             await using var cmd = conn.Comando(tx,
-                "insert into entrega_documento (entrega_id, indice, clave, rut_emisor, tipo_dte, folio, fecha_emision) " +
-                "values (@e, @i, @c, @r, @t, @f, @d)",
+                "insert into entrega_documento (entrega_id, indice, clave, rut_emisor, tipo_dte, folio, fecha_emision, referencia_clave) " +
+                "values (@e, @i, @c, @r, @t, @f, @d, @ref)",
                 ("e", id), ("i", d.Indice), ("c", d.Clave), ("r", d.Emisor.Rut), ("t", (short)d.Tipo), ("f", d.Folio),
-                ("d", d.FechaEmision));
+                ("d", d.FechaEmision), ("ref", AplicacionNotas.Referida(d)?.Clave));
             await cmd.ExecuteNonQueryAsync();
         }
         await tx.CommitAsync();

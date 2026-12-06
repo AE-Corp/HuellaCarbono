@@ -218,6 +218,7 @@ psql_bd < db/18_inventario_fuente.sql
 psql_bd < db/19_solicitud_sincronizacion.sql
 psql_bd < db/20_conexion_lectura.sql
 psql_bd < db/21_procesamiento_facturas.sql
+psql_bd < db/22_notas_credito_debito.sql
 ok "esquema y usuarios al día"
 
 if [ ! -d web/node_modules ]; then

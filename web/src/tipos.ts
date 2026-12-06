@@ -266,6 +266,8 @@ export type DocumentoProbado = {
   registros: RegistroPropuesto[];
   pendientes: { codigo: string; mensaje: string; linea: number | null; item: string | null }[];
   ignorados: { linea: number; nombre: string }[];
+  // Solo en notas de crédito o débito: se aplican a la factura que corrigen.
+  nota: { corrige: string | null; codigoReferencia: number | null; efecto: string } | null;
 };
 export type ResultadoPrueba = {
   documentos: DocumentoProbado[];

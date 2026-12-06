@@ -1,29 +1,45 @@
 import { useState } from "react";
-import { Image, StyleSheet } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { URL_API } from "@/lib/api";
 import { useTextos } from "@/lib/idioma";
+import { useTema } from "@/lib/tema";
 import type { Sesion } from "@/lib/tipos";
 
 // Logo de la organización para el encabezado. La imagen la entrega la API con la misma cookie de sesión.
-// Sin logo (o si no carga) no ocupa espacio. Lo sube un administrador desde la web, en «Mi cuenta».
+// Sin logo cargado (o si no carga) se muestra la marca de Huella. Lo sube un administrador desde la web, en «Mi cuenta».
 export function LogoOrganizacion({ organizacion }: { organizacion: Sesion["organizacion"] }) {
   const tx = useTextos();
+  const t = useTema();
   const [fallo, setFallo] = useState<string | null>(null);
-  if (!organizacion.logo || fallo === organizacion.logo) return null;
   const logo = organizacion.logo;
 
+  if (logo && fallo !== logo)
+    return (
+      <Image
+        source={{ uri: URL_API + logo }}
+        style={[estilos.recuadro, estilos.imagen]}
+        resizeMode="contain"
+        accessibilityRole="image"
+        accessibilityLabel={tx.logo(organizacion.nombre)}
+        onError={() => setFallo(logo)}
+      />
+    );
+
   return (
-    <Image
-      source={{ uri: URL_API + logo }}
-      style={estilos.logo}
-      resizeMode="contain"
-      accessibilityRole="image"
-      accessibilityLabel={tx.logo(organizacion.nombre)}
-      onError={() => setFallo(logo)}
-    />
+    <View style={[estilos.recuadro, { backgroundColor: t.superficie, borderColor: t.linea }]}
+      accessible accessibilityRole="image" accessibilityLabel={tx.marca}>
+      <View style={estilos.grafica}>
+        <View style={[estilos.barra, { flexGrow: 5, backgroundColor: t.alcance["1"] }]} />
+        <View style={[estilos.barra, { flexGrow: 3, backgroundColor: t.alcance["2"] }]} />
+        <View style={[estilos.barra, { flexGrow: 2, backgroundColor: t.alcance["3"] }]} />
+      </View>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  logo: { width: 32, height: 32, borderRadius: 6, backgroundColor: "#fff" },
+  recuadro: { width: 32, height: 32, borderRadius: 6, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth },
+  imagen: { backgroundColor: "#fff", borderColor: "transparent" },
+  grafica: { flexDirection: "row", gap: 2, width: 22, height: 9 },
+  barra: { flexBasis: 0, borderRadius: 2 },
 });
