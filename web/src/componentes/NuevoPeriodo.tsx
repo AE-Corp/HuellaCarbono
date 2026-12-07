@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Periodo } from "../tipos";
 import { Dialogo } from "./Dialogo";
 import { Icono } from "./Icono";
+import { t } from "../i18n";
 
 const ANIO_MINIMO = 1990;
 
@@ -38,21 +39,21 @@ export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: 
       setAbierto(false);
       onCreado(periodo);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear el período.");
+      setError(err instanceof Error ? err.message : t("No se pudo crear el período."));
     } finally {
       setEnviando(false);
     }
   }
 
   const formulario = (
-    <form className="nuevo-periodo" onSubmit={crear} aria-label="Crear período">
+    <form className="nuevo-periodo" onSubmit={crear} aria-label={t("Crear período")}>
       <label className="campo nuevo-periodo__anio">
-        <span>Año del período</span>
+        <span>{t("Año del período")}</span>
         <input type="number" inputMode="numeric" min={ANIO_MINIMO} max={maximo} required
           value={anio} onChange={(e) => setAnio(e.target.value)} />
       </label>
       <button className="boton" type="submit" disabled={enviando}>
-        {enviando ? "Creando…" : "Crear período"}
+        {enviando ? t("Creando…") : t("Crear período")}
       </button>
       {error && <p className="mensaje mensaje--error nuevo-periodo__error" role="alert">{error}</p>}
     </form>
@@ -66,10 +67,10 @@ export function NuevoPeriodo({ existentes, onCreado, abiertoAlInicio = false }: 
       <button className="boton boton--secundario" type="button"
         onClick={() => { setAnio(String(sugerirAnio(existentes))); setError(null); setAbierto(true); }}>
         <Icono nombre="mas" />
-        Nuevo período
+        {t("Nuevo período")}
       </button>
-      <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Nuevo período"
-        descripcion="Cada inventario corresponde a un año de reporte.">
+      <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo={t("Nuevo período")}
+        descripcion={t("Cada inventario corresponde a un año de reporte.")}>
         {formulario}
       </Dialogo>
     </>

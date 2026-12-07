@@ -26,7 +26,7 @@ export function LogoOrganizacion({ organizacion }: { organizacion: Sesion["organ
     );
 
   return (
-    <View style={[estilos.recuadro, { backgroundColor: t.superficie, borderColor: t.linea }]}
+    <View style={[estilos.recuadro, { backgroundColor: t.superficie, borderColor: t.linea, borderRadius: 5 }]}
       accessible accessibilityRole="image" accessibilityLabel={tx.marca}>
       <View style={estilos.grafica}>
         <View style={[estilos.barra, { flexGrow: 5, backgroundColor: t.alcance["1"] }]} />
@@ -38,7 +38,7 @@ export function LogoOrganizacion({ organizacion }: { organizacion: Sesion["organ
 }
 
 const estilos = StyleSheet.create({
-  recuadro: { width: 32, height: 32, borderRadius: 6, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth },
+  recuadro: { width: 40, height: 40, borderRadius: 5, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth },
   imagen: { backgroundColor: "#fff", borderColor: "transparent" },
   grafica: { flexDirection: "row", gap: 2, width: 22, height: 9 },
   barra: { flexBasis: 0, borderRadius: 2 },

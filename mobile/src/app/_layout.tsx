@@ -8,7 +8,7 @@ import { cargarPreferenciaTema } from "@/lib/preferenciaTema";
 import { ProveedorSesion } from "@/lib/sesion";
 import { useTema } from "@/lib/tema";
 
-export default function Layout() {
+export default function layout() {
   const t = useTema();
   const tx = useTextos();
   const oscuro = useColorScheme() === "dark";

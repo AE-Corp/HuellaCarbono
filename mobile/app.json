@@ -24,7 +24,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      ["expo-localization", { "supportedLocales": ["es", "ko"] }],
+      ["expo-localization", { "supportedLocales": ["es", "en", "ko"] }],
       "expo-sharing"
     ],
     "scheme": "huellacarbono"

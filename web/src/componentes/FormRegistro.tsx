@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ErrorApi } from "../api";
 import { ALCANCES, formatoFecha } from "../formato";
 import type { Categoria, CodigoAlcance, Instalacion, Periodo, Registro, UnidadesAplicables } from "../tipos";
+import { t } from "../i18n";
 
 type Props = {
   periodo: Periodo;
@@ -16,18 +17,18 @@ type Props = {
 
 // Cómo se guarda y se muestra cada unidad que puede llegar de la API (que las envía en minúsculas).
 const UNIDADES: Record<string, { valor: string; etiqueta: string }> = {
-  l: { valor: "l", etiqueta: "l (litros)" },
-  gal: { valor: "gal", etiqueta: "gal (galones)" },
+  l: { valor: "l", etiqueta: t("l (litros)") },
+  gal: { valor: "gal", etiqueta: t("gal (galones)") },
   m3: { valor: "m3", etiqueta: "m³" },
   kwh: { valor: "kWh", etiqueta: "kWh" },
   mwh: { valor: "MWh", etiqueta: "MWh" },
   gj: { valor: "GJ", etiqueta: "GJ" },
-  mmbtu: { valor: "MMBtu", etiqueta: "MMBtu (millones de BTU)" },
+  mmbtu: { valor: "MMBtu", etiqueta: t("MMBtu (millones de BTU)") },
   km: { valor: "km", etiqueta: "km" },
-  mi: { valor: "mi", etiqueta: "mi (millas)" },
+  mi: { valor: "mi", etiqueta: t("mi (millas)") },
   kg: { valor: "kg", etiqueta: "kg" },
-  t: { valor: "t", etiqueta: "t (toneladas)" },
-  lb: { valor: "lb", etiqueta: "lb (libras)" },
+  t: { valor: "t", etiqueta: t("t (toneladas)") },
+  lb: { valor: "lb", etiqueta: t("lb (libras)") },
   usd: { valor: "usd", etiqueta: "USD" },
 };
 
@@ -91,11 +92,11 @@ export function FormRegistro({
 
     const valor = Number(cantidad.replace(",", "."));
     if (!Number.isFinite(valor) || valor <= 0) {
-      setError("La cantidad debe ser un número mayor que cero.");
+      setError(t("La cantidad debe ser un número mayor que cero."));
       return;
     }
     if (fechaFin < fechaInicio) {
-      setError("La fecha de término no puede ser anterior a la de inicio.");
+      setError(t("La fecha de término no puede ser anterior a la de inicio."));
       return;
     }
 
@@ -123,10 +124,10 @@ export function FormRegistro({
     } catch (err) {
       setError(
         err instanceof ErrorApi && err.estado === 0
-          ? "No se pudo conectar con la API."
+          ? t("No se pudo conectar con la API.")
           : err instanceof Error
             ? err.message
-            : "No se pudo guardar el registro.",
+            : t("No se pudo guardar el registro."),
       );
     } finally {
       setEnviando(false);
@@ -145,17 +146,19 @@ export function FormRegistro({
   const sinUnidades = !cargandoUnidades && opciones.length === 0 && unidadHeredada === null;
 
   const motivoSinFactor =
-    aplicables?.error ? "No se pudieron consultar las unidades. Recarga la página e inténtalo de nuevo."
-    : aplicables?.motivo === "categoria" ? "Esta categoría todavía no tiene factores de emisión cargados."
+    aplicables?.error ? t("No se pudieron consultar las unidades. Recarga la página e inténtalo de nuevo.")
+    : aplicables?.motivo === "categoria" ? t("Esta categoría todavía no tiene factores de emisión cargados.")
     : aplicables?.motivo === "region"
-      ? `No hay factores de esta categoría para la región de la instalación${aplicables.region ? ` (${aplicables.region})` : ""}.`
-    : aplicables?.motivo === "fecha" ? `Ningún factor de esta categoría está vigente al ${formatoFecha(fechaInicio)}.`
+      ? (aplicables.region
+        ? t("No hay factores de esta categoría para la región de la instalación ({region}).", { region: aplicables.region })
+        : t("No hay factores de esta categoría para la región de la instalación."))
+    : aplicables?.motivo === "fecha" ? t("Ningún factor de esta categoría está vigente al {fecha}.", { fecha: formatoFecha(fechaInicio) })
     : null;
 
   return (
     <form className="formulario" onSubmit={enviar} ref={formRef}>
       <label className="campo">
-        <span>Instalación</span>
+        <span>{t("Instalación")}</span>
         <select value={instalacionId} onChange={(e) => setInstalacionId(e.target.value)} required>
           {instalaciones.map((i) => (
             <option key={i.id} value={i.id}>{i.nombre}</option>
@@ -164,7 +167,7 @@ export function FormRegistro({
       </label>
 
       <label className="campo">
-        <span>Categoría</span>
+        <span>{t("Categoría")}</span>
         <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} required>
           {alcances.map((a) => {
             const delAlcance = categorias.filter((c) => c.alcance === a);
@@ -181,7 +184,7 @@ export function FormRegistro({
 
       <div className="campo-par campo-par--cantidad">
         <label className="campo">
-          <span>Cantidad</span>
+          <span>{t("Cantidad")}</span>
           <input
             inputMode="decimal"
             value={cantidad}
@@ -191,7 +194,7 @@ export function FormRegistro({
           />
         </label>
         <label className="campo campo--unidad">
-          <span>Unidad</span>
+          <span>{t("Unidad")}</span>
           <select
             value={opciones.find((o) => mismaUnidad(o.valor, unidad))?.valor ?? unidad}
             onChange={(e) => setUnidad(e.target.value)}
@@ -200,8 +203,8 @@ export function FormRegistro({
             required
           >
             {cargandoUnidades && <option value={unidad}>…</option>}
-            {sinUnidades && <option value="">Sin unidades</option>}
-            {unidadHeredada && <option value={unidadHeredada}>{unidadHeredada} (sin factor)</option>}
+            {sinUnidades && <option value="">{t("Sin unidades")}</option>}
+            {unidadHeredada && <option value={unidadHeredada}>{t("{unidad} (sin factor)", { unidad: unidadHeredada })}</option>}
             {opciones.map((o) => (
               <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
             ))}
@@ -210,44 +213,43 @@ export function FormRegistro({
       </div>
       {sinUnidades && (
         <p id="ayuda-unidad" className="mensaje mensaje--aviso">
-          {motivoSinFactor} Sin un factor aplicable el registro no se podría calcular.
+          {motivoSinFactor} {t("Sin un factor aplicable el registro no se podría calcular.")}
         </p>
       )}
       {unidadHeredada && (
         <p id="ayuda-unidad" className="mensaje mensaje--aviso">
-          La unidad «{unidadHeredada}» no encuentra un factor aplicable (categoría, región o fecha): el registro no se podrá calcular.
-          Elige otra unidad para corregirlo.
+          {t("La unidad «{unidad}» no encuentra un factor aplicable (categoría, región o fecha): el registro no se podrá calcular. Elige otra unidad para corregirlo.", { unidad: unidadHeredada })}
         </p>
       )}
 
       <div className="campo-par">
         <label className="campo">
-          <span>Desde</span>
+          <span>{t("Desde")}</span>
           <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} required />
         </label>
         <label className="campo">
-          <span>Hasta</span>
+          <span>{t("Hasta")}</span>
           <input type="date" value={fechaFin} onChange={(e) => setFechaFin(e.target.value)} required />
         </label>
       </div>
 
       <label className="campo">
-        <span>Número de factura o documento</span>
+        <span>{t("Número de factura o documento")}</span>
         <input value={documento} onChange={(e) => setDocumento(e.target.value)} placeholder="FAC-005" maxLength={100}
           aria-describedby="ayuda-documento" />
-        <small id="ayuda-documento" className="ayuda">Cada factura se registra una sola vez en tu organización.</small>
+        <small id="ayuda-documento" className="ayuda">{t("Cada factura se registra una sola vez en tu organización.")}</small>
       </label>
 
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
       {exito && (
         <p className="mensaje mensaje--ok" role="status">
-          Registro agregado. Calcula el período para incluirlo en el total.
+          {t("Registro agregado. Calcula el período para incluirlo en el total.")}
         </p>
       )}
 
       <div className="formulario__acciones">
         <button className="boton boton--ancho" type="submit" disabled={enviando || sinUnidades || cargandoUnidades}>
-          {enviando ? "Guardando…" : registro ? "Guardar cambios" : "Agregar registro"}
+          {enviando ? t("Guardando…") : registro ? t("Guardar cambios") : t("Agregar registro")}
         </button>
         {onCancelar && (
           <button
@@ -256,7 +258,7 @@ export function FormRegistro({
             onClick={onCancelar}
             disabled={enviando}
           >
-            {registro ? "Cancelar" : "Cerrar"}
+            {registro ? t("Cancelar") : t("Cerrar")}
           </button>
         )}
       </div>

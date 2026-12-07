@@ -3,6 +3,7 @@ import type {
   NuevaCuenta, NuevoFactor, NuevoRegistro, NuevoUsuario, PaginaAuditoria, Periodo, Registro,
   ComparacionAnioBase, Evidencia, MetaReduccion, Metas, PanelCategorias, PanelInstalaciones, ResultadoCalculo, Resumen, SerieMensual, Sesion, Trazabilidad, UnidadesAplicables, UsuarioOrg, FiltroEntregas, ListaEntregas,
 } from "./tipos";
+import { idioma, t } from "./i18n";
 
 export class ErrorApi extends Error {
   constructor(public estado: number, mensaje: string) {
@@ -11,10 +12,10 @@ export class ErrorApi extends Error {
 }
 
 const MENSAJES_POR_ESTADO: Record<number, string> = {
-  401: "Tu sesión terminó. Vuelve a ingresar.",
-  403: "No tienes permiso para realizar esta acción.",
-  404: "No se encontró lo que buscabas.",
-  429: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+  401: t("Tu sesión terminó. Vuelve a ingresar."),
+  403: t("No tienes permiso para realizar esta acción."),
+  404: t("No se encontró lo que buscabas."),
+  429: t("Demasiados intentos. Espera un minuto e inténtalo de nuevo."),
 };
 
 // Hace la petición y convierte cualquier respuesta de error en ErrorApi.
@@ -24,13 +25,13 @@ async function llamar(url: string, init?: RequestInit): Promise<Response> {
     // La cabecera es obligatoria en la API para toda petición que modifica datos (defensa contra CSRF).
     respuesta = await fetch(url, {
       ...init,
-      headers: { "X-Requested-With": "huella-web", ...(init?.headers as Record<string, string> | undefined) },
+      headers: { "X-Requested-With": "huella-web", "Accept-Language": idioma, ...(init?.headers as Record<string, string> | undefined) },
     });
   } catch {
-    throw new ErrorApi(0, "No se pudo conectar con la API.");
+    throw new ErrorApi(0, t("No se pudo conectar con la API."));
   }
   if (!respuesta.ok) {
-    let mensaje = MENSAJES_POR_ESTADO[respuesta.status] ?? `La API respondió con error ${respuesta.status}.`;
+    let mensaje = MENSAJES_POR_ESTADO[respuesta.status] ?? t("La API respondió con error {estado}.", { estado: respuesta.status });
     try {
       const cuerpo = await respuesta.json();
       if (cuerpo?.mensaje) mensaje = cuerpo.mensaje;

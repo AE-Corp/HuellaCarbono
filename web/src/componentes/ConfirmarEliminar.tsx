@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Dialogo } from "./Dialogo";
+import { t } from "../i18n";
 
 type Props = {
   abierto: boolean;
@@ -29,7 +30,7 @@ export function ConfirmarEliminar({ abierto, titulo, children, textoBoton, elimi
     try {
       await eliminar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo eliminar.");
+      setError(e instanceof Error ? e.message : t("No se pudo eliminar."));
     } finally {
       setEnviando(false);
     }
@@ -40,14 +41,14 @@ export function ConfirmarEliminar({ abierto, titulo, children, textoBoton, elimi
       {abierto && (
         <div className="formulario">
           {children}
-          <p className="ayuda">No se puede deshacer. Quedará una copia en el historial de cambios.</p>
+          <p className="ayuda">{t("No se puede deshacer. Quedará una copia en el historial de cambios.")}</p>
           {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
           <div className="formulario__acciones">
             <button className="boton boton--ancho boton--peligro" type="button" onClick={confirmar} disabled={enviando}>
-              {enviando ? "Eliminando…" : textoBoton}
+              {enviando ? t("Eliminando…") : textoBoton}
             </button>
             <button className="boton boton--secundario" type="button" onClick={cerrar} disabled={enviando}>
-              Cancelar
+              {t("Cancelar")}
             </button>
           </div>
         </div>

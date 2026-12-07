@@ -12,6 +12,7 @@ import type {
   Categoria, ConexionHerramienta, DatosReglaInstalacion, DatosReglaProveedor, DocumentoRecibido, EntregaRecibida,
   EstadoDocumentoRecibido, FiltroEntregas, Instalacion, ListaEntregas, ResultadoPrueba,
 } from "./tipos";
+import { LOCALE, t, tj, tn } from "./i18n";
 
 // Facturas recibidas (módulo panel-entregas de MAPA-facturas-automaticas.md): todo lo que llegó por las
 // conexiones, qué pasó con cada factura y, para lo «por asignar», qué regla falta, con el formulario ya rellenado.
@@ -19,26 +20,26 @@ import type {
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
 
 export const ESTADO_DOCUMENTO: Record<EstadoDocumentoRecibido, { nombre: string; tono: string }> = {
-  pendiente: { nombre: "En cola", tono: "" },
-  procesado: { nombre: "Registrada", tono: "estado--ok" },
-  por_asignar: { nombre: "Por asignar", tono: "estado--aviso" },
-  rechazado: { nombre: "Rechazada", tono: "estado--alerta" },
-  reemplazado: { nombre: "Reemplazada", tono: "" },
+  pendiente: { nombre: t("En cola"), tono: "" },
+  procesado: { nombre: t("Registrada"), tono: "estado--ok" },
+  por_asignar: { nombre: t("Por asignar"), tono: "estado--aviso" },
+  rechazado: { nombre: t("Rechazada"), tono: "estado--alerta" },
+  reemplazado: { nombre: t("Reemplazada"), tono: "" },
 };
 
 const ESTADO_ARCHIVO: Record<EntregaRecibida["estado"], { nombre: string; tono: string }> = {
-  recibida: { nombre: "Leído", tono: "estado--ok" },
-  sin_leer: { nombre: "Guardado sin leer", tono: "" },
-  rechazada: { nombre: "Archivo rechazado", tono: "estado--alerta" },
+  recibida: { nombre: t("Leído"), tono: "estado--ok" },
+  sin_leer: { nombre: t("Guardado sin leer"), tono: "" },
+  rechazada: { nombre: t("Archivo rechazado"), tono: "estado--alerta" },
 };
 
 // Filtros a la vista. Los demás (por asignar, rechazadas…) siguen disponibles por la dirección de la página.
 const FILTROS: { valor: FiltroEntregas | null; nombre: string; clave: FiltroEntregas | "todas" }[] = [
-  { valor: null, nombre: "Todas", clave: "todas" },
-  { valor: "por_resolver", nombre: "Por resolver", clave: "por_resolver" },
-  { valor: "procesado", nombre: "Registradas", clave: "procesado" },
-  { valor: "en_cola", nombre: "En cola", clave: "en_cola" },
-  { valor: "sin_leer", nombre: "Sin leer (PDF)", clave: "sin_leer" },
+  { valor: null, nombre: t("Todas"), clave: "todas" },
+  { valor: "por_resolver", nombre: t("Por resolver"), clave: "por_resolver" },
+  { valor: "procesado", nombre: t("Registradas"), clave: "procesado" },
+  { valor: "en_cola", nombre: t("En cola"), clave: "en_cola" },
+  { valor: "sin_leer", nombre: t("Sin leer (PDF)"), clave: "sin_leer" },
 ];
 const FILTROS_VALIDOS: FiltroEntregas[] =
   ["por_resolver", "en_cola", "procesado", "por_asignar", "rechazado", "reemplazado", "sin_leer", "archivo_rechazado"];
@@ -48,7 +49,8 @@ const EN_INVENTARIO = new Set(["sin_periodo", "periodo_cerrado", "registro_aprob
   "nota_sin_coincidencia", "ajuste_negativo"]);
 
 const tamanoLegible = (bytes: number) =>
-  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB`
+    : `${(bytes / 1024 / 1024).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} MB`;
 
 // Filtros iniciales desde la dirección: #/entregas?conexion=3&estado=por_resolver
 function filtrosDeLaDireccion() {
@@ -92,7 +94,7 @@ function DetalleEntrega({ entrega, onCrearProveedor, onCrearInstalacion, version
     let vigente = true;
     api.diagnosticoEntrega(entrega.id)
       .then((r) => { if (vigente) { setPrueba(r); setError(null); } })
-      .catch((e) => { if (vigente) setError(mensajeDe(e, "No se pudo revisar la factura.")); });
+      .catch((e) => { if (vigente) setError(mensajeDe(e, t("No se pudo revisar la factura."))); });
     return () => { vigente = false; };
   }, [entrega.id, entrega.estado, version]);
 
@@ -102,7 +104,7 @@ function DetalleEntrega({ entrega, onCrearProveedor, onCrearInstalacion, version
       const { archivo, nombre } = await api.descargarEntrega(entrega.id, entrega.archivo);
       guardarArchivo(archivo, nombre);
     } catch (e) {
-      setError(mensajeDe(e, "No se pudo descargar el archivo."));
+      setError(mensajeDe(e, t("No se pudo descargar el archivo.")));
     } finally {
       setDescargando(false);
     }
@@ -113,49 +115,51 @@ function DetalleEntrega({ entrega, onCrearProveedor, onCrearInstalacion, version
   return (
     <div className="entregas__panel">
       <dl className="entregas__datos">
-        <div><dt>Archivo</dt><dd>{entrega.archivo}</dd></div>
-        <div><dt>Conexión</dt><dd>{entrega.conexion}</dd></div>
-        <div><dt>Recibido</dt><dd>{formatoFechaHoraCorta(entrega.recibidaEn)}</dd></div>
-        <div><dt>Tamaño</dt><dd>{tamanoLegible(entrega.tamano)}</dd></div>
+        <div><dt>{t("Archivo")}</dt><dd>{entrega.archivo}</dd></div>
+        <div><dt>{t("Conexión")}</dt><dd>{entrega.conexion}</dd></div>
+        <div><dt>{t("Recibido")}</dt><dd>{formatoFechaHoraCorta(entrega.recibidaEn)}</dd></div>
+        <div><dt>{t("Tamaño")}</dt><dd>{tamanoLegible(entrega.tamano)}</dd></div>
       </dl>
       <div>
         <button type="button" className="boton boton--chico boton--secundario" onClick={descargar} disabled={descargando}>
           <Icono nombre="descarga" />
-          {descargando ? "Descargando…" : "Descargar el original"}
+          {descargando ? t("Descargando…") : t("Descargar el original")}
         </button>
       </div>
 
       {entrega.estado === "sin_leer" && (
         <p className="mensaje mensaje--aviso">
-          El archivo quedó guardado, pero Huella todavía no lee este formato (por ahora solo el XML de la factura
-          electrónica). Pide a la herramienta que envíe el XML.
+          {t("El archivo quedó guardado, pero Huella todavía no lee este formato (por ahora solo el XML de la factura electrónica). Pide a la herramienta que envíe el XML.")}
         </p>
       )}
       {entrega.estado === "rechazada" && (
         <div className="mensaje mensaje--error">
-          <p>El archivo no es una factura electrónica válida. Hay que corregirlo en la fuente y volver a enviarlo:</p>
-          <ul>{entrega.errores.map((e, i) => <li key={i}>{e.indice !== null && `Documento ${e.indice + 1}: `}{e.mensaje}</li>)}</ul>
+          <p>{t("El archivo no es una factura electrónica válida. Hay que corregirlo en la fuente y volver a enviarlo:")}</p>
+          <ul>{entrega.errores.map((e, i) => <li key={i}>{e.indice !== null && t("Documento {n}: ", { n: e.indice + 1 })}{e.mensaje}</li>)}</ul>
         </div>
       )}
 
       {entrega.documentos.length > 0 && (
         <section aria-labelledby="ent-estado">
-          <h3 id="ent-estado" className="entregas__subtitulo">Qué pasó con cada factura</h3>
+          <h3 id="ent-estado" className="entregas__subtitulo">{t("Qué pasó con cada factura")}</h3>
           {entrega.documentos.map((d) => (
             <div key={d.id} className="entregas__estado-doc">
               <Documento d={d} />
               {d.registros.length > 0 && (
                 <p className="entregas__detalle">
-                  {d.registros.length === 1 ? "Registro" : "Registros"} N.º {d.registros.join(", ")} en el{" "}
-                  <a href="#/inventario">inventario</a> · emitida el {formatoFecha(d.fechaEmision)}
+                  {tj(d.registros.length === 1 ? "Registro N.º {numeros} en el {inventario}" : "Registros N.º {numeros} en el {inventario}", {
+                    numeros: d.registros.join(", "), inventario: <a href="#/inventario">{t("inventario")}</a>,
+                  })}
+                  {" · "}{t("emitida el {fecha}", { fecha: formatoFecha(d.fechaEmision) })}
                 </p>
               )}
             </div>
           ))}
           {enInventario && (
             <p className="ayuda">
-              Esto se resuelve en el <a href="#/inventario">inventario</a> (crear o reabrir el período, devolver el registro a
-              borrador o ajustarlo a mano). Después usa «Reprocesar».
+              {tj("Esto se resuelve en el {inventario} (crear o reabrir el período, devolver el registro a borrador o ajustarlo a mano). Después usa «Reprocesar».", {
+                inventario: <a href="#/inventario">{t("inventario")}</a>,
+              })}
             </p>
           )}
         </section>
@@ -165,11 +169,11 @@ function DetalleEntrega({ entrega, onCrearProveedor, onCrearInstalacion, version
       {prueba && prueba.documentos.length > 0 && (
         <section aria-labelledby="ent-prueba" className="probar__resultado">
           <div>
-            <h3 id="ent-prueba" className="entregas__subtitulo">Con las reglas actuales</h3>
+            <h3 id="ent-prueba" className="entregas__subtitulo">{t("Con las reglas actuales")}</h3>
             <p className="ayuda">
               {porResolver
-                ? "Lo que falta para registrarla. Al crear la regla, las facturas por asignar se vuelven a procesar solas."
-                : "Lo que se registraría hoy con las reglas de facturas. No cambia nada."}
+                ? t("Lo que falta para registrarla. Al crear la regla, las facturas por asignar se vuelven a procesar solas.")
+                : t("Lo que se registraría hoy con las reglas de facturas. No cambia nada.")}
             </p>
           </div>
           {prueba.documentos.map((d) => (
@@ -220,7 +224,7 @@ export default function Entregas() {
         return nueva ? { ...p, entrega: nueva } : p;
       });
     } catch (e) {
-      setError(mensajeDe(e, "No se pudieron cargar las facturas recibidas."));
+      setError(mensajeDe(e, t("No se pudieron cargar las facturas recibidas.")));
     } finally {
       setCargando(false);
     }
@@ -231,15 +235,15 @@ export default function Entregas() {
   useEffect(() => {
     Promise.all([api.conexiones(), api.categorias(), api.instalaciones()])
       .then(([c, cat, i]) => { setConexiones(c); setCategorias(cat); setInstalaciones(i); })
-      .catch((e) => setError(mensajeDe(e, "No se pudieron cargar las conexiones.")));
+      .catch((e) => setError(mensajeDe(e, t("No se pudieron cargar las conexiones."))));
   }, []);
 
   // Mientras hay facturas en cola se consulta seguido, para verlas pasar a «Registrada».
   const enCola = datos?.resumen.en_cola ?? 0;
   useEffect(() => {
     if (enCola === 0) return;
-    const t = setInterval(cargar, 3000);
-    return () => clearInterval(t);
+    const reloj = setInterval(cargar, 3000);
+    return () => clearInterval(reloj);
   }, [enCola, cargar]);
 
   // La dirección refleja los filtros, para poder compartirla o volver a ella.
@@ -262,11 +266,11 @@ export default function Entregas() {
     setAviso(null);
     try {
       const r = await api.reprocesarFacturas();
-      setAviso(r.reintentados === 0 ? "No había facturas por reprocesar."
-        : `${r.reintentados === 1 ? "1 factura vuelve" : `${r.reintentados} facturas vuelven`} a procesarse.`);
+      setAviso(r.reintentados === 0 ? t("No había facturas por reprocesar.")
+        : tn(r.reintentados, "1 factura vuelve a procesarse.", "{n} facturas vuelven a procesarse."));
       await cargar();
     } catch (e) {
-      setError(mensajeDe(e, "No se pudo reprocesar."));
+      setError(mensajeDe(e, t("No se pudo reprocesar.")));
     } finally {
       setReprocesando(false);
     }
@@ -274,7 +278,7 @@ export default function Entregas() {
 
   // Al guardar una regla, la API vuelve a poner en cola lo por asignar: se recarga y el diagnóstico se repite.
   function reglaGuardada(entrega: EntregaRecibida, texto: string) {
-    setAviso(`${texto} Las facturas por asignar se vuelven a procesar.`);
+    setAviso(`${texto} ${t("Las facturas por asignar se vuelven a procesar.")}`);
     setPanel({ tipo: "detalle", entrega });
     setVersion((v) => v + 1);
     cargar();
@@ -282,29 +286,30 @@ export default function Entregas() {
 
   const resumen = datos?.resumen;
   const porResolver = resumen?.por_resolver ?? 0;
-  const titulo = panel.tipo === "detalle" ? `Entrega N.º ${panel.entrega.id}`
-    : panel.tipo === "proveedor" ? "Nueva regla de proveedor"
-    : panel.tipo === "instalacion" ? "Nueva regla de instalación" : "";
+  const titulo = panel.tipo === "detalle" ? t("Entrega N.º {n}", { n: panel.entrega.id })
+    : panel.tipo === "proveedor" ? t("Nueva regla de proveedor")
+    : panel.tipo === "instalacion" ? t("Nueva regla de instalación") : "";
 
   return (
     <Marco>
     <div className="pagina">
       <header className="encabezado">
         <div>
-          <h1 className="cabecera__titulo">Facturas recibidas</h1>
+          <h1 className="cabecera__titulo">{t("Facturas recibidas")}</h1>
           <p className="cabecera__texto">
-            Todo lo que llegó por las <a href="#/conexiones">conexiones</a> y qué pasó con cada factura. Lo que queda
-            «por asignar» se resuelve con una <a href="#/reglas">regla de facturas</a>.
+            {tj("Todo lo que llegó por las {conexiones} y qué pasó con cada factura. Lo que queda «por asignar» se resuelve con una {regla}.", {
+              conexiones: <a href="#/conexiones">{t("conexiones")}</a>, regla: <a href="#/reglas">{t("regla de facturas")}</a>,
+            })}
           </p>
         </div>
         <div className="encabezado__acciones">
           {porResolver > 0 && (
             <button className="boton boton--secundario" type="button" onClick={reprocesar} disabled={reprocesando}>
-              {reprocesando ? "Reprocesando…" : "Reprocesar"}
+              {reprocesando ? t("Reprocesando…") : t("Reprocesar")}
             </button>
           )}
           <button className="boton boton--secundario" type="button" onClick={cargar} disabled={cargando}>
-            {cargando ? "Actualizando…" : "Actualizar"}
+            {cargando ? t("Actualizando…") : t("Actualizar")}
           </button>
         </div>
       </header>
@@ -314,38 +319,38 @@ export default function Entregas() {
 
       {resumen && resumen.todas > 0 && porResolver > 0 && estado !== "por_resolver" && (
         <p className="mensaje mensaje--aviso">
-          {porResolver === 1 ? "1 entrega necesita" : `${porResolver} entregas necesitan`} tu atención.{" "}
+          {tn(porResolver, "1 entrega necesita tu atención.", "{n} entregas necesitan tu atención.")}{" "}
           <button type="button" className="boton-enlace" onClick={() => { setEstado("por_resolver"); setPagina(1); }}>
-            Ver solo lo por resolver
+            {t("Ver solo lo por resolver")}
           </button>
         </p>
       )}
 
       <section className="seccion" aria-labelledby="titulo-entregas">
-        <h2 id="titulo-entregas" className="solo-lectores">Entregas</h2>
-        <form className="historial__filtros" onSubmit={filtrar} aria-label="Filtrar facturas recibidas">
+        <h2 id="titulo-entregas" className="solo-lectores">{t("Entregas")}</h2>
+        <form className="historial__filtros" onSubmit={filtrar} aria-label={t("Filtrar facturas recibidas")}>
           <label className="campo entregas__filtro-conexion">
-            <span>Conexión</span>
+            <span>{t("Conexión")}</span>
             <select value={conexion ?? ""} onChange={(e) => { setConexion(e.target.value ? Number(e.target.value) : null); setPagina(1); }}>
-              <option value="">Todas</option>
+              <option value="">{t("Todas")}</option>
               {conexiones.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </label>
           <label className="campo entregas__filtro-texto">
-            <span>Buscar</span>
+            <span>{t("Buscar")}</span>
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
-              placeholder="Folio, RUT/tipo/folio o archivo" />
+              placeholder={t("Folio, RUT/tipo/folio o archivo")} />
           </label>
-          <button className="boton boton--secundario" type="submit">Buscar</button>
+          <button className="boton boton--secundario" type="submit">{t("Buscar")}</button>
         </form>
 
-        <div className="segmentado filtro-estado" role="group" aria-label="Filtrar por estado">
+        <div className="segmentado filtro-estado" role="group" aria-label={t("Filtrar por estado")}>
           {FILTROS.map((f) => (
             <button key={f.clave} type="button" aria-pressed={estado === f.valor}
               className={`boton boton--chico ${estado === f.valor ? "" : "boton--secundario"}`}
               onClick={() => { setEstado(f.valor); setPagina(1); }}>
               {f.nombre}
-              {resumen && <span className="filtro-estado__cuenta">{resumen[f.clave].toLocaleString("es-CL")}</span>}
+              {resumen && <span className="filtro-estado__cuenta">{resumen[f.clave].toLocaleString(LOCALE)}</span>}
             </button>
           ))}
           {estado && !FILTROS.some((f) => f.valor === estado) && (
@@ -357,30 +362,30 @@ export default function Entregas() {
         </div>
 
         {!datos ? (
-          <p className="vacio">Cargando facturas recibidas…</p>
+          <p className="vacio">{t("Cargando facturas recibidas…")}</p>
         ) : datos.entregas.length === 0 ? (
           <div className="tarjeta vacio-accion">
             <p className="vacio">
               {datos.resumen.todas === 0 && !buscar
-                ? "Todavía no llega ninguna factura. Conecta una herramienta en «Conexiones» y usa los ejemplos de envío."
-                : "No hay entregas con esos filtros."}
+                ? t("Todavía no llega ninguna factura. Conecta una herramienta en «Conexiones» y usa los ejemplos de envío.")
+                : t("No hay entregas con esos filtros.")}
             </p>
             {datos.resumen.todas === 0 && !buscar && (
-              <a className="boton boton--secundario" href="#/conexiones">Ir a Conexiones</a>
+              <a className="boton boton--secundario" href="#/conexiones">{t("Ir a Conexiones")}</a>
             )}
           </div>
         ) : (
           <>
             <div className="tabla__envoltorio">
               <table className="tabla">
-                <caption className="solo-lectores">Entregas recibidas, de la más reciente a la más antigua</caption>
+                <caption className="solo-lectores">{t("Entregas recibidas, de la más reciente a la más antigua")}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Recibida</th>
-                    <th scope="col">Conexión</th>
-                    <th scope="col">Archivo</th>
-                    <th scope="col">Facturas</th>
-                    <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                    <th scope="col">{t("Recibida")}</th>
+                    <th scope="col">{t("Conexión")}</th>
+                    <th scope="col">{t("Archivo")}</th>
+                    <th scope="col">{t("Facturas")}</th>
+                    <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -398,14 +403,16 @@ export default function Entregas() {
                         </td>
                         <td>
                           {e.documentos.length === 0
-                            ? <span className="entregas__detalle">{e.errores[0]?.mensaje ?? "Sin facturas leídas."}</span>
+                            ? <span className="entregas__detalle">{e.errores[0]?.mensaje ?? t("Sin facturas leídas.")}</span>
                             : e.documentos.map((d) => <Documento key={d.id} d={d} />)}
                         </td>
                         <td className="tabla__acciones">
                           <button type="button" className={`boton boton--chico ${resolver ? "" : "boton--secundario"}`}
-                            aria-label={`${resolver ? "Resolver" : "Ver"} la entrega ${e.id} (${e.archivo})`}
+                            aria-label={resolver
+                              ? t("Resolver la entrega {n} ({archivo})", { n: e.id, archivo: e.archivo })
+                              : t("Ver la entrega {n} ({archivo})", { n: e.id, archivo: e.archivo })}
                             onClick={() => { setAviso(null); setPanel({ tipo: "detalle", entrega: e }); }}>
-                            {resolver ? "Resolver" : "Ver"}
+                            {resolver ? t("Resolver") : t("Ver")}
                           </button>
                         </td>
                       </tr>
@@ -415,8 +422,8 @@ export default function Entregas() {
               </table>
             </div>
             <Paginacion pagina={datos.pagina} tamano={datos.tamano} total={datos.total} cargando={cargando}
-              etiqueta="Páginas de facturas recibidas" onPagina={setPagina}
-              onTamano={(t) => { setTamano(t); setPagina(1); }} />
+              etiqueta={t("Páginas de facturas recibidas")} onPagina={setPagina}
+              onTamano={(n) => { setTamano(n); setPagina(1); }} />
           </>
         )}
       </section>
@@ -424,7 +431,7 @@ export default function Entregas() {
       <Dialogo abierto={panel.tipo !== "cerrado"} titulo={titulo} variante="lateral"
         onCerrar={() => panel.tipo === "cerrado" ? undefined
           : panel.tipo === "detalle" ? setPanel({ tipo: "cerrado" }) : setPanel({ tipo: "detalle", entrega: panel.entrega })}
-        descripcion={panel.tipo === "detalle" ? "Estado de cada factura del archivo y lo que falta para registrarla." : undefined}>
+        descripcion={panel.tipo === "detalle" ? t("Estado de cada factura del archivo y lo que falta para registrarla.") : undefined}>
         {panel.tipo === "detalle" && (
           <DetalleEntrega entrega={panel.entrega} version={version}
             onCrearProveedor={(i) => setPanel({ tipo: "proveedor", entrega: panel.entrega, inicial: i })}
@@ -433,12 +440,12 @@ export default function Entregas() {
         {panel.tipo === "proveedor" && (
           <FormProveedor inicial={panel.inicial} categorias={categorias} instalaciones={instalaciones}
             onCancelar={() => setPanel({ tipo: "detalle", entrega: panel.entrega })}
-            onListo={(t) => reglaGuardada(panel.entrega, t)} />
+            onListo={(texto) => reglaGuardada(panel.entrega, texto)} />
         )}
         {panel.tipo === "instalacion" && (
           <FormInstalacion inicial={panel.inicial} instalaciones={instalaciones}
             onCancelar={() => setPanel({ tipo: "detalle", entrega: panel.entrega })}
-            onListo={(t) => reglaGuardada(panel.entrega, t)} />
+            onListo={(texto) => reglaGuardada(panel.entrega, texto)} />
         )}
       </Dialogo>
     </div>

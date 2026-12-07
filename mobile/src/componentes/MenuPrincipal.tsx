@@ -13,7 +13,7 @@ const TEMAS: { valor: PreferenciaTema; icono: keyof typeof Ionicons.glyphMap }[]
   { valor: "oscuro", icono: "moon-outline" },
 ];
 
-const IDIOMAS: PreferenciaIdioma[] = ["sistema", "es", "ko"];
+const IDIOMAS: PreferenciaIdioma[] = ["sistema", "es", "en", "ko"];
 
 type Props = {
   visible: boolean;

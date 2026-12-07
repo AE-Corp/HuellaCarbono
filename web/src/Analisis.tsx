@@ -8,11 +8,12 @@ import { useSesion } from "./sesion";
 import type {
   CodigoAlcance, ComparacionAnioBase, PanelCategorias, PanelInstalaciones, Periodo, SerieMensual, TotalesAlcance,
 } from "./tipos";
+import { LOCALE, t, tj, tn } from "./i18n";
 
 const ORDEN: CodigoAlcance[] = ["1", "2", "3"];
 
-const nombreMes = new Intl.DateTimeFormat("es-CL", { month: "short", timeZone: "UTC" });
-const nombreMesLargo = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" });
+const nombreMes = new Intl.DateTimeFormat(LOCALE, { month: "short", timeZone: "UTC" });
+const nombreMesLargo = new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric", timeZone: "UTC" });
 const fechaMes = (mes: string) => new Date(`${mes}-01T00:00:00Z`);
 
 const tDe = (porAlcance: TotalesAlcance, alcance: CodigoAlcance) =>
@@ -26,13 +27,13 @@ function maximoEje(valor: number): number {
 }
 
 function mensajeError(e: unknown): string {
-  if (e instanceof ErrorApi && e.estado === 0) return "No se pudo conectar con la API. Revisa que esté iniciada y recarga la página.";
-  return e instanceof Error ? e.message : "Ocurrió un error inesperado.";
+  if (e instanceof ErrorApi && e.estado === 0) return t("No se pudo conectar con la API. Revisa que esté iniciada y recarga la página.");
+  return e instanceof Error ? e.message : t("Ocurrió un error inesperado.");
 }
 
 function Leyenda() {
   return (
-    <ul className="analisis__leyenda" aria-label="Alcances">
+    <ul className="analisis__leyenda" aria-label={t("Alcances")}>
       {ORDEN.map((a) => (
         <li key={a}>
           <span className="leyenda__muestra" style={{ background: ALCANCES[a].color }} />
@@ -56,7 +57,7 @@ function Detalle({ titulo, total, porAlcance }: { titulo: string; total: number;
           </div>
         ))}
         <div className="analisis__detalle-total">
-          <dt>Total</dt>
+          <dt>{t("Total")}</dt>
           <dd>{formatoTonelada(total)} t</dd>
         </div>
       </dl>
@@ -84,9 +85,9 @@ function EvolucionMensual({ serie }: { serie: SerieMensual }) {
     <section className="tarjeta analisis__panel analisis__panel--ancho" aria-labelledby="titulo-mensual">
       <div className="analisis__cabecera">
         <div>
-          <h2 id="titulo-mensual" className="seccion__titulo">Evolución mensual</h2>
+          <h2 id="titulo-mensual" className="seccion__titulo">{t("Evolución mensual")}</h2>
           <p className="analisis__nota">
-            tCO₂e por mes. Una factura que abarca dos meses se reparte según los días de cada uno.
+            {t("tCO₂e por mes. Una factura que abarca dos meses se reparte según los días de cada uno.")}
           </p>
         </div>
         <Leyenda />
@@ -114,15 +115,15 @@ function EvolucionMensual({ serie }: { serie: SerieMensual }) {
       </div>
 
       <details className="analisis__tabla">
-        <summary>Ver los datos en tabla</summary>
+        <summary>{t("Ver los datos en tabla")}</summary>
         <div className="tabla__envoltorio">
           <table className="tabla">
-            <caption className="solo-lectores">Emisiones por mes y alcance, en tCO₂e</caption>
+            <caption className="solo-lectores">{t("Emisiones por mes y alcance, en tCO₂e")}</caption>
             <thead>
               <tr>
-                <th scope="col">Mes</th>
+                <th scope="col">{t("Mes")}</th>
                 {ORDEN.map((a) => <th key={a} scope="col" className="tabla__num">{ALCANCES[a].nombre}</th>)}
-                <th scope="col" className="tabla__num">Total</th>
+                <th scope="col" className="tabla__num">{t("Total")}</th>
               </tr>
             </thead>
             <tbody>
@@ -183,7 +184,7 @@ function BarrasHorizontales({ id, titulo, nota, filas, total, vacio }: {
   );
 }
 
-const registros = (n: number) => (n === 1 ? "1 registro" : `${n} registros`);
+const registros = (n: number) => tn(n, "1 registro", "{n} registros");
 
 export default function Analisis() {
   const { usuario } = useSesion();
@@ -241,15 +242,15 @@ export default function Analisis() {
         <header className="encabezado">
           <div>
             <p className="encabezado__antetitulo">{usuario?.organizacion.nombre}</p>
-            <h1 className="cabecera__titulo">Análisis de emisiones{periodo ? ` ${periodo.anio}` : ""}</h1>
+            <h1 className="cabecera__titulo">{periodo ? t("Análisis de emisiones {anio}", { anio: periodo.anio }) : t("Análisis de emisiones")}</h1>
             <p className="cabecera__texto">
-              Dónde y cuándo se emite, para decidir qué reducir primero. Solo cuentan los registros calculados.
+              {t("Dónde y cuándo se emite, para decidir qué reducir primero. Solo cuentan los registros calculados.")}
             </p>
           </div>
           {periodos.length > 1 && (
             <div className="encabezado__acciones">
               <label className="campo campo--en-linea campo--periodo">
-                <span>Período</span>
+                <span>{t("Período")}</span>
                 <select value={periodoId ?? ""} onChange={(e) => setPeriodoId(Number(e.target.value))}>
                   {periodos.map((p) => <option key={p.id} value={p.id}>{p.anio}</option>)}
                 </select>
@@ -261,26 +262,26 @@ export default function Analisis() {
         {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
 
         {cargando && !error ? (
-          <p className="vacio">Cargando análisis…</p>
+          <p className="vacio">{t("Cargando análisis…")}</p>
         ) : periodo === null ? (
-          !error && <p className="vacio">Todavía no hay períodos de reporte.</p>
+          !error && <p className="vacio">{t("Todavía no hay períodos de reporte.")}</p>
         ) : serie && instalaciones && categorias && (
           total === 0 ? (
             <section className="tarjeta vacio-accion">
               <p className="vacio">
-                El período {periodo.anio} todavía no tiene emisiones calculadas.{" "}
-                <a href="#/inventario">Ve al inventario</a> para registrar actividad y calcular.
+                {t("El período {anio} todavía no tiene emisiones calculadas.", { anio: periodo.anio })}{" "}
+                {tj("{enlace} para registrar actividad y calcular.", { enlace: <a href="#/inventario">{t("Ve al inventario")}</a> })}
               </p>
               {esAdmin && (
                 <button type="button" className="boton boton--chico boton--secundario" onClick={() => setConfigurando(true)}>
-                  Año base y metas
+                  {t("Año base y metas")}
                 </button>
               )}
             </section>
           ) : (
             <div className="analisis">
               <p className="analisis__total">
-                Total del período: <strong>{formatoTonelada(total)} tCO₂e</strong>
+                {tj("Total del período: {total}", { total: <strong>{formatoTonelada(total)} tCO₂e</strong> })}
               </p>
               {comparacion && (
                 <FrenteAnioBase comparacion={comparacion} esAdmin={esAdmin} onConfigurar={() => setConfigurando(true)} />
@@ -288,10 +289,10 @@ export default function Analisis() {
               <EvolucionMensual serie={serie} />
               <BarrasHorizontales
                 id="titulo-instalaciones"
-                titulo="Por instalación"
-                nota="De mayor a menor. Cada barra se divide por alcance."
+                titulo={t("Por instalación")}
+                nota={t("De mayor a menor. Cada barra se divide por alcance.")}
                 total={instalaciones.totalTCo2e}
-                vacio="No hay instalaciones con emisiones calculadas."
+                vacio={t("No hay instalaciones con emisiones calculadas.")}
                 filas={instalaciones.instalaciones.map((i) => ({
                   clave: String(i.instalacionId),
                   nombre: i.nombre,
@@ -302,10 +303,10 @@ export default function Analisis() {
               />
               <BarrasHorizontales
                 id="titulo-categorias"
-                titulo="Por categoría"
-                nota="De mayor a menor. El color indica el alcance de la categoría."
+                titulo={t("Por categoría")}
+                nota={t("De mayor a menor. El color indica el alcance de la categoría.")}
                 total={categorias.totalTCo2e}
-                vacio="No hay categorías con emisiones calculadas."
+                vacio={t("No hay categorías con emisiones calculadas.")}
                 filas={categorias.categorias.map((c) => ({
                   clave: String(c.categoriaId),
                   nombre: c.nombre,

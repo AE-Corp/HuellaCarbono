@@ -1,10 +1,11 @@
+import { LOCALE, t, tn } from "./i18n";
 import type { CodigoAlcance, EstadoRegistro, Rol } from "./tipos";
 
-const miles3 = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const hasta2 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
-const hasta3 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 3 });
-const hasta6 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 6 });
-const porcentaje = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0 });
+const miles3 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const hasta2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const hasta3 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 3 });
+const hasta6 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 6 });
+const porcentaje = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
 export const formatoTonelada = (n: number) => miles3.format(n);
 export const formatoKg = (n: number) => hasta2.format(n);
@@ -15,32 +16,32 @@ export const formatoFactor = (n: number) => hasta6.format(n);
 export const formatoFecha = (iso: string) => iso.split("-").reverse().join("/");
 
 export const ALCANCES: Record<CodigoAlcance, { nombre: string; detalle: string; color: string }> = {
-  "1": { nombre: "Alcance 1", detalle: "Emisiones directas", color: "var(--alcance-1)" },
-  "2": { nombre: "Alcance 2", detalle: "Electricidad adquirida", color: "var(--alcance-2)" },
-  "3": { nombre: "Alcance 3", detalle: "Cadena de valor", color: "var(--alcance-3)" },
+  "1": { nombre: t("Alcance 1"), detalle: t("Emisiones directas"), color: "var(--alcance-1)" },
+  "2": { nombre: t("Alcance 2"), detalle: t("Electricidad adquirida"), color: "var(--alcance-2)" },
+  "3": { nombre: t("Alcance 3"), detalle: t("Cadena de valor"), color: "var(--alcance-3)" },
 };
 
 // Etiqueta y color de cada estado del flujo de revisión.
 export const ESTADOS_REGISTRO: Record<EstadoRegistro, { nombre: string; tono: string }> = {
-  borrador: { nombre: "Borrador", tono: "" },
-  revisado: { nombre: "Revisado", tono: "estado--aviso" },
-  aprobado: { nombre: "Aprobado", tono: "estado--ok" },
-  bloqueado: { nombre: "Bloqueado", tono: "estado--alerta" },
+  borrador: { nombre: t("Borrador"), tono: "" },
+  revisado: { nombre: t("Revisado"), tono: "estado--aviso" },
+  aprobado: { nombre: t("Aprobado"), tono: "estado--ok" },
+  bloqueado: { nombre: t("Bloqueado"), tono: "estado--alerta" },
 };
 
 export const ROLES: Record<Rol, { nombre: string; descripcion: string }> = {
-  admin: { nombre: "Administrador", descripcion: "Gestiona los usuarios y todo el inventario." },
-  analista: { nombre: "Analista", descripcion: "Crea, edita y calcula registros." },
-  revisor: { nombre: "Revisor", descripcion: "Revisa y aprueba los registros, o los rechaza con un motivo (vuelven a borrador)." },
-  auditor: { nombre: "Auditor", descripcion: "Consulta el inventario sin poder modificarlo." },
+  admin: { nombre: t("Administrador"), descripcion: t("Gestiona los usuarios y todo el inventario.") },
+  analista: { nombre: t("Analista"), descripcion: t("Crea, edita y calcula registros.") },
+  revisor: { nombre: t("Revisor"), descripcion: t("Revisa y aprueba los registros, o los rechaza con un motivo (vuelven a borrador).") },
+  auditor: { nombre: t("Auditor"), descripcion: t("Consulta el inventario sin poder modificarlo.") },
 };
 
 export const formatoFechaHora = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }) : "Nunca";
+  iso ? new Date(iso).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" }) : t("Nunca");
 
 export const PAISES: [string, string][] = [
-  ["CL", "Chile"], ["AR", "Argentina"], ["CO", "Colombia"], ["ES", "España"],
-  ["MX", "México"], ["PE", "Perú"], ["UY", "Uruguay"], ["US", "Estados Unidos"],
+  ["CL", t("Chile")], ["AR", t("Argentina")], ["CO", t("Colombia")], ["ES", t("España")],
+  ["MX", t("México")], ["PE", t("Perú")], ["UY", t("Uruguay")], ["US", t("Estados Unidos")],
 ];
 
 // Fechas en formato corto dd/mm/aa (historial de cambios: tabla y filtros).
@@ -80,10 +81,10 @@ export const unidadVisible = (u: string) => UNIDAD_VISIBLE[u.toLowerCase()] ?? u
 // "hace 3 min", "hace 2 h", "hace 4 días" (estado de conexiones). Para fechas futuras o muy recientes: "recién".
 export const formatoHace = (iso: string, ahora = Date.now()) => {
   const minutos = Math.floor((ahora - new Date(iso).getTime()) / 60000);
-  if (minutos < 1) return "recién";
-  if (minutos < 60) return `hace ${minutos} min`;
+  if (minutos < 1) return t("recién");
+  if (minutos < 60) return t("hace {n} min", { n: minutos });
   const horas = Math.floor(minutos / 60);
-  if (horas < 24) return `hace ${horas} h`;
+  if (horas < 24) return t("hace {n} h", { n: horas });
   const dias = Math.floor(horas / 24);
-  return dias === 1 ? "hace 1 día" : `hace ${dias} días`;
+  return tn(dias, "hace 1 día", "hace {n} días");
 };

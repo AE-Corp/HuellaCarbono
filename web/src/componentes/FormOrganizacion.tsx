@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useSesion } from "../sesion";
 import { CampoLogo, type CambioLogo } from "./CampoLogo";
+import { t } from "../i18n";
 
 // Nombre y logo de la organización, en «Mi cuenta». Solo se muestra a administradores (la API también lo exige).
 export function FormOrganizacion() {
@@ -29,7 +30,7 @@ export function FormOrganizacion() {
       setLogo(undefined);
       setExito(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron guardar los cambios.");
+      setError(err instanceof Error ? err.message : t("No se pudieron guardar los cambios."));
     } finally {
       // Aunque una parte falle, la otra pudo guardarse: se recarga la sesión para mostrar lo vigente.
       await actualizar();
@@ -39,18 +40,18 @@ export function FormOrganizacion() {
 
   return (
     <form className="formulario" onSubmit={guardar}>
-      <p className="ayuda">Como administrador puedes cambiar el nombre y el logo. Los ve todo tu equipo.</p>
+      <p className="ayuda">{t("Como administrador puedes cambiar el nombre y el logo. Los ve todo tu equipo.")}</p>
       <label className="campo">
-        <span>Nombre de la organización</span>
+        <span>{t("Nombre de la organización")}</span>
         <input value={nombre} onChange={(e) => { setNombre(e.target.value); setExito(false); }}
           required minLength={2} maxLength={120} />
       </label>
       <CampoLogo actual={org.logo} valor={logo} deshabilitado={enviando}
         onCambio={(v) => { setLogo(v); setExito(false); }} />
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
-      {exito && <p className="mensaje mensaje--ok" role="status">Cambios guardados.</p>}
+      {exito && <p className="mensaje mensaje--ok" role="status">{t("Cambios guardados.")}</p>}
       <button className="boton boton--ancho" type="submit" disabled={enviando || !hayCambios}>
-        {enviando ? "Guardando…" : "Guardar organización"}
+        {enviando ? t("Guardando…") : t("Guardar organización")}
       </button>
     </form>
   );

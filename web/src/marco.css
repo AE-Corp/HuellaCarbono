@@ -540,3 +540,19 @@
   .evidencia { grid-template-columns: 2.5rem minmax(0, 1fr); }
   .evidencia__acciones { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+/* Selector de idioma: junto al de tema, con su mismo recuadro */
+.preferencias { display: inline-flex; align-items: center; gap: 0.5rem; }
+.marco__preferencias { display: flex; flex-direction: column; gap: 0.5rem; }
+.idioma {
+  padding: 0.375rem 0.5rem;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-2);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.idioma:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+.marco__preferencias .idioma { width: 100%; }

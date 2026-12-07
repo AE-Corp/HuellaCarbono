@@ -34,8 +34,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         try { await _despertar.WaitAsync(maximo, ct); } catch (OperationCanceledException) { }
     }
 
-    // Vuelve a poner en cola lo que quedó por asignar o rechazado (cambiaron las reglas, se creó o reabrió un período,
-    // o el admin apretó «Reprocesar»). Las versiones viejas de un documento se descartan al procesar.
     public static async Task<int> ReintentarAsync(NpgsqlDataSource ds, long organizacionId)
     {
         await using var cmd = ds.Comando(
@@ -45,7 +43,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         return await cmd.ExecuteNonQueryAsync();
     }
 
-    // Procesa documentos pendientes, uno por transacción, hasta que no quede ninguno (o el máximo).
     public async Task<int> ProcesarPendientesAsync(CancellationToken ct, int maximo = 500)
     {
         var contextos = new Dictionary<long, (ContextoAsignacion Contexto, Dictionary<int, string> Alcances)>();
@@ -66,7 +63,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         await using var conn = await ds.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
-        // En orden de llegada; varias instancias toman documentos distintos.
         Pendiente? p = null;
         await using (var cmd = conn.Comando(tx,
             "select d.id, d.indice, d.clave, e.id, e.organizacion_id, e.contenido, e.archivo, e.hash_sha256, c.usuario_id " +
@@ -88,7 +84,7 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Un error inesperado no debe trabar la cola: el documento queda rechazado con el motivo y se sigue.
+    
             log.LogError(ex, "Error procesando el documento {Documento} ({Clave})", p.Id, p.Clave);
             await tx.RollbackAsync(ct);
             await using var marcar = ds.Comando(
@@ -116,7 +112,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         static (string, string, List<MotivoPendiente>) Rechazado(string codigo, string mensaje) =>
             (EstadosDocumento.Rechazado, "", [new MotivoPendiente(codigo, mensaje)]);
 
-        // Si ya llegó una versión más nueva del mismo documento, esta no se aplica.
         await using (var cmd = conn.Comando(tx,
             "select exists (select 1 from entrega_documento d join entrega e on e.id = d.entrega_id " +
             "where e.organizacion_id = @o and d.clave = @c and e.id > @e)", ("o", p.Org), ("c", p.Clave), ("e", p.EntregaId)))
@@ -168,7 +163,7 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         ResultadoNotas aplicadas;
         if (asignacion.Pendientes.Count > 0)
         {
-            // Una factura anulada no necesita reglas: no deja registros.
+
             aplicadas = AplicacionNotas.Aplicar(factura, [], notas.Select(n => n.Nota).ToList(), ctx.Contexto);
             if (aplicadas.AnuladaPor is null)
                 return esNota
@@ -184,7 +179,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
             ? $"{Mayuscula(AplicacionNotas.Nombre(documento))} corrige {AplicacionNotas.Nombre(factura)}"
             : "La factura cambió";
 
-        // Período del año de inicio del consumo (una factura anulada no crea ni actualiza registros).
         long periodoId = 0;
         if (propuestos.Count > 0)
         {
@@ -200,10 +194,8 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
             periodoId = r.GetInt64(0);
         }
 
-        // Un bloqueo por organización: el número de documento no se repite (igual que el formulario y la importación).
         await ServicioRegistros.BloquearDocumentosAsync(conn, tx, p.Org);
 
-        // Registros que salieron de versiones anteriores de este mismo documento.
         var existentes = new List<Existente>();
         await using (var cmd = conn.Comando(tx,
             "select r.id, r.estado::text, r.referencia_doc, r.instalacion_id, r.categoria_id, r.cantidad, r.unidad, " +
@@ -254,7 +246,7 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
                 }
                 else
                 {
-                    // Como una edición manual: vuelve a borrador (si estaba revisado) y queda en el historial.
+               
                     await using var editar = conn.Comando(tx, """
                         with antes as (select to_jsonb(r) as j from registro_actividad r where r.id = @id),
                         nuevo as (
@@ -288,7 +280,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
                 creados++;
             }
 
-            // La factura queda como evidencia del registro (una vez por archivo).
             await using (var evidencia = conn.Comando(tx,
                 "insert into evidencia (registro_id, nombre_archivo, hash_sha256, tipo_contenido, tamano, contenido, subido_por) " +
                 "values (@r, @n, @h, 'application/xml', @t, @b, @autor) on conflict (registro_id, hash_sha256) do nothing",
@@ -298,7 +289,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
             await CalcularAsync(conn, tx, registroId, nuevo, regiones.GetValueOrDefault(nuevo.InstalacionId), factores, ctx.Alcances, ct);
         }
 
-        // Líneas que ya no están en la nueva versión de la factura.
         foreach (var sobra in porDocumento.Values)
         {
             await using var eliminar = conn.Comando(tx, """
@@ -330,7 +320,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         if (aplicadas.AnuladaPor is { } anuladora) partes.Insert(0, $"anulada por {AplicacionNotas.Nombre(anuladora.Nota)}");
         else if (aplicadas.Aplicadas > 0) partes.Add(aplicadas.Aplicadas == 1 ? "1 nota aplicada" : $"{aplicadas.Aplicadas} notas aplicadas");
 
-        // Una nota ya aplicada que con esta versión de la factura no se puede aplicar queda por asignar, con el motivo.
         foreach (var n in notas.Where(n => n.Estado == EstadosDocumento.Procesado))
         {
             if (!aplicadas.Fallidas.TryGetValue(n.Nota.Nota.Clave, out var motivosNota)) continue;
@@ -340,7 +329,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
             await marcar.ExecuteNonQueryAsync(ct);
         }
 
-        // Las notas que esperaban a esta factura (o que fallaron por ella) se vuelven a procesar.
         var esperando = notas.Where(n => n.Estado is EstadosDocumento.PorAsignar or EstadosDocumento.Rechazado).Select(n => n.Id).ToArray();
         if (esperando.Length > 0)
         {
@@ -372,7 +360,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         return (r.GetInt64(0), r.GetString(1), r.GetInt16(2), r.IsDBNull(3) ? null : r.GetString(3), documento);
     }
 
-    // La factura que corrige una nota, siguiendo la cadena si la nota corrige a otra nota. null si no llegó.
     private static async Task<DocumentoGuardado?> BuscarFacturaAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long org,
         string clave, CancellationToken ct)
     {
@@ -386,7 +373,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         return null;
     }
 
-    // Notas que corrigen la factura (directamente o a través de otra nota), en su última versión.
     private static async Task<List<NotaGuardada>> CargarNotasAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long org,
         string claveFactura, CancellationToken ct)
     {
@@ -415,7 +401,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         return notas;
     }
 
-    // Igual que «Calcular» del período, pero solo para este registro: el cálculo anterior deja de estar vigente.
     private static async Task CalcularAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long registroId, RegistroPropuesto nuevo,
         string? region, IReadOnlyList<Factor> factores, Dictionary<int, string> alcances, CancellationToken ct)
     {
@@ -437,9 +422,6 @@ public sealed class ServicioProcesamiento(NpgsqlDataSource ds, ILogger<ServicioP
         await insertar.ExecuteNonQueryAsync(ct);
     }
 }
-
-// Procesa lo recibido en cuanto llega (lo despiertan la recepción y la lectura) y, por si acaso, cada 30 s.
-// Procesamiento:Automatico=false lo apaga (las pruebas llaman a ProcesarPendientesAsync directamente).
 public sealed class ProcesadorEnSegundoPlano(ServicioProcesamiento servicio, IConfiguration config,
     ILogger<ProcesadorEnSegundoPlano> log) : BackgroundService
 {
@@ -455,7 +437,6 @@ public sealed class ProcesadorEnSegundoPlano(ServicioProcesamiento servicio, ICo
     }
 }
 
-// Tras un cambio que puede destrabar facturas (reglas, períodos), las «por asignar» y «rechazadas» vuelven a la cola.
 public sealed class ReintentarFacturasFiltro : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext ctx, EndpointFilterDelegate next)

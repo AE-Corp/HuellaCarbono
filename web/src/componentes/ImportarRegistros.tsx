@@ -5,6 +5,7 @@ import { formatoCantidad } from "../formato";
 import type { Categoria, InformeImportacion, Instalacion, Periodo } from "../tipos";
 import { Dialogo } from "./Dialogo";
 import { Icono } from "./Icono";
+import { t, tn } from "../i18n";
 
 type Props = {
   abierto: boolean;
@@ -18,19 +19,19 @@ type Props = {
 const TAMANO_MAXIMO = 2_000_000;
 
 const COLUMNAS: [string, string][] = [
-  ["instalacion", "Nombre de la instalación, tal como aparece en Instalaciones"],
-  ["categoria", "Código (p. ej. S2_ELEC) o nombre de la categoría"],
-  ["fecha_inicio", "dd/mm/aaaa, dentro del año del período"],
-  ["fecha_fin", "dd/mm/aaaa, igual o posterior al inicio"],
-  ["cantidad", "Número mayor que cero, con coma decimal (1500,5)"],
+  ["instalacion", t("Nombre de la instalación, tal como aparece en Instalaciones")],
+  ["categoria", t("Código (p. ej. S2_ELEC) o nombre de la categoría")],
+  ["fecha_inicio", t("dd/mm/aaaa, dentro del año del período")],
+  ["fecha_fin", t("dd/mm/aaaa, igual o posterior al inicio")],
+  ["cantidad", t("Número mayor que cero, con coma decimal (1500,5)")],
   ["unidad", "l, gal, m3, kwh, mwh, km, kg, t, usd…"],
-  ["documento", "Opcional: número de factura (no se puede repetir)"],
+  ["documento", t("Opcional: número de factura (no se puede repetir)")],
 ];
 
 // Celda CSV con punto y coma (lo que abre bien Excel en español).
 const celda = (v: string | number) => {
-  const t = String(v);
-  return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  const texto = String(v);
+  return /[;"\n\r]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 };
 
 // Descarga texto como CSV con BOM, para que Excel reconozca las tildes.
@@ -56,7 +57,7 @@ function leerTexto(bytes: ArrayBuffer): string {
 async function leerArchivo(archivo: File): Promise<ArchivoImportacion> {
   const nombre = archivo.name;
   if (/\.xls$/i.test(nombre)) {
-    throw new Error("Los .xls antiguos no se pueden leer. Ábrelo en Excel y guárdalo como .xlsx (Libro de Excel) o como CSV.");
+    throw new Error(t("Los .xls antiguos no se pueden leer. Ábrelo en Excel y guárdalo como .xlsx (Libro de Excel) o como CSV."));
   }
   const bytes = await archivo.arrayBuffer();
   return /\.xlsx$/i.test(nombre)
@@ -93,7 +94,7 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
     setInforme(null);
     setError(null);
     if (elegido.size > TAMANO_MAXIMO) {
-      setError("El archivo supera los 2 MB. Divídelo en varios archivos.");
+      setError(t("El archivo supera los 2 MB. Divídelo en varios archivos."));
       return;
     }
     setEstado("validando");
@@ -102,7 +103,7 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
       setArchivo(leido);
       setInforme(await api.validarImportacion(periodo.id, leido));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo leer el archivo.");
+      setError(err instanceof Error ? err.message : t("No se pudo leer el archivo."));
     } finally {
       setEstado("inicio");
     }
@@ -117,7 +118,7 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
       reiniciar();
       onImportado(creados);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo importar el archivo.");
+      setError(err instanceof Error ? err.message : t("No se pudo importar el archivo."));
       setEstado("inicio");
     }
   }
@@ -129,14 +130,14 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
       const { archivo: xlsx, nombre } = await api.plantillaImportacion(periodo.id);
       guardarArchivo(xlsx, nombre);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo descargar la plantilla.");
+      setError(err instanceof Error ? err.message : t("No se pudo descargar la plantilla."));
     } finally {
       setDescargando(false);
     }
   }
 
   function descargarPlantillaCsv() {
-    const instalacion = instalaciones[0]?.nombre ?? "Nombre de la instalación";
+    const instalacion = instalaciones[0]?.nombre ?? t("Nombre de la instalación");
     const a = periodo.anio;
     descargarCsv(`plantilla-registros-${a}.csv`, [
       COLUMNAS.map(([c]) => c),
@@ -157,14 +158,13 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
   const filasConError = informe ? new Set(informe.errores.map((e) => e.fila)).size : 0;
 
   return (
-    <Dialogo abierto={abierto} onCerrar={cerrar} variante="lateral" titulo="Importar registros"
-      descripcion={`Los registros se agregan al período ${periodo.anio} en borrador. Si alguna fila tiene un error no se importa ninguna: corrige el archivo y vuelve a cargarlo.`}>
+    <Dialogo abierto={abierto} onCerrar={cerrar} variante="lateral" titulo={t("Importar registros")}
+      descripcion={t("Los registros se agregan al período {anio} en borrador. Si alguna fila tiene un error no se importa ninguna: corrige el archivo y vuelve a cargarlo.", { anio: periodo.anio })}>
       <div className="formulario importar">
         <section className="grupo" aria-labelledby="importar-formato">
-          <h3 id="importar-formato" className="importar__titulo">1. Prepara el archivo</h3>
+          <h3 id="importar-formato" className="importar__titulo">{t("1. Prepara el archivo")}</h3>
           <p className="ayuda">
-            Un archivo Excel (.xlsx) o CSV, con una fila por registro y esta cabecera. La plantilla Excel trae listas
-            desplegables con tus instalaciones, categorías y unidades.
+            {t("Un archivo Excel (.xlsx) o CSV, con una fila por registro y esta cabecera. La plantilla Excel trae listas desplegables con tus instalaciones, categorías y unidades.")}
           </p>
           <dl className="importar__columnas">
             {COLUMNAS.map(([c, d]) => (
@@ -175,7 +175,7 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
             ))}
           </dl>
           <details className="importar__codigos">
-            <summary>Códigos de categoría</summary>
+            <summary>{t("Códigos de categoría")}</summary>
             <ul>
               {categorias.map((c) => (
                 <li key={c.id}><code>{c.codigo}</code> {c.nombre}</li>
@@ -185,40 +185,40 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
           <div className="formulario__acciones">
             <button className="boton boton--secundario" type="button" onClick={descargarPlantillaExcel} disabled={descargando}>
               <Icono nombre="descarga" />
-              {descargando ? "Generando…" : "Plantilla Excel"}
+              {descargando ? t("Generando…") : t("Plantilla Excel")}
             </button>
             <button className="boton boton--secundario" type="button" onClick={descargarPlantillaCsv}>
-              Plantilla CSV
+              {t("Plantilla CSV")}
             </button>
           </div>
         </section>
 
         <section className="grupo" aria-labelledby="importar-archivo">
-          <h3 id="importar-archivo" className="importar__titulo">2. Carga y revisa</h3>
+          <h3 id="importar-archivo" className="importar__titulo">{t("2. Carga y revisa")}</h3>
           <label className="campo">
-            <span>Archivo Excel o CSV</span>
+            <span>{t("Archivo Excel o CSV")}</span>
             <input key={claveInput} type="file"
               accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={elegir}
               disabled={estado !== "inicio"} />
           </label>
-          {estado === "validando" && <p className="ayuda" role="status">Revisando el archivo…</p>}
+          {estado === "validando" && <p className="ayuda" role="status">{t("Revisando el archivo…")}</p>}
           {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
 
           {informe && conErrores && (
             <>
               <p className="mensaje mensaje--error" role="alert">
-                {filasConError === 1 ? "1 fila tiene" : `${filasConError} filas tienen`} errores
-                (de {informe.filas}). Corrige el archivo y vuelve a cargarlo: no se importa nada hasta que no haya errores.
+                {tn(filasConError, "1 fila tiene errores (de {total}).", "{n} filas tienen errores (de {total}).", { total: informe.filas })}{" "}
+                {t("Corrige el archivo y vuelve a cargarlo: no se importa nada hasta que no haya errores.")}
               </p>
               <div className="tabla__envoltorio importar__errores">
                 <table className="tabla">
-                  <caption className="solo-lectores">Errores del archivo</caption>
+                  <caption className="solo-lectores">{t("Errores del archivo")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col" className="tabla__num">Fila</th>
-                      <th scope="col">Columna</th>
-                      <th scope="col">Problema</th>
+                      <th scope="col" className="tabla__num">{t("Fila")}</th>
+                      <th scope="col">{t("Columna")}</th>
+                      <th scope="col">{t("Problema")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -233,15 +233,15 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
                 </table>
               </div>
               {informe.totalErrores > informe.errores.length && (
-                <p className="ayuda">Se muestran los primeros {informe.errores.length} de {informe.totalErrores} errores.</p>
+                <p className="ayuda">{t("Se muestran los primeros {n} de {total} errores.", { n: informe.errores.length, total: informe.totalErrores })}</p>
               )}
               <div className="formulario__acciones">
                 <button className="boton boton--secundario" type="button" onClick={descargarErrores}>
                   <Icono nombre="descarga" />
-                  Descargar errores
+                  {t("Descargar errores")}
                 </button>
                 <button className="boton boton--secundario" type="button" onClick={reiniciar}>
-                  Elegir otro archivo
+                  {t("Elegir otro archivo")}
                 </button>
               </div>
             </>
@@ -250,14 +250,14 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
           {informe && !conErrores && (
             <>
               <p className="mensaje mensaje--ok" role="status">
-                {informe.validas === 1 ? "1 registro listo" : `${informe.validas} registros listos`} para importar.
+                {tn(informe.validas, "1 registro listo para importar.", "{n} registros listos para importar.")}
               </p>
               <ul className="importar__resumen">
                 {informe.resumen.map((r) => (
                   <li key={`${r.categoria}-${r.unidad}`}>
                     <span>{r.categoria}</span>
                     <span className="importar__cifra">
-                      {r.filas} {r.filas === 1 ? "fila" : "filas"} · {formatoCantidad(r.cantidad)} {r.unidad}
+                      {tn(r.filas, "1 fila", "{n} filas")} · {formatoCantidad(r.cantidad)} {r.unidad}
                     </span>
                   </li>
                 ))}
@@ -269,12 +269,12 @@ export function ImportarRegistros({ abierto, periodo, instalaciones, categorias,
         <div className="formulario__acciones">
           <button className="boton boton--ancho" type="button" onClick={importar}
             disabled={!informe || conErrores || informe.validas === 0 || estado !== "inicio"}>
-            {estado === "importando" ? "Importando…"
-              : informe && !conErrores ? `Importar ${informe.validas} ${informe.validas === 1 ? "registro" : "registros"}`
-              : "Importar"}
+            {estado === "importando" ? t("Importando…")
+              : informe && !conErrores ? tn(informe.validas, "Importar 1 registro", "Importar {n} registros")
+              : t("Importar")}
           </button>
           <button className="boton boton--secundario" type="button" onClick={cerrar} disabled={estado === "importando"}>
-            Cancelar
+            {t("Cancelar")}
           </button>
         </div>
       </div>

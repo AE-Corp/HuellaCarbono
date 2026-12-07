@@ -4,6 +4,7 @@ import { ALCANCES, ESTADOS_REGISTRO, formatoCantidad, formatoFecha, formatoKg } 
 import { Icono } from "./Icono";
 import { Paginacion } from "./Paginacion";
 import { usePaginacion } from "./usePaginacion";
+import { t } from "../i18n";
 
 type Props = {
   registros: Registro[];
@@ -43,13 +44,12 @@ function CasillaTodos({ marcados, total, deshabilitada, onCambio }: {
   }, [marcados, total]);
   return (
     <input ref={ref} type="checkbox" className="casilla" checked={total > 0 && marcados === total} disabled={deshabilitada || total === 0}
-      onChange={(e) => onCambio(e.target.checked)} aria-label="Seleccionar los registros de esta página" />
+      onChange={(e) => onCambio(e.target.checked)} aria-label={t("Seleccionar los registros de esta página")} />
   );
 }
 
 const ESTADOS_EDITABLES = ["borrador", "revisado"];
-const NO_EDITABLE = "Solo se pueden editar o eliminar registros en borrador o revisados, en períodos abiertos. " +
-  "Un registro aprobado se edita cuando el revisor lo rechaza y vuelve a borrador.";
+const NO_EDITABLE = t("Solo se pueden editar o eliminar registros en borrador o revisados, en períodos abiertos. Un registro aprobado se edita cuando el revisor lo rechaza y vuelve a borrador.");
 
 export function TablaRegistros({
   registros, sinFactor, editandoId, periodoBloqueado, puedeEditar, onEditar, onEliminar,
@@ -65,8 +65,8 @@ export function TablaRegistros({
     return (
       <p className="vacio">
         {puedeEditar
-          ? "Este período no tiene registros. Agrega el primero con «Nuevo registro»."
-          : "Este período no tiene registros."}
+          ? t("Este período no tiene registros. Agrega el primero con «Nuevo registro».")
+          : t("Este período no tiene registros.")}
       </p>
     );
   }
@@ -75,7 +75,7 @@ export function TablaRegistros({
     <>
     <div ref={arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
       <table className="tabla">
-        <caption className="solo-lectores">Registros de actividad del período</caption>
+        <caption className="solo-lectores">{t("Registros de actividad del período")}</caption>
         <thead>
           <tr>
             {conSeleccion && (
@@ -84,19 +84,19 @@ export function TablaRegistros({
                   onCambio={(marcar) => onSeleccionar(seleccionablesPagina, marcar)} />
               </th>
             )}
-            <th scope="col">Documento</th>
-            <th scope="col">Categoría</th>
-            <th scope="col">Fecha</th>
-            <th scope="col" className="tabla__num">Cantidad</th>
-            <th scope="col" className="tabla__num">Emisión (kg CO₂e)</th>
-            <th scope="col">Estado</th>
-            {conAcciones && <th scope="col"><span className="solo-lectores">Acciones</span></th>}
+            <th scope="col">{t("Documento")}</th>
+            <th scope="col">{t("Categoría")}</th>
+            <th scope="col">{t("Fecha")}</th>
+            <th scope="col" className="tabla__num">{t("Cantidad")}</th>
+            <th scope="col" className="tabla__num">{t("Emisión (kg CO₂e)")}</th>
+            <th scope="col">{t("Estado")}</th>
+            {conAcciones && <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>}
           </tr>
         </thead>
         <tbody>
           {visibles.map((r) => {
             const editable = !periodoBloqueado && ESTADOS_EDITABLES.includes(r.estado);
-            const nombre = r.referenciaDoc ?? `registro ${r.id}`;
+            const nombre = r.referenciaDoc ?? t("registro {id}", { id: r.id });
             const estado = ESTADOS_REGISTRO[r.estado] ?? { nombre: r.estado, tono: "" };
             const ocupado = periodoBloqueado || procesandoLote || cambiandoId === r.id;
             return (
@@ -107,18 +107,18 @@ export function TablaRegistros({
                     {seleccionable(r) && (
                       <input type="checkbox" className="casilla" checked={seleccion.has(r.id)} disabled={procesandoLote}
                         onChange={(e) => onSeleccionar([r.id], e.target.checked)}
-                        aria-label={`Seleccionar ${nombre}`} />
+                        aria-label={t("Seleccionar {nombre}", { nombre })} />
                     )}
                   </td>
                 )}
                 <td>
                   <span className="documento">
-                    {r.referenciaDoc ?? "Sin documento"}
+                    {r.referenciaDoc ?? t("Sin documento")}
                     <button type="button" className={`evidencias-boton ${r.evidencias > 0 ? "evidencias-boton--con" : ""}`}
                       onClick={() => onVerEvidencias(r)}
-                      title={r.evidencias > 0 ? "Ver el respaldo adjunto" : "Sin respaldo adjunto"}
-                      aria-label={r.evidencias === 0 ? `Evidencias de ${nombre}: ninguna`
-                        : `Evidencias de ${nombre}: ${r.evidencias}`}>
+                      title={r.evidencias > 0 ? t("Ver el respaldo adjunto") : t("Sin respaldo adjunto")}
+                      aria-label={r.evidencias === 0 ? t("Evidencias de {nombre}: ninguna", { nombre })
+                        : t("Evidencias de {nombre}: {n}", { nombre, n: r.evidencias })}>
                       <Icono nombre="clip" />
                       {r.evidencias > 0 && <span>{r.evidencias}</span>}
                     </button>
@@ -140,13 +140,13 @@ export function TablaRegistros({
                 <td className="tabla__num">
                   {r.kgCo2e !== null ? (
                     <button type="button" className="origen" onClick={() => onVerOrigen(r)}
-                      title="¿De dónde sale?" aria-label={`${formatoKg(r.kgCo2e)} kg CO₂e: ver de dónde sale (${nombre})`}>
+                      title={t("¿De dónde sale?")} aria-label={t("{kg} kg CO₂e: ver de dónde sale ({nombre})", { kg: formatoKg(r.kgCo2e), nombre })}>
                       {formatoKg(r.kgCo2e)}
                     </button>
                   ) : sinFactor.has(r.id) ? (
-                    <span className="estado estado--alerta">Sin factor aplicable</span>
+                    <span className="estado estado--alerta">{t("Sin factor aplicable")}</span>
                   ) : (
-                    <span className="estado">Sin calcular</span>
+                    <span className="estado">{t("Sin calcular")}</span>
                   )}
                 </td>
                 <td><span className={`estado ${estado.tono}`}>{estado.nombre}</span></td>
@@ -155,22 +155,22 @@ export function TablaRegistros({
                     {r.estado === "borrador" && (
                       <button type="button" className="boton boton--chico boton--secundario"
                         onClick={() => onTransicion(r, "revisado")} disabled={ocupado}
-                        aria-label={`Marcar revisado ${nombre}`}>
-                        Marcar revisado
+                        aria-label={t("Marcar revisado {nombre}", { nombre })}>
+                        {t("Marcar revisado")}
                       </button>
                     )}
                     {r.estado === "revisado" && (
                       <button type="button" className="boton boton--chico"
                         onClick={() => onTransicion(r, "aprobado")} disabled={ocupado}
-                        aria-label={`Aprobar ${nombre}`}>
-                        Aprobar
+                        aria-label={t("Aprobar {nombre}", { nombre })}>
+                        {t("Aprobar")}
                       </button>
                     )}
                     {(r.estado === "revisado" || r.estado === "aprobado") && (
                       <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
                         onClick={() => onDevolver(r)} disabled={ocupado}
-                        aria-label={`Rechazar ${nombre}`} title="Rechazar: vuelve a borrador con un motivo">
-                        Rechazar
+                        aria-label={t("Rechazar {nombre}", { nombre })} title={t("Rechazar: vuelve a borrador con un motivo")}>
+                        {t("Rechazar")}
                       </button>
                     )}
                   </td>
@@ -183,9 +183,9 @@ export function TablaRegistros({
                       onClick={() => onEditar(r)}
                       disabled={!editable}
                       title={editable ? undefined : NO_EDITABLE}
-                      aria-label={`Editar ${nombre}`}
+                      aria-label={t("Editar {nombre}", { nombre })}
                     >
-                      Editar
+                      {t("Editar")}
                     </button>
                     <button
                       type="button"
@@ -193,9 +193,9 @@ export function TablaRegistros({
                       onClick={() => onEliminar(r)}
                       disabled={!editable}
                       title={editable ? undefined : NO_EDITABLE}
-                      aria-label={`Eliminar ${nombre}`}
+                      aria-label={t("Eliminar {nombre}", { nombre })}
                     >
-                      Eliminar
+                      {t("Eliminar")}
                     </button>
                   </td>
                 )}
@@ -205,7 +205,7 @@ export function TablaRegistros({
         </tbody>
       </table>
     </div>
-    <Paginacion etiqueta="Páginas de registros" {...props} />
+    <Paginacion etiqueta={t("Páginas de registros")} {...props} />
     </>
   );
 }

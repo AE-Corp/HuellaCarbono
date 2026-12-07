@@ -1,19 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import type { DatosLectura, InfoLectura, PruebaLectura } from "../tipos";
+import { LOCALE, t, tn } from "../i18n";
 
 // Conexión en la que Huella lee la base del cliente: datos de acceso, prueba y guardado.
 
 const INTERVALOS: [number, string][] = [
-  [15, "Cada 15 minutos"], [30, "Cada 30 minutos"], [60, "Cada hora"], [120, "Cada 2 horas"],
-  [360, "Cada 6 horas"], [720, "Cada 12 horas"], [1440, "Una vez al día"],
+  [15, t("Cada 15 minutos")], [30, t("Cada 30 minutos")], [60, t("Cada hora")], [120, t("Cada 2 horas")],
+  [360, t("Cada 6 horas")], [720, t("Cada 12 horas")], [1440, t("Una vez al día")],
 ];
 
-const SQL_EJEMPLO = `-- En la base de datos del cliente (PostgreSQL), como administrador:
+// Los comentarios del SQL se traducen; el resto se deja igual.
+const SQL_EJEMPLO = `${t("-- En la base de datos del cliente (PostgreSQL), como administrador:")}
 CREATE VIEW huella_facturas AS
-  SELECT rut_emisor, tipo_dte, folio, xml, actualizada_en   -- xml: bytea con el DTE tal cual
-  FROM factura;                                             -- ajusta a tu tabla
-CREATE ROLE huella_lector LOGIN PASSWORD 'una-contraseña-larga';
+  SELECT rut_emisor, tipo_dte, folio, xml, actualizada_en   ${t("-- xml: bytea con el DTE tal cual")}
+  FROM factura;                                             ${t("-- ajusta a tu tabla")}
+CREATE ROLE huella_lector LOGIN PASSWORD '${t("una-contraseña-larga")}';
 GRANT SELECT ON huella_facturas TO huella_lector;`;
 
 type Props =
@@ -48,7 +50,7 @@ export function FormLectura(props: Props) {
     try {
       setPrueba(await api.probarLectura(conId()));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo probar la conexión.");
+      setError(e instanceof Error ? e.message : t("No se pudo probar la conexión."));
     } finally {
       setOcupado(null);
     }
@@ -68,7 +70,7 @@ export function FormLectura(props: Props) {
         props.onGuardado("");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar la conexión.");
+      setError(err instanceof Error ? err.message : t("No se pudo guardar la conexión."));
       setOcupado(null);
     }
   }
@@ -77,85 +79,84 @@ export function FormLectura(props: Props) {
     <form className="formulario" onSubmit={guardar}>
       {props.modo === "crear" && (
         <label className="campo">
-          <span>Nombre</span>
+          <span>{t("Nombre")}</span>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={2} maxLength={60}
-            placeholder="Por ejemplo: ERP en la nube" autoFocus />
-          <small className="ayuda">Aparece como autor en el historial de lo que se lea de esta base.</small>
+            placeholder={t("Por ejemplo: ERP en la nube")} autoFocus />
+          <small className="ayuda">{t("Aparece como autor en el historial de lo que se lea de esta base.")}</small>
         </label>
       )}
 
       <div className="form-lectura__fila">
         <label className="campo form-lectura__host">
-          <span>Servidor (host)</span>
+          <span>{t("Servidor (host)")}</span>
           <input value={datos.host} onChange={(e) => cambiar("host", e.target.value)} required maxLength={255}
             placeholder="db.miempresa.cl" autoComplete="off" spellCheck={false} />
         </label>
         <label className="campo form-lectura__puerto">
-          <span>Puerto</span>
+          <span>{t("Puerto")}</span>
           <input type="number" min={1} max={65535} value={datos.puerto}
             onChange={(e) => cambiar("puerto", Number(e.target.value))} required />
         </label>
       </div>
       <label className="campo">
-        <span>Base de datos</span>
+        <span>{t("Base de datos")}</span>
         <input value={datos.baseDatos} onChange={(e) => cambiar("baseDatos", e.target.value)} required maxLength={63}
           autoComplete="off" spellCheck={false} />
       </label>
       <div className="form-lectura__fila">
         <label className="campo">
-          <span>Usuario de solo lectura</span>
+          <span>{t("Usuario de solo lectura")}</span>
           <input value={datos.usuario} onChange={(e) => cambiar("usuario", e.target.value)} required maxLength={63}
             autoComplete="off" spellCheck={false} />
         </label>
         <label className="campo">
-          <span>Contraseña</span>
+          <span>{t("Contraseña")}</span>
           <input type="password" value={datos.clave} onChange={(e) => cambiar("clave", e.target.value)}
             required={props.modo === "crear"} maxLength={200} autoComplete="new-password"
-            placeholder={props.modo === "editar" ? "Sin cambios" : undefined} />
+            placeholder={props.modo === "editar" ? t("Sin cambios") : undefined} />
         </label>
       </div>
       <div className="form-lectura__fila">
         <label className="campo">
-          <span>Vista</span>
+          <span>{t("Vista")}</span>
           <input value={datos.vista} onChange={(e) => cambiar("vista", e.target.value)} required maxLength={127}
             spellCheck={false} />
         </label>
         <label className="campo">
-          <span>Leer</span>
+          <span>{t("Leer")}</span>
           <select value={datos.intervaloMinutos} onChange={(e) => cambiar("intervaloMinutos", Number(e.target.value))}>
-            {INTERVALOS.map(([m, t]) => <option key={m} value={m}>{t}</option>)}
+            {INTERVALOS.map(([m, etiqueta]) => <option key={m} value={m}>{etiqueta}</option>)}
           </select>
         </label>
       </div>
       <p className="ayuda">
-        La contraseña se guarda cifrada y no se vuelve a mostrar. Huella solo lee, y solo bases accesibles desde
-        internet (por ejemplo RDS, Azure o Supabase).
+        {t("La contraseña se guarda cifrada y no se vuelve a mostrar. Huella solo lee, y solo bases accesibles desde internet (por ejemplo RDS, Azure o Supabase).")}
       </p>
 
       <details className="form-lectura__ayuda">
-        <summary>¿Cómo preparo la base de datos?</summary>
+        <summary>{t("¿Cómo preparo la base de datos?")}</summary>
         <p className="ayuda">
-          Crea una vista con estas cinco columnas y un usuario que solo pueda leerla. Huella no ve nada más.
+          {t("Crea una vista con estas cinco columnas y un usuario que solo pueda leerla. Huella no ve nada más.")}
         </p>
         <pre className="estado-conexion__codigo"><code>{SQL_EJEMPLO}</code></pre>
       </details>
 
       {prueba && (prueba.ok
         ? <p className="mensaje mensaje--ok" role="status">
-            Conecta. La vista tiene {prueba.documentos.toLocaleString("es-CL")} {prueba.documentos === 1 ? "factura" : "facturas"}.
+            {tn(prueba.documentos, "Conecta. La vista tiene {n} factura.", "Conecta. La vista tiene {n} facturas.", { n: prueba.documentos.toLocaleString(LOCALE) })}
           </p>
         : <p className="mensaje mensaje--error" role="alert">{prueba.error.mensaje}</p>)}
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
 
       <div className="formulario__acciones">
         <button className="boton boton--secundario" type="button" onClick={probar} disabled={ocupado !== null}>
-          {ocupado === "probando" ? "Probando…" : "Probar conexión"}
+          {ocupado === "probando" ? t("Probando…") : t("Probar conexión")}
         </button>
         <button className="boton" type="submit" disabled={ocupado !== null}>
-          {ocupado === "guardando" ? "Probando y guardando…" : props.modo === "crear" ? "Crear conexión" : "Guardar"}
+          {ocupado === "guardando" ? t("Probando y guardando…") : props.modo === "crear" ? t("Crear conexión") : t("Guardar")}
         </button>
         <button className="boton boton--secundario" type="button" onClick={props.onCancelar} disabled={ocupado !== null}>
-          Cancelar
+          {t("Cancelar")}
         </button>
       </div>
     </form>

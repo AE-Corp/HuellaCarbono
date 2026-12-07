@@ -19,12 +19,13 @@ import { useSesion } from "./sesion";
 import type {
   Categoria, EstadoRegistro, Instalacion, Periodo, Registro, ResultadoCalculo, Resumen,
 } from "./tipos";
+import { t, tj, tn } from "./i18n";
 
 function mensajeError(e: unknown): string {
   if (e instanceof ErrorApi && e.estado === 0) {
-    return "No se pudo conectar con la API. Inicia la API con «dotnet run --project src/HuellaCarbono.Api» y recarga la página.";
+    return t("No se pudo conectar con la API. Inicia la API con «dotnet run --project src/HuellaCarbono.Api» y recarga la página.");
   }
-  return e instanceof Error ? e.message : "Ocurrió un error inesperado.";
+  return e instanceof Error ? e.message : t("Ocurrió un error inesperado.");
 }
 
 export default function Inventario() {
@@ -164,13 +165,13 @@ export default function Inventario() {
       const r = await api.transicionRegistros(ids, estado);
       const n = r.cambiados.length;
       const hecho = estado === "revisado"
-        ? (n === 1 ? "1 registro marcado como revisado." : `${n} registros marcados como revisados.`)
-        : (n === 1 ? "1 registro aprobado." : `${n} registros aprobados.`);
+        ? tn(n, "1 registro marcado como revisado.", "{n} registros marcados como revisados.")
+        : tn(n, "1 registro aprobado.", "{n} registros aprobados.");
       setAvisoEdicion(n > 0 ? hecho : null);
       if (r.rechazados.length > 0) {
         const m = r.rechazados.length;
-        setError(`${m === 1 ? "1 registro no cambió" : `${m} registros no cambiaron`}: ${r.rechazados[0].mensaje}` +
-          (m > 1 ? " (y otros). Recarga la tabla para ver su estado actual." : ""));
+        setError(tn(m, "1 registro no cambió: {motivo}", "{n} registros no cambiaron: {motivo}", { motivo: r.rechazados[0].mensaje }) +
+          (m > 1 ? " " + t("(y otros). Recarga la tabla para ver su estado actual.") : ""));
       }
       setSeleccion(new Set());
       setVersion((v) => v + 1);
@@ -188,7 +189,7 @@ export default function Inventario() {
     setAvisoEdicion(null);
     try {
       await api.transicionRegistro(registro.id, estado);
-      const nombre = registro.referenciaDoc ?? `Registro ${registro.id}`;
+      const nombre = registro.referenciaDoc ?? t("Registro {id}", { id: registro.id });
       setAvisoEdicion(`${nombre}: ${ESTADOS_REGISTRO[estado].nombre.toLowerCase()}.`);
       setVersion((v) => v + 1);
     } catch (e) {
@@ -230,15 +231,15 @@ export default function Inventario() {
   const conBotonFlotante = puedeEscribir && periodo !== null;
   const resumenUltimoCalculo = ultimoCalculo
     ? [
-        ultimoCalculo.calculados === 1 ? "1 calculado" : `${ultimoCalculo.calculados} calculados`,
-        ultimoCalculo.sinFactor.length > 0 ? `${ultimoCalculo.sinFactor.length} sin factor` : null,
-        ultimoCalculo.errores.length > 0 ? `${ultimoCalculo.errores.length} con error` : null,
+        tn(ultimoCalculo.calculados, "1 calculado", "{n} calculados"),
+        ultimoCalculo.sinFactor.length > 0 ? t("{n} sin factor", { n: ultimoCalculo.sinFactor.length }) : null,
+        ultimoCalculo.errores.length > 0 ? t("{n} con error", { n: ultimoCalculo.errores.length }) : null,
       ].filter(Boolean).join(" · ")
     : null;
 
   const tituloPanel = editando
-    ? `Editar ${editando.referenciaDoc ?? `registro ${editando.id}`}`
-    : "Nuevo registro";
+    ? t("Editar {nombre}", { nombre: editando.referenciaDoc ?? t("registro {id}", { id: editando.id }) })
+    : t("Nuevo registro");
 
   return (
     <Marco>
@@ -249,21 +250,21 @@ export default function Inventario() {
             {usuario?.organizacion.nombre}
             {periodo && (
               <span className={periodo.bloqueado ? "estado estado--alerta" : "estado estado--ok"}>
-                {periodo.bloqueado ? "Período cerrado" : "Período abierto"}
+                {periodo.bloqueado ? t("Período cerrado") : t("Período abierto")}
               </span>
             )}
           </p>
           <h1 className="cabecera__titulo">
-            Inventario de emisiones{periodo ? ` ${periodo.anio}` : ""}
+            {periodo ? t("Inventario de emisiones {anio}", { anio: periodo.anio }) : t("Inventario de emisiones")}
           </h1>
           <p className="cabecera__texto">
-            Cada cifra se calcula desde un registro de actividad y el factor de emisión vigente.
+            {t("Cada cifra se calcula desde un registro de actividad y el factor de emisión vigente.")}
           </p>
         </div>
         <div className="encabezado__acciones">
           {periodos.length > 1 && (
             <label className="campo campo--en-linea campo--periodo">
-              <span>Período</span>
+              <span>{t("Período")}</span>
               <select
                 value={periodoId ?? ""}
                 onChange={(e) => {
@@ -307,35 +308,31 @@ export default function Inventario() {
       {ultimoCalculo && (
         <div className="mensaje mensaje--ok" role="status">
           <p>
-            {ultimoCalculo.calculados === 1
-              ? "1 registro calculado."
-              : `${ultimoCalculo.calculados} registros calculados.`}
+            {tn(ultimoCalculo.calculados, "1 registro calculado.", "{n} registros calculados.")}
           </p>
           {ultimoCalculo.sinFactor.length > 0 && (
             <p>
-              {ultimoCalculo.sinFactor.length === 1
-                ? "1 registro no tiene factor aplicable."
-                : `${ultimoCalculo.sinFactor.length} registros no tienen factor aplicable.`}{" "}
-              Revisa que la categoría, la unidad y la fecha coincidan con un factor vigente.
+              {tn(ultimoCalculo.sinFactor.length, "1 registro no tiene factor aplicable.", "{n} registros no tienen factor aplicable.")}{" "}
+              {t("Revisa que la categoría, la unidad y la fecha coincidan con un factor vigente.")}
             </p>
           )}
           {ultimoCalculo.errores.map((e) => (
-            <p key={e.registroId}>Registro {e.registroId}: {e.mensaje}</p>
+            <p key={e.registroId}>{t("Registro {id}: {mensaje}", { id: e.registroId, mensaje: e.mensaje })}</p>
           ))}
         </div>
       )}
 
       {cargando && !error ? (
-        <p className="vacio">Cargando inventario…</p>
+        <p className="vacio">{t("Cargando inventario…")}</p>
       ) : periodo === null ? (
         !error && (esAdmin ? (
           <section className="tarjeta vacio-accion" aria-labelledby="titulo-sin-periodos">
-            <h2 id="titulo-sin-periodos" className="seccion__titulo">Crea el primer período</h2>
-            <p className="vacio">Cada inventario corresponde a un año. Crea el período para empezar a registrar actividad.</p>
+            <h2 id="titulo-sin-periodos" className="seccion__titulo">{t("Crea el primer período")}</h2>
+            <p className="vacio">{t("Cada inventario corresponde a un año. Crea el período para empezar a registrar actividad.")}</p>
             <NuevoPeriodo existentes={[]} onCreado={periodoCreado} abiertoAlInicio />
           </section>
         ) : (
-          <p className="vacio">Todavía no hay períodos de reporte. Pide a un administrador de tu organización que cree uno.</p>
+          <p className="vacio">{t("Todavía no hay períodos de reporte. Pide a un administrador de tu organización que cree uno.")}</p>
         ))
       ) : (
         <>
@@ -343,35 +340,35 @@ export default function Inventario() {
             <Banda resumen={resumen} />
             <dl className="cifras">
               <div>
-                <dt>Registros</dt>
+                <dt>{t("Registros")}</dt>
                 <dd>{registros.length}</dd>
               </div>
               <div>
-                <dt>Sin calcular</dt>
+                <dt>{t("Sin calcular")}</dt>
                 <dd className={pendientes > 0 ? "cifras--alerta" : undefined}>
                   {pendientes}
                   <span className="cifras__nota">
-                    {pendientes > 0 ? "Todavía no suman al total" : "Todo incluido en el total"}
+                    {pendientes > 0 ? t("Todavía no suman al total") : t("Todo incluido en el total")}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt>Por revisar</dt>
+                <dt>{t("Por revisar")}</dt>
                 <dd className={puedeRevisar && porEstado.borrador > 0 ? "cifras--alerta" : undefined}>
                   {porEstado.borrador}
                   <span className="cifras__nota">
                     {porEstado.revisado > 0
-                      ? `${porEstado.revisado} ${porEstado.revisado === 1 ? "espera" : "esperan"} aprobación`
-                      : porEstado.borrador === 0 && registros.length > 0 ? "Todo aprobado" : "Ninguno por aprobar"}
+                      ? tn(porEstado.revisado, "1 espera aprobación", "{n} esperan aprobación")
+                      : porEstado.borrador === 0 && registros.length > 0 ? t("Todo aprobado") : t("Ninguno por aprobar")}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt>Sin factor aplicable</dt>
+                <dt>{t("Sin factor aplicable")}</dt>
                 <dd className={sinFactor.size > 0 ? "cifras--alerta" : undefined}>
                   {ultimoCalculo ? sinFactor.size : "—"}
                   <span className="cifras__nota">
-                    {ultimoCalculo ? "En el último cálculo" : "Se sabe al calcular"}
+                    {ultimoCalculo ? t("En el último cálculo") : t("Se sabe al calcular")}
                   </span>
                 </dd>
               </div>
@@ -381,59 +378,61 @@ export default function Inventario() {
           <section className="seccion" aria-labelledby="titulo-registros">
             <div className="seccion__barra">
               <h2 id="titulo-registros" className="seccion__titulo">
-                Registros de actividad
+                {t("Registros de actividad")}
                 <span className="seccion__contador">{registros.length}</span>
               </h2>
               <div className="herramientas">
-                <div className="segmentado" role="group" aria-label="Descargar inventario del período">
+                <div className="segmentado" role="group" aria-label={t("Descargar inventario del período")}>
                   <button className="boton boton--secundario" type="button" onClick={() => exportar("xlsx")}
                     disabled={exportando !== null}>
                     <Icono nombre="descarga" />
-                    {exportando === "xlsx" ? "Generando…" : "Excel"}
+                    {exportando === "xlsx" ? t("Generando…") : "Excel"}
                   </button>
                   <button className="boton boton--secundario" type="button" onClick={() => exportar("pdf")}
                     disabled={exportando !== null}>
-                    {exportando === "pdf" ? "Generando…" : "PDF"}
+                    {exportando === "pdf" ? t("Generando…") : "PDF"}
                   </button>
                 </div>
                 {puedeEscribir && (
                   <button className="boton boton--secundario" type="button"
                     onClick={() => { setAvisoEdicion(null); cerrarPanel(); setImportarAbierto(true); }}
                     disabled={periodo.bloqueado}
-                    title={periodo.bloqueado ? "El período está cerrado" : undefined}>
-                    Importar Excel o CSV
+                    title={periodo.bloqueado ? t("El período está cerrado") : undefined}>
+                    {t("Importar Excel o CSV")}
                   </button>
                 )}
                 {puedeEscribir && (
                   <button className="boton" type="button" onClick={() => abrirPanel(null)}
                     disabled={periodo.bloqueado}
-                    title={periodo.bloqueado ? "El período está cerrado" : undefined}>
+                    title={periodo.bloqueado ? t("El período está cerrado") : undefined}>
                     <Icono nombre="mas" />
-                    Nuevo registro
+                    {t("Nuevo registro")}
                   </button>
                 )}
               </div>
             </div>
             {registros.length > 0 && (
-              <div className="segmentado filtro-estado" role="group" aria-label="Filtrar registros por estado">
+              <div className="segmentado filtro-estado" role="group" aria-label={t("Filtrar registros por estado")}>
                 {(["todos", "borrador", "revisado", "aprobado"] as const).map((e) => (
                   <button key={e} type="button" aria-pressed={filtroEstado === e}
                     className={`boton boton--chico ${filtroEstado === e ? "" : "boton--secundario"}`}
                     onClick={() => { setFiltroEstado(e); setSeleccion(new Set()); }}>
-                    {e === "todos" ? "Todos" : ESTADOS_REGISTRO[e].nombre}
+                    {e === "todos" ? t("Todos") : ESTADOS_REGISTRO[e].nombre}
                     <span className="filtro-estado__cuenta">{e === "todos" ? registros.length : porEstado[e]}</span>
                   </button>
                 ))}
               </div>
             )}
             {puedeRevisar && !periodo.bloqueado && seleccionados.length > 0 && (
-              <div className="seleccion" role="region" aria-label="Acciones para los registros seleccionados">
+              <div className="seleccion" role="region" aria-label={t("Acciones para los registros seleccionados")}>
                 <p className="seleccion__cuenta" aria-live="polite">
-                  <strong>{seleccionados.length}</strong> {seleccionados.length === 1 ? "seleccionado" : "seleccionados"}
+                  {tj(seleccionados.length === 1 ? "{n} seleccionado" : "{n} seleccionados", { n: <strong>{seleccionados.length}</strong> })}
                   {seleccionados.length < seleccionablesFiltro.length && (
                     <button type="button" className="boton-enlace"
                       onClick={() => seleccionar(seleccionablesFiltro.map((r) => r.id), true)}>
-                      Seleccionar los {seleccionablesFiltro.length} de {filtroEstado === "todos" ? "este período" : "este filtro"}
+                      {filtroEstado === "todos"
+                        ? t("Seleccionar los {n} de este período", { n: seleccionablesFiltro.length })
+                        : t("Seleccionar los {n} de este filtro", { n: seleccionablesFiltro.length })}
                     </button>
                   )}
                 </p>
@@ -441,29 +440,29 @@ export default function Inventario() {
                   {porRevisarSel.length > 0 && (
                     <button type="button" className="boton boton--chico boton--secundario" disabled={procesandoLote}
                       onClick={() => transicionLote(porRevisarSel, "revisado")}>
-                      Marcar revisados ({porRevisarSel.length})
+                      {t("Marcar revisados ({n})", { n: porRevisarSel.length })}
                     </button>
                   )}
                   {porAprobarSel.length > 0 && (
                     <button type="button" className="boton boton--chico" disabled={procesandoLote}
                       onClick={() => transicionLote(porAprobarSel, "aprobado")}>
-                      Aprobar ({porAprobarSel.length})
+                      {t("Aprobar ({n})", { n: porAprobarSel.length })}
                     </button>
                   )}
                   <button type="button" className="boton boton--chico boton--secundario" disabled={procesandoLote}
                     onClick={() => setSeleccion(new Set())}>
-                    Quitar selección
+                    {t("Quitar selección")}
                   </button>
                 </div>
                 {porRevisarSel.length > 0 && porAprobarSel.length > 0 && (
                   <p className="seleccion__nota">
-                    Los borradores primero se marcan como revisados; después se pueden aprobar.
+                    {t("Los borradores primero se marcan como revisados; después se pueden aprobar.")}
                   </p>
                 )}
               </div>
             )}
             {registros.length > 0 && registrosVisibles.length === 0 ? (
-              <p className="vacio">No hay registros en estado «{ESTADOS_REGISTRO[filtroEstado as EstadoRegistro].nombre.toLowerCase()}».</p>
+              <p className="vacio">{t("No hay registros en estado «{estado}».", { estado: ESTADOS_REGISTRO[filtroEstado as EstadoRegistro].nombre.toLowerCase() })}</p>
             ) : (
             <TablaRegistros
                 key={`${periodo.id}-${filtroEstado}`}
@@ -497,7 +496,7 @@ export default function Inventario() {
                 onCerrar={() => setPorDevolver(null)}
                 onDevuelto={(r) => {
                   setPorDevolver(null);
-                  setAvisoEdicion(`${r.referenciaDoc ?? `Registro ${r.id}`} rechazado: volvió a borrador. El motivo quedó en el historial.`);
+                  setAvisoEdicion(t("{nombre} rechazado: volvió a borrador. El motivo quedó en el historial.", { nombre: r.referenciaDoc ?? t("Registro {id}", { id: r.id }) }));
                   setVersion((v) => v + 1);
                 }}
               />
@@ -515,8 +514,8 @@ export default function Inventario() {
                   setImportarAbierto(false);
                   setUltimoCalculo(null);
                   setAvisoEdicion(creados === 1
-                    ? "Se importó 1 registro en borrador. Calcula el período para incluirlo en el total."
-                    : `Se importaron ${creados} registros en borrador. Calcula el período para incluirlos en el total.`);
+                    ? t("Se importó 1 registro en borrador. Calcula el período para incluirlo en el total.")
+                    : t("Se importaron {n} registros en borrador. Calcula el período para incluirlos en el total.", { n: creados }));
                   setVersion((v) => v + 1);
                 }}
               />
@@ -530,8 +529,8 @@ export default function Inventario() {
                 if (editando?.id === r.id) cerrarPanel();
                 setUltimoCalculo((u) => (u ? { ...u, sinFactor: u.sinFactor.filter((x) => x !== r.id) } : u));
                 setAvisoEdicion(kg !== null
-                  ? `Registro eliminado. El total del período bajó ${formatoKg(kg)} kg CO₂e.`
-                  : "Registro eliminado. No estaba incluido en el total.");
+                  ? t("Registro eliminado. El total del período bajó {kg} kg CO₂e.", { kg: formatoKg(kg) })
+                  : t("Registro eliminado. No estaba incluido en el total."));
                 // Recarga los registros y el resumen: el total ya no incluye el registro eliminado.
                 setVersion((v) => v + 1);
               }}
@@ -542,9 +541,9 @@ export default function Inventario() {
             <Dialogo abierto={panelAbierto} onCerrar={cerrarPanel} titulo={tituloPanel} variante="lateral"
               descripcion={editando
                 ? editando.estado === "revisado"
-                  ? "Al guardar, el registro vuelve a quedar sin calcular y en borrador, para una nueva revisión."
-                  : "Al guardar, el registro vuelve a quedar sin calcular."
-                : `Actividad del período ${periodo.anio}. Puedes agregar varios seguidos.`}>
+                  ? t("Al guardar, el registro vuelve a quedar sin calcular y en borrador, para una nueva revisión.")
+                  : t("Al guardar, el registro vuelve a quedar sin calcular.")
+                : t("Actividad del período {anio}. Puedes agregar varios seguidos.", { anio: periodo.anio })}>
               <FormRegistro
                 key={editando ? `editar-${editando.id}` : `nuevo-${periodo.id}`}
                 periodo={periodo}
@@ -557,7 +556,7 @@ export default function Inventario() {
                   cerrarPanel();
                   // El cálculo anterior queda anulado: si estaba sin factor, vuelve a pendiente.
                   setUltimoCalculo((u) => (u ? { ...u, sinFactor: u.sinFactor.filter((x) => x !== id) } : u));
-                  setAvisoEdicion("Registro actualizado. Calcula el período para incluirlo de nuevo en el total.");
+                  setAvisoEdicion(t("Registro actualizado. Calcula el período para incluirlo de nuevo en el total."));
                   setVersion((v) => v + 1);
                 }}
               />
@@ -575,12 +574,12 @@ export default function Inventario() {
           )}
           <button className="boton calcular-flotante__boton" type="button" onClick={calcular}
             disabled={calculando || periodo.bloqueado}
-            title={periodo.bloqueado ? "El período está cerrado" : undefined}>
+            title={periodo.bloqueado ? t("El período está cerrado") : undefined}>
             <Icono nombre="calcular" />
-            {calculando ? "Calculando…" : "Calcular período"}
+            {calculando ? t("Calculando…") : t("Calcular período")}
             {!calculando && pendientes > 0 && (
               <span className="calcular-flotante__pendientes">
-                {pendientes}<span className="solo-lectores"> {pendientes === 1 ? "registro sin calcular" : "registros sin calcular"}</span>
+                {pendientes}<span className="solo-lectores"> {pendientes === 1 ? t("registro sin calcular") : t("registros sin calcular")}</span>
               </span>
             )}
           </button>

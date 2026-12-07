@@ -10,6 +10,7 @@ import type {
   Categoria, DatosReglaInstalacion, DatosReglaProveedor, Instalacion, ReglaInstalacion,
   ReglaProveedor, Reglas as ListaReglas,
 } from "./tipos";
+import { t } from "./i18n";
 
 // Reglas para convertir facturas electrónicas en registros de actividad.
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof Error ? e.message : defecto);
@@ -42,7 +43,7 @@ export default function Reglas() {
       setInstalaciones(i);
       setError(null);
     } catch (e) {
-      setError(mensajeDe(e, "No se pudieron cargar las reglas."));
+      setError(mensajeDe(e, t("No se pudieron cargar las reglas.")));
     } finally {
       setCargando(false);
     }
@@ -64,10 +65,9 @@ export default function Reglas() {
     <div className="pagina">
       <header className="encabezado">
         <div>
-          <h1 className="cabecera__titulo">Reglas de facturas</h1>
+          <h1 className="cabecera__titulo">{t("Reglas de facturas")}</h1>
           <p className="cabecera__texto">
-            Indican cómo convertir las facturas electrónicas de cada proveedor en registros de actividad: qué categoría
-            son, qué ítem trae el consumo y a qué instalación corresponden. Si falta una regla, la factura queda por asignar.
+            {t("Indican cómo convertir las facturas electrónicas de cada proveedor en registros de actividad: qué categoría son, qué ítem trae el consumo y a qué instalación corresponden. Si falta una regla, la factura queda por asignar.")}
           </p>
         </div>
       </header>
@@ -77,7 +77,7 @@ export default function Reglas() {
 
       <section className="seccion" aria-labelledby="titulo-probar">
         <div className="seccion__barra">
-          <h2 id="titulo-probar" className="seccion__titulo">Probar con una factura</h2>
+          <h2 id="titulo-probar" className="seccion__titulo">{t("Probar con una factura")}</h2>
         </div>
         <ProbarFactura recargar={version}
           crearReglaProveedor={(inicial) => abrir({ tipo: "proveedor", inicial })}
@@ -87,47 +87,47 @@ export default function Reglas() {
       <section className="seccion" aria-labelledby="titulo-proveedores">
         <div className="seccion__barra">
           <h2 id="titulo-proveedores" className="seccion__titulo">
-            Proveedores
+            {t("Proveedores")}
             <span className="seccion__contador">{reglas.proveedores.length}</span>
           </h2>
           <button className="boton boton--secundario" type="button" onClick={() => abrir({ tipo: "proveedor" })}>
             <Icono nombre="mas" />
-            Nueva regla de proveedor
+            {t("Nueva regla de proveedor")}
           </button>
         </div>
-        {cargando ? <p className="vacio">Cargando reglas…</p> : reglas.proveedores.length === 0 ? (
-          <p className="vacio">Todavía no hay reglas de proveedor. Prueba una factura arriba para crear la primera con sus datos.</p>
+        {cargando ? <p className="vacio">{t("Cargando reglas…")}</p> : reglas.proveedores.length === 0 ? (
+          <p className="vacio">{t("Todavía no hay reglas de proveedor. Prueba una factura arriba para crear la primera con sus datos.")}</p>
         ) : (
           <div className="tabla__envoltorio">
             <table className="tabla">
-              <caption className="solo-lectores">Reglas de proveedor</caption>
+              <caption className="solo-lectores">{t("Reglas de proveedor")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Proveedor</th>
-                  <th scope="col">Ítem contiene</th>
-                  <th scope="col">Categoría</th>
-                  <th scope="col">Unidad</th>
-                  <th scope="col">Instalación por defecto</th>
-                  <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                  <th scope="col">{t("Proveedor")}</th>
+                  <th scope="col">{t("Ítem contiene")}</th>
+                  <th scope="col">{t("Categoría")}</th>
+                  <th scope="col">{t("Unidad")}</th>
+                  <th scope="col">{t("Instalación por defecto")}</th>
+                  <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {reglas.proveedores.map((r) => (
                   <tr key={r.id}>
                     <td>{r.nombre ?? r.rutEmisor}{r.nombre && <small className="ayuda"> · {r.rutEmisor}</small>}</td>
-                    <td>{r.itemContiene || <span className="ayuda">Cualquier ítem</span>}</td>
+                    <td>{r.itemContiene || <span className="ayuda">{t("Cualquier ítem")}</span>}</td>
                     <td>{r.categoria}</td>
-                    <td>{r.unidad ?? <span className="ayuda">La del ítem</span>}</td>
-                    <td>{r.instalacion ?? <span className="ayuda">Según reglas</span>}</td>
+                    <td>{r.unidad ?? <span className="ayuda">{t("La del ítem")}</span>}</td>
+                    <td>{r.instalacion ?? <span className="ayuda">{t("Según reglas")}</span>}</td>
                     <td className="tabla__acciones">
                       <button type="button" className="boton boton--chico boton--secundario"
-                        aria-label={`Editar regla de ${r.nombre ?? r.rutEmisor}`} onClick={() => abrir({ tipo: "proveedor", regla: r })}>
-                        Editar
+                        aria-label={t("Editar regla de {proveedor}", { proveedor: r.nombre ?? r.rutEmisor })} onClick={() => abrir({ tipo: "proveedor", regla: r })}>
+                        {t("Editar")}
                       </button>
                       <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
-                        aria-label={`Eliminar regla de ${r.nombre ?? r.rutEmisor}`}
+                        aria-label={t("Eliminar regla de {proveedor}", { proveedor: r.nombre ?? r.rutEmisor })}
                         onClick={() => { setAviso(null); setPorEliminar({ tipo: "proveedor", regla: r }); }}>
-                        Eliminar
+                        {t("Eliminar")}
                       </button>
                     </td>
                   </tr>
@@ -141,30 +141,31 @@ export default function Reglas() {
       <section className="seccion" aria-labelledby="titulo-instalaciones">
         <div className="seccion__barra">
           <h2 id="titulo-instalaciones" className="seccion__titulo">
-            Instalaciones
+            {t("Instalaciones")}
             <span className="seccion__contador">{reglas.instalaciones.length}</span>
           </h2>
           <button className="boton boton--secundario" type="button" onClick={() => abrir({ tipo: "instalacion" })}>
             <Icono nombre="mas" />
-            Nueva regla de instalación
+            {t("Nueva regla de instalación")}
           </button>
         </div>
         {!cargando && reglas.instalaciones.length === 0 ? (
           <p className="vacio">
-            Sin reglas de instalación se usa la instalación por defecto del proveedor
-            {instalaciones.length === 1 ? ` o, como hay una sola, «${instalaciones[0].nombre}».` : "."}
+            {instalaciones.length === 1
+              ? t("Sin reglas de instalación se usa la instalación por defecto del proveedor o, como hay una sola, «{nombre}».", { nombre: instalaciones[0].nombre })
+              : t("Sin reglas de instalación se usa la instalación por defecto del proveedor.")}
           </p>
         ) : !cargando && (
           <div className="tabla__envoltorio">
             <table className="tabla">
-              <caption className="solo-lectores">Reglas de instalación</caption>
+              <caption className="solo-lectores">{t("Reglas de instalación")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Se reconoce por</th>
-                  <th scope="col">Valor</th>
-                  <th scope="col">Proveedor</th>
-                  <th scope="col">Instalación</th>
-                  <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                  <th scope="col">{t("Se reconoce por")}</th>
+                  <th scope="col">{t("Valor")}</th>
+                  <th scope="col">{t("Proveedor")}</th>
+                  <th scope="col">{t("Instalación")}</th>
+                  <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -172,17 +173,17 @@ export default function Reglas() {
                   <tr key={r.id}>
                     <td>{CAMPOS[r.campo].nombre}</td>
                     <td><code>{r.valor}</code></td>
-                    <td>{r.rutEmisor ? (r.proveedor ?? r.rutEmisor) : <span className="ayuda">Cualquiera</span>}</td>
+                    <td>{r.rutEmisor ? (r.proveedor ?? r.rutEmisor) : <span className="ayuda">{t("Cualquiera")}</span>}</td>
                     <td>{r.instalacion}</td>
                     <td className="tabla__acciones">
                       <button type="button" className="boton boton--chico boton--secundario"
-                        aria-label={`Editar regla ${r.valor}`} onClick={() => abrir({ tipo: "instalacion", regla: r })}>
-                        Editar
+                        aria-label={t("Editar regla {valor}", { valor: r.valor })} onClick={() => abrir({ tipo: "instalacion", regla: r })}>
+                        {t("Editar")}
                       </button>
                       <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
-                        aria-label={`Eliminar regla ${r.valor}`}
+                        aria-label={t("Eliminar regla {valor}", { valor: r.valor })}
                         onClick={() => { setAviso(null); setPorEliminar({ tipo: "instalacion", regla: r }); }}>
-                        Eliminar
+                        {t("Eliminar")}
                       </button>
                     </td>
                   </tr>
@@ -192,31 +193,30 @@ export default function Reglas() {
           </div>
         )}
         <p className="ayuda">
-          Orden para elegir la instalación: N.º de cliente → texto en el ítem → texto en la dirección → instalación por
-          defecto del proveedor → la única instalación, si hay una sola. Las reglas de un proveedor van antes que las generales.
+          {t("Orden para elegir la instalación: N.º de cliente → texto en el ítem → texto en la dirección → instalación por defecto del proveedor → la única instalación, si hay una sola. Las reglas de un proveedor van antes que las generales.")}
         </p>
       </section>
 
       <ConfirmarEliminar
         abierto={porEliminar !== null}
-        titulo="Eliminar regla"
-        textoBoton="Eliminar regla"
+        titulo={t("Eliminar regla")}
+        textoBoton={t("Eliminar regla")}
         onCerrar={() => setPorEliminar(null)}
         eliminar={async () => {
           if (!porEliminar) return;
           if (porEliminar.tipo === "proveedor") await api.eliminarReglaProveedor(porEliminar.regla.id);
           else await api.eliminarReglaInstalacion(porEliminar.regla.id);
           setPorEliminar(null);
-          listo("Regla eliminada.");
+          listo(t("Regla eliminada."));
         }}
       >
-        <p>Las facturas que dependían de esta regla quedarán por asignar. Los registros ya creados no cambian.</p>
+        <p>{t("Las facturas que dependían de esta regla quedarán por asignar. Los registros ya creados no cambian.")}</p>
       </ConfirmarEliminar>
 
       <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} variante="lateral"
         titulo={panel.tipo === "proveedor"
-          ? (panel.regla ? "Editar regla de proveedor" : "Nueva regla de proveedor")
-          : panel.tipo === "instalacion" ? (panel.regla ? "Editar regla de instalación" : "Nueva regla de instalación") : ""}>
+          ? (panel.regla ? t("Editar regla de proveedor") : t("Nueva regla de proveedor"))
+          : panel.tipo === "instalacion" ? (panel.regla ? t("Editar regla de instalación") : t("Nueva regla de instalación")) : ""}>
         {panel.tipo === "proveedor" && (
           <FormProveedor key={panel.regla?.id ?? "nueva"} regla={panel.regla} inicial={panel.inicial}
             categorias={categorias} instalaciones={instalaciones} onListo={listo} onCancelar={cerrar} />

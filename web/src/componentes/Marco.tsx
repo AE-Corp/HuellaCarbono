@@ -5,28 +5,30 @@ import type { Rol } from "../tipos";
 import { Icono, type NombreIcono } from "./Icono";
 import { LogoOrganizacion } from "./LogoOrganizacion";
 import { Marca } from "./Marca";
+import { SelectorIdioma } from "./SelectorIdioma";
 import { SelectorTema } from "./SelectorTema";
+import { t } from "../i18n";
 
 type Enlace = { ruta: string; texto: string; icono: NombreIcono; roles?: Rol[] };
 
 const SECCIONES: { titulo: string; enlaces: Enlace[] }[] = [
   {
-    titulo: "Inventario",
+    titulo: t("Inventario"),
     enlaces: [
-      { ruta: "#/inventario", texto: "Panel del inventario", icono: "inventario" },
-      { ruta: "#/analisis", texto: "Análisis", icono: "analisis" },
-      { ruta: "#/historial", texto: "Historial de cambios", icono: "historial", roles: ["admin", "auditor"] },
+      { ruta: "#/inventario", texto: t("Panel del inventario"), icono: "inventario" },
+      { ruta: "#/analisis", texto: t("Análisis"), icono: "analisis" },
+      { ruta: "#/historial", texto: t("Historial de cambios"), icono: "historial", roles: ["admin", "auditor"] },
     ],
   },
   {
-    titulo: "Organización",
+    titulo: t("Organización"),
     enlaces: [
-      { ruta: "#/instalaciones", texto: "Instalaciones", icono: "instalaciones", roles: ["admin"] },
-      { ruta: "#/factores", texto: "Factores de emisión", icono: "factor", roles: ["admin"] },
-      { ruta: "#/usuarios", texto: "Usuarios", icono: "usuarios", roles: ["admin"] },
-      { ruta: "#/conexiones", texto: "Conexiones", icono: "traza", roles: ["admin"] },
-      { ruta: "#/reglas", texto: "Reglas de facturas", icono: "calcular", roles: ["admin"] },
-      { ruta: "#/entregas", texto: "Facturas recibidas", icono: "bandeja", roles: ["admin"] },
+      { ruta: "#/instalaciones", texto: t("Instalaciones"), icono: "instalaciones", roles: ["admin"] },
+      { ruta: "#/factores", texto: t("Factores de emisión"), icono: "factor", roles: ["admin"] },
+      { ruta: "#/usuarios", texto: t("Usuarios"), icono: "usuarios", roles: ["admin"] },
+      { ruta: "#/conexiones", texto: t("Conexiones"), icono: "traza", roles: ["admin"] },
+      { ruta: "#/reglas", texto: t("Reglas de facturas"), icono: "calcular", roles: ["admin"] },
+      { ruta: "#/entregas", texto: t("Facturas recibidas"), icono: "bandeja", roles: ["admin"] },
     ],
   },
 ];
@@ -60,7 +62,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
       <a className="saltar" href="#contenido" onClick={(e) => {
         e.preventDefault();
         document.getElementById("contenido")?.focus();
-      }}>Saltar al contenido</a>
+      }}>{t("Saltar al contenido")}</a>
 
       <div className="marco__barra-movil">
         <Marca href="#/inventario" />
@@ -68,7 +70,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
           <button type="button" className="boton-icono" aria-expanded={menuAbierto} aria-controls="navegacion"
             onClick={() => setMenuAbierto((a) => !a)}>
             <Icono nombre={menuAbierto ? "cerrar" : "menu"} />
-            <span className="solo-lectores">Menú</span>
+            <span className="solo-lectores">{t("Menú")}</span>
           </button>
         )}
       </div>
@@ -78,7 +80,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
       <aside id="navegacion" className="marco__lateral">
         <div className="marco__marca"><Marca href="#/inventario" /></div>
 
-        <nav className="nav" aria-label="Principal">
+        <nav className="nav" aria-label={t("Principal")}>
           {secciones.map((s) => (
             <div key={s.titulo} className="nav__grupo">
               <p className="nav__titulo">{s.titulo}</p>
@@ -98,7 +100,10 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
         </nav>
 
         <div className="marco__pie">
-          <SelectorTema className="tema--lateral" />
+          <div className="marco__preferencias">
+            <SelectorTema className="tema--lateral" />
+            <SelectorIdioma />
+          </div>
           <div className="perfil">
             <LogoOrganizacion logo={usuario.organizacion.logo} />
             <p className="perfil__datos">
@@ -112,7 +117,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
                 <a className="nav__enlace" href="#/cuenta" aria-current={ruta === "#/cuenta" ? "page" : undefined}
                   onClick={() => setMenuAbierto(false)}>
                   <Icono nombre="cuenta" />
-                  Mi cuenta
+                  {t("Mi cuenta")}
                 </a>
               </li>
             )}
@@ -122,7 +127,7 @@ export function Marco({ children, minima = false }: { children: ReactNode; minim
                 window.location.hash = "#/";
               }}>
                 <Icono nombre="salir" />
-                Cerrar sesión
+                {t("Cerrar sesión")}
               </button>
             </li>
           </ul>

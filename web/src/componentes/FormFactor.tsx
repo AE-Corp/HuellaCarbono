@@ -2,12 +2,13 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { ALCANCES, formatoFechaCorta, isoDesdeFechaCorta, mascaraFechaCorta } from "../formato";
 import type { Categoria, CodigoAlcance, FactorEmision } from "../tipos";
+import { t } from "../i18n";
 
 // Unidades en que puede expresarse un factor (las mismas que acepta la API).
 const UNIDADES: [string, string][] = [
-  ["l", "l (litros)"], ["gal", "gal (galones)"], ["m3", "m³"], ["kwh", "kWh"], ["mwh", "MWh"], ["gj", "GJ"],
-  ["mmbtu", "MMBtu"], ["km", "km"], ["mi", "mi (millas)"], ["kg", "kg"], ["t", "t (toneladas)"],
-  ["lb", "lb (libras)"], ["usd", "USD"],
+  ["l", t("l (litros)")], ["gal", t("gal (galones)")], ["m3", "m³"], ["kwh", "kWh"], ["mwh", "MWh"], ["gj", "GJ"],
+  ["mmbtu", "MMBtu"], ["km", "km"], ["mi", t("mi (millas)")], ["kg", "kg"], ["t", t("t (toneladas)")],
+  ["lb", t("lb (libras)")], ["usd", "USD"],
 ];
 
 const ALCANCES_ORDEN: CodigoAlcance[] = ["1", "2", "3"];
@@ -46,17 +47,17 @@ export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }
 
     const valor = Number(kg.replace(",", "."));
     if (!Number.isFinite(valor) || valor <= 0) {
-      setError("El factor debe ser un número mayor que cero.");
+      setError(t("El factor debe ser un número mayor que cero."));
       return;
     }
     const isoDesde = isoDesdeFechaCorta(desde);
     const isoHasta = hasta ? isoDesdeFechaCorta(hasta) : null;
     if (!isoDesde || (hasta && !isoHasta)) {
-      setError("Escribe las fechas como dd/mm/aa, por ejemplo 01/01/26.");
+      setError(t("Escribe las fechas como dd/mm/aa, por ejemplo 01/01/26."));
       return;
     }
     if (isoHasta && isoHasta < isoDesde) {
-      setError("La fecha de término no puede ser anterior a la de inicio.");
+      setError(t("La fecha de término no puede ser anterior a la de inicio."));
       return;
     }
 
@@ -80,7 +81,7 @@ export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }
         onListo();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar el factor.");
+      setError(err instanceof Error ? err.message : t("No se pudo guardar el factor."));
     } finally {
       setEnviando(false);
     }
@@ -89,7 +90,7 @@ export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }
   return (
     <form className="formulario" onSubmit={enviar}>
       <label className="campo">
-        <span>Categoría</span>
+        <span>{t("Categoría")}</span>
         <select value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} required>
           {ALCANCES_ORDEN.map((a) => {
             const delAlcance = categorias.filter((c) => c.alcance === a);
@@ -103,70 +104,69 @@ export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }
       </label>
 
       <label className="campo">
-        <span>Descripción</span>
+        <span>{t("Descripción")}</span>
         <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required minLength={2} maxLength={200}
-          placeholder="Electricidad de nuestro proveedor, contrato 2026" />
+          placeholder={t("Electricidad de nuestro proveedor, contrato 2026")} />
       </label>
 
       <div className="campo-par campo-par--cantidad">
         <label className="campo">
-          <span>Factor (kg CO₂e por unidad)</span>
+          <span>{t("Factor (kg CO₂e por unidad)")}</span>
           <input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} required placeholder="0,25"
             aria-describedby="ayuda-factor" />
         </label>
         <label className="campo campo--unidad">
-          <span>Unidad</span>
+          <span>{t("Unidad")}</span>
           <select value={unidad} onChange={(e) => setUnidad(e.target.value)}>
-            {UNIDADES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            {UNIDADES.map(([v, etiqueta]) => <option key={v} value={v}>{etiqueta}</option>)}
           </select>
         </label>
       </div>
       <small id="ayuda-factor" className="ayuda">
-        Cuántos kg de CO₂e se emiten por cada {etiquetaUnidad} de actividad. Usa el total en CO₂e: el factor no se
-        vuelve a convertir con el potencial de calentamiento.
+        {t("Cuántos kg de CO₂e se emiten por cada {unidad} de actividad. Usa el total en CO₂e: el factor no se vuelve a convertir con el potencial de calentamiento.", { unidad: etiquetaUnidad })}
       </small>
 
       <label className="campo">
-        <span>Región (opcional)</span>
+        <span>{t("Región (opcional)")}</span>
         <input value={region} onChange={(e) => setRegion(e.target.value.toUpperCase())} maxLength={20}
-          list="regiones-org" placeholder="Todas las instalaciones" aria-describedby="ayuda-region" />
+          list="regiones-org" placeholder={t("Todas las instalaciones")} aria-describedby="ayuda-region" />
         <datalist id="regiones-org">
           {regiones.map((r) => <option key={r} value={r} />)}
         </datalist>
         <small id="ayuda-region" className="ayuda">
-          Déjala vacía para aplicarlo a todas tus instalaciones, o indica la región de las instalaciones a las que corresponde.
+          {t("Déjala vacía para aplicarlo a todas tus instalaciones, o indica la región de las instalaciones a las que corresponde.")}
         </small>
       </label>
 
       <div className="campo-par">
         <label className="campo">
-          <span>Vigente desde</span>
-          <input inputMode="numeric" placeholder="dd/mm/aa" maxLength={8} required value={desde}
+          <span>{t("Vigente desde")}</span>
+          <input inputMode="numeric" placeholder={t("dd/mm/aa")} maxLength={8} required value={desde}
             onChange={(e) => setDesde(mascaraFechaCorta(e.target.value))} />
         </label>
         <label className="campo">
-          <span>Hasta (opcional)</span>
-          <input inputMode="numeric" placeholder="Sin término" maxLength={8} value={hasta}
+          <span>{t("Hasta (opcional)")}</span>
+          <input inputMode="numeric" placeholder={t("Sin término")} maxLength={8} value={hasta}
             onChange={(e) => setHasta(mascaraFechaCorta(e.target.value))} />
         </label>
       </div>
 
       <fieldset className="grupo">
-        <legend>Fuente del factor</legend>
+        <legend>{t("Fuente del factor")}</legend>
         <div className="campo-par campo-par--cantidad">
           <label className="campo">
-            <span>Nombre</span>
+            <span>{t("Nombre")}</span>
             <input value={fuente} onChange={(e) => setFuente(e.target.value)} required minLength={2} maxLength={150}
-              placeholder="Certificado del proveedor eléctrico" />
+              placeholder={t("Certificado del proveedor eléctrico")} />
           </label>
           <label className="campo">
-            <span>Año</span>
+            <span>{t("Año")}</span>
             <input type="number" inputMode="numeric" min={1990} max={anio + 1} required value={fuenteAnio}
               onChange={(e) => setFuenteAnio(e.target.value)} />
           </label>
         </div>
         <label className="campo">
-          <span>Enlace (opcional)</span>
+          <span>{t("Enlace (opcional)")}</span>
           <input type="url" value={fuenteUrl} onChange={(e) => setFuenteUrl(e.target.value)} maxLength={500}
             placeholder="https://" />
         </label>
@@ -176,10 +176,10 @@ export function FormFactor({ categorias, regiones, factor, onListo, onCancelar }
 
       <div className="formulario__acciones">
         <button className="boton boton--ancho" type="submit" disabled={enviando}>
-          {enviando ? "Guardando…" : factor ? "Guardar cambios" : "Agregar factor"}
+          {enviando ? t("Guardando…") : factor ? t("Guardar cambios") : t("Agregar factor")}
         </button>
         <button className="boton boton--secundario" type="button" onClick={onCancelar} disabled={enviando}>
-          Cancelar
+          {t("Cancelar")}
         </button>
       </div>
     </form>

@@ -3,44 +3,46 @@ import { ALCANCES, formatoPorcentaje, formatoTonelada } from "../formato";
 import type { CodigoAlcance } from "../tipos";
 import { Icono, type NombreIcono } from "./Icono";
 import { Marca } from "./Marca";
+import { SelectorIdioma } from "./SelectorIdioma";
 import { SelectorTema } from "./SelectorTema";
 import "../inicio.css";
+import { t } from "../i18n";
 
 // Página informativa para visitantes. Con sesión iniciada no se muestra: App redirige al inventario.
 
 const NODOS_RUTA = [
-  { titulo: "Registro de actividad", valor: "1.000 l de diésel", detalle: "Factura FAC-001, enero de 2025" },
-  { titulo: "Factor de emisión vigente", valor: "2,68 kg CO₂e por litro", detalle: "El cálculo guarda qué factor se usó" },
-  { titulo: "Emisión calculada", valor: "2.680 kg CO₂e", detalle: "Alcance 1, combustión móvil" },
+  { titulo: t("Registro de actividad"), valor: t("1.000 l de diésel"), detalle: t("Factura FAC-001, enero de 2025") },
+  { titulo: t("Factor de emisión vigente"), valor: t("2,68 kg CO₂e por litro"), detalle: t("El cálculo guarda qué factor se usó") },
+  { titulo: t("Emisión calculada"), valor: t("2.680 kg CO₂e"), detalle: t("Alcance 1, combustión móvil") },
 ];
 
 const PASOS = [
   {
-    titulo: "Registra la actividad",
-    texto: "Ingresa litros, kWh, gastos u otras cantidades junto a su factura. El motor convierte galones a litros, MWh a kWh y otras equivalencias.",
+    titulo: t("Registra la actividad"),
+    texto: t("Ingresa litros, kWh, gastos u otras cantidades junto a su factura. El motor convierte galones a litros, MWh a kWh y otras equivalencias."),
   },
   {
-    titulo: "Calcula el período",
-    texto: "Para cada registro se elige el factor vigente en su fecha, con preferencia por el de la región de la instalación. Los registros sin factor aplicable quedan señalados.",
+    titulo: t("Calcula el período"),
+    texto: t("Para cada registro se elige el factor vigente en su fecha, con preferencia por el de la región de la instalación. Los registros sin factor aplicable quedan señalados."),
   },
   {
-    titulo: "Revisa el total por alcance",
-    texto: "Mira el total y su reparto entre Alcance 1, 2 y 3. Si corriges un dato, vuelves a calcular y el cálculo anterior se conserva como historial.",
+    titulo: t("Revisa el total por alcance"),
+    texto: t("Mira el total y su reparto entre Alcance 1, 2 y 3. Si corriges un dato, vuelves a calcular y el cálculo anterior se conserva como historial."),
   },
 ];
 
 const TEXTO_ALCANCE: Record<CodigoAlcance, string> = {
-  "1": "Combustibles de la flota propia, calderas y procesos de la empresa.",
-  "2": "Electricidad adquirida a la red. Hoy se calcula con el método basado en ubicación.",
-  "3": "Compras, transporte y otras fuentes indirectas. Hoy se estima por gasto.",
+  "1": t("Combustibles de la flota propia, calderas y procesos de la empresa."),
+  "2": t("Electricidad adquirida a la red. Hoy se calcula con el método basado en ubicación."),
+  "3": t("Compras, transporte y otras fuentes indirectas. Hoy se estima por gasto."),
 };
 
 const FUNCIONES: { icono: NombreIcono; titulo: string; texto: string }[] = [
-  { icono: "traza", titulo: "Trazabilidad completa", texto: "Cada emisión guarda su registro, su documento y el factor exacto con que se calculó." },
-  { icono: "ubicacion", titulo: "Factores por región y fecha", texto: "Se aplica el factor vigente en la fecha del registro y el de la región de cada instalación." },
-  { icono: "usuarios", titulo: "Roles para tu equipo", texto: "Administradores, analistas, revisores y auditores, cada uno con sus permisos." },
-  { icono: "historial", titulo: "Historial de cambios", texto: "Quién cambió qué y cuándo, con el valor anterior y el nuevo, listo para una auditoría." },
-  { icono: "descarga", titulo: "Descarga en Excel y PDF", texto: "Exporta el inventario del período para reportes y revisiones externas." },
+  { icono: "traza", titulo: t("Trazabilidad completa"), texto: t("Cada emisión guarda su registro, su documento y el factor exacto con que se calculó.") },
+  { icono: "ubicacion", titulo: t("Factores por región y fecha"), texto: t("Se aplica el factor vigente en la fecha del registro y el de la región de cada instalación.") },
+  { icono: "usuarios", titulo: t("Roles para tu equipo"), texto: t("Administradores, analistas, revisores y auditores, cada uno con sus permisos.") },
+  { icono: "historial", titulo: t("Historial de cambios"), texto: t("Quién cambió qué y cuándo, con el valor anterior y el nuevo, listo para una auditoría.") },
+  { icono: "descarga", titulo: t("Descarga en Excel y PDF"), texto: t("Exporta el inventario del período para reportes y revisiones externas.") },
 ];
 
 // Cifras de la vista previa: solo ilustrativas.
@@ -63,7 +65,7 @@ function VistaPrevia() {
   return (
     <figure className="vista">
       <div className="vista__marco tarjeta" aria-hidden="true">
-        <p className="vista__antetitulo">Inventario de emisiones 2025</p>
+        <p className="vista__antetitulo">{t("Inventario de emisiones {anio}", { anio: 2025 })}</p>
         <p className="vista__total">
           {formatoTonelada(TOTAL_EJEMPLO)} <span>tCO₂e</span>
         </p>
@@ -83,7 +85,7 @@ function VistaPrevia() {
         </ul>
       </div>
       <figcaption className="vista__nota">
-        Vista de ejemplo del panel: {formatoTonelada(TOTAL_EJEMPLO)} tCO₂e repartidas entre los tres alcances.
+        {t("Vista de ejemplo del panel: {total} tCO₂e repartidas entre los tres alcances.", { total: formatoTonelada(TOTAL_EJEMPLO) })}
       </figcaption>
     </figure>
   );
@@ -93,10 +95,10 @@ function Acciones() {
   return (
     <div className="inicio__acciones">
       <a className="boton" href="#/registro">
-        Crear cuenta
+        {t("Crear cuenta")}
         <Icono nombre="flecha" />
       </a>
-      <a className="boton boton--secundario" href="#/ingresar">Ingresar</a>
+      <a className="boton boton--secundario" href="#/ingresar">{t("Ingresar")}</a>
     </div>
   );
 }
@@ -107,15 +109,16 @@ export function Inicio() {
       <header className="portal">
         <div className="portal__contenido">
           <Marca />
-          <nav className="portal__nav" aria-label="Secciones de la página">
-            <button type="button" onClick={() => irA("como-funciona")}>Cómo funciona</button>
-            <button type="button" onClick={() => irA("alcances")}>Alcances</button>
-            <button type="button" onClick={() => irA("incluye")}>Qué incluye</button>
+          <nav className="portal__nav" aria-label={t("Secciones de la página")}>
+            <button type="button" onClick={() => irA("como-funciona")}>{t("Cómo funciona")}</button>
+            <button type="button" onClick={() => irA("alcances")}>{t("Alcances")}</button>
+            <button type="button" onClick={() => irA("incluye")}>{t("Qué incluye")}</button>
           </nav>
           <div className="portal__acciones">
             <SelectorTema className="tema--compacto" />
-            <a className="portal__ingresar" href="#/ingresar">Ingresar</a>
-            <a className="boton boton--chico" href="#/registro">Crear cuenta</a>
+            <SelectorIdioma />
+            <a className="portal__ingresar" href="#/ingresar">{t("Ingresar")}</a>
+            <a className="boton boton--chico" href="#/registro">{t("Crear cuenta")}</a>
           </div>
         </div>
       </header>
@@ -123,13 +126,12 @@ export function Inicio() {
       <main className="pagina">
         <section className="inicio__portada" aria-labelledby="titulo-portada">
           <div>
-            <p className="inicio__antetitulo">Huella de carbono por alcance para organizaciones</p>
+            <p className="inicio__antetitulo">{t("Huella de carbono por alcance para organizaciones")}</p>
             <h1 id="titulo-portada" className="inicio__titulo">
-              Cada tonelada de CO₂e, con su registro y su factor
+              {t("Cada tonelada de CO₂e, con su registro y su factor")}
             </h1>
             <p className="inicio__texto">
-              Calcula el inventario de emisiones de tu organización. Cada cifra se puede seguir hasta su
-              factura y hasta el factor de emisión que se usó.
+              {t("Calcula el inventario de emisiones de tu organización. Cada cifra se puede seguir hasta su factura y hasta el factor de emisión que se usó.")}
             </p>
             <Acciones />
           </div>
@@ -137,7 +139,7 @@ export function Inicio() {
         </section>
 
         <section className="inicio__seccion" aria-labelledby="titulo-ruta">
-          <h2 id="titulo-ruta" className="seccion__titulo">La ruta de una cifra</h2>
+          <h2 id="titulo-ruta" className="seccion__titulo">{t("La ruta de una cifra")}</h2>
           <ol className="ruta">
             {NODOS_RUTA.map((n, i) => (
               <li key={n.titulo} className={i === NODOS_RUTA.length - 1 ? "ruta__nodo ruta__nodo--final" : "ruta__nodo"}
@@ -151,7 +153,7 @@ export function Inicio() {
         </section>
 
         <section id="como-funciona" tabIndex={-1} className="inicio__seccion" aria-labelledby="titulo-pasos">
-          <h2 id="titulo-pasos" className="seccion__titulo">Cómo funciona</h2>
+          <h2 id="titulo-pasos" className="seccion__titulo">{t("Cómo funciona")}</h2>
           <ol className="pasos">
             {PASOS.map((p) => (
               <li key={p.titulo} className="pasos__item">
@@ -163,7 +165,7 @@ export function Inicio() {
         </section>
 
         <section id="alcances" tabIndex={-1} className="inicio__seccion" aria-labelledby="titulo-alcances">
-          <h2 id="titulo-alcances" className="seccion__titulo">Qué cubre cada alcance</h2>
+          <h2 id="titulo-alcances" className="seccion__titulo">{t("Qué cubre cada alcance")}</h2>
           <ul className="alcances">
             {(["1", "2", "3"] as CodigoAlcance[]).map((a) => (
               <li key={a} className="alcances__item" style={{ borderTopColor: ALCANCES[a].color }}>
@@ -177,8 +179,8 @@ export function Inicio() {
 
         <section id="incluye" tabIndex={-1} className="inicio__seccion incluye" aria-labelledby="titulo-incluye">
           <div>
-            <h2 id="titulo-incluye" className="seccion__titulo">Qué incluye</h2>
-            <p className="incluye__texto">Pensado para que el inventario resista una revisión: nada se calcula sin dejar rastro.</p>
+            <h2 id="titulo-incluye" className="seccion__titulo">{t("Qué incluye")}</h2>
+            <p className="incluye__texto">{t("Pensado para que el inventario resista una revisión: nada se calcula sin dejar rastro.")}</p>
           </div>
           <ul className="incluye__lista">
             {FUNCIONES.map((f) => (
@@ -195,16 +197,15 @@ export function Inicio() {
 
         <section className="cierre tarjeta" aria-labelledby="titulo-cierre">
           <div>
-            <h2 id="titulo-cierre" className="seccion__titulo">Empieza tu primer inventario</h2>
-            <p>Crea la cuenta de tu organización, agrega tus instalaciones y registra la actividad del año.</p>
+            <h2 id="titulo-cierre" className="seccion__titulo">{t("Empieza tu primer inventario")}</h2>
+            <p>{t("Crea la cuenta de tu organización, agrega tus instalaciones y registra la actividad del año.")}</p>
           </div>
           <Acciones />
         </section>
       </main>
 
       <footer className="pagina inicio__pie">
-        Los factores de emisión incluidos son de ejemplo. Reemplázalos por una fuente oficial (DEFRA, IPCC o
-        el factor de la red eléctrica de tu país) antes de reportar emisiones reales.
+        {t("Los factores de emisión incluidos son de ejemplo. Reemplázalos por una fuente oficial (DEFRA, IPCC o el factor de la red eléctrica de tu país) antes de reportar emisiones reales.")}
       </footer>
     </div>
   );

@@ -1,3 +1,4 @@
+import { LOCALE, t, tj } from "../i18n";
 // Navegación entre páginas de una tabla: "Mostrando X–Y de Z", filas por página y
 // Anterior / números / Siguiente. Las páginas lejanas se resumen con "…".
 
@@ -30,10 +31,10 @@ export function paginasVisibles(actual: number, totalPaginas: number): (number |
       : v);
 }
 
-const numero = new Intl.NumberFormat("es-CL");
+const numero = new Intl.NumberFormat(LOCALE);
 
 export function Paginacion({
-  pagina, tamano, total, tamanos = [10, 25, 50, 100], cargando = false, etiqueta = "Paginación", onPagina, onTamano,
+  pagina, tamano, total, tamanos = [10, 25, 50, 100], cargando = false, etiqueta = t("Paginación"), onPagina, onTamano,
 }: Props) {
   const totalPaginas = Math.max(1, Math.ceil(total / tamano));
   const desde = total === 0 ? 0 : (pagina - 1) * tamano + 1;
@@ -45,15 +46,15 @@ export function Paginacion({
   return (
     <nav className="paginacion" aria-label={etiqueta}>
       <p className="paginacion__resumen" aria-live="polite">
-        {total === 0 ? "Sin resultados"
-          : <>Mostrando <strong>{numero.format(desde)}–{numero.format(hasta)}</strong> de {numero.format(total)}</>}
+        {total === 0 ? t("Sin resultados")
+          : tj("Mostrando {rango} de {total}", { rango: <strong>{numero.format(desde)}–{numero.format(hasta)}</strong>, total: numero.format(total) })}
       </p>
 
       {onTamano && (
         <label className="paginacion__tamano">
-          <span>Filas por página</span>
+          <span>{t("Filas por página")}</span>
           <select value={tamano} disabled={cargando} onChange={(e) => onTamano(Number(e.target.value))}>
-            {tamanos.map((t) => <option key={t} value={t}>{t}</option>)}
+            {tamanos.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
       )}
@@ -63,7 +64,7 @@ export function Paginacion({
           <li>
             <button type="button" className="paginacion__boton paginacion__boton--paso"
               disabled={cargando || pagina <= 1} onClick={() => onPagina(pagina - 1)}>
-              <span aria-hidden="true">‹</span> Anterior
+              <span aria-hidden="true">‹</span> {t("Anterior")}
             </button>
           </li>
           {paginasVisibles(pagina, totalPaginas).map((p, i) =>
@@ -73,7 +74,7 @@ export function Paginacion({
               <li key={p} className="paginacion__numero">
                 <button type="button" className="paginacion__boton" disabled={cargando && p !== pagina}
                   aria-current={p === pagina ? "page" : undefined}
-                  aria-label={`Página ${p}${p === pagina ? ", actual" : ""}`}
+                  aria-label={p === pagina ? t("Página {p}, actual", { p }) : t("Página {p}", { p })}
                   onClick={() => p !== pagina && onPagina(p)}>
                   {p}
                 </button>
@@ -83,7 +84,7 @@ export function Paginacion({
           <li>
             <button type="button" className="paginacion__boton paginacion__boton--paso"
               disabled={cargando || pagina >= totalPaginas} onClick={() => onPagina(pagina + 1)}>
-              Siguiente <span aria-hidden="true">›</span>
+              {t("Siguiente")} <span aria-hidden="true">›</span>
             </button>
           </li>
         </ul>

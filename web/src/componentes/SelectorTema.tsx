@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icono, type NombreIcono } from "./Icono";
+import { t } from "../i18n";
 
 export type Tema = "claro" | "oscuro" | "sistema";
 
@@ -7,9 +8,9 @@ const CLAVE = "tema";
 // Los botones solo muestran el icono; `nombre` es lo que leen los lectores de pantalla
 // y lo que aparece al pasar el cursor.
 const OPCIONES: { valor: Tema; icono: NombreIcono; nombre: string }[] = [
-  { valor: "claro", icono: "sol", nombre: "Tema claro" },
-  { valor: "oscuro", icono: "luna", nombre: "Tema oscuro" },
-  { valor: "sistema", icono: "sistema", nombre: "Tema del sistema" },
+  { valor: "claro", icono: "sol", nombre: t("Tema claro") },
+  { valor: "oscuro", icono: "luna", nombre: t("Tema oscuro") },
+  { valor: "sistema", icono: "sistema", nombre: t("Tema del sistema") },
 ];
 
 export function leerTema(): Tema {
@@ -45,7 +46,7 @@ export function SelectorTema({ className }: { className?: string }) {
   }
 
   return (
-    <div className={className ? `tema ${className}` : "tema"} role="group" aria-label="Tema de colores">
+    <div className={className ? `tema ${className}` : "tema"} role="group" aria-label={t("Tema de colores")}>
       {OPCIONES.map((o) => (
         <button key={o.valor} type="button" className="tema__opcion" aria-pressed={tema === o.valor}
           aria-label={o.nombre} title={o.nombre} onClick={() => elegir(o.valor)}>

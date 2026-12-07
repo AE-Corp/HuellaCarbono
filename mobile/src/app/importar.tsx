@@ -47,7 +47,7 @@ async function leer(asset: DocumentPicker.DocumentPickerAsset): Promise<ArchivoI
   throw new Error(textos().importar.errores.formato);
 }
 
-export default function Importar() {
+  export default function Importar() {
   const t = useTema();
   const tx = useTextos();
   const insets = useSafeAreaInsets();

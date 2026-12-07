@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Marca } from "./componentes/Marca";
+import { SelectorIdioma } from "./componentes/SelectorIdioma";
 import { SelectorTema } from "./componentes/SelectorTema";
 import { useSesion } from "./sesion";
+import { t } from "./i18n";
 
 export default function Ingresar() {
   const { ingresar } = useSesion();
@@ -18,7 +20,7 @@ export default function Ingresar() {
       await ingresar(email, clave);
       window.location.hash = "#/inventario";
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo ingresar.");
+      setError(err instanceof Error ? err.message : t("No se pudo ingresar."));
       setClave("");
     } finally {
       setEnviando(false);
@@ -29,15 +31,18 @@ export default function Ingresar() {
     <div className="pagina">
       <header className="inicio__cabecera">
         <Marca />
-        <SelectorTema className="tema--compacto" />
+        <div className="preferencias">
+          <SelectorTema className="tema--compacto" />
+          <SelectorIdioma />
+        </div>
       </header>
       <main className="acceso">
-        <h1 className="acceso__titulo">Ingresar</h1>
-        <p className="acceso__texto">Entra con tu cuenta para ver el inventario de tu organización.</p>
+        <h1 className="acceso__titulo">{t("Ingresar")}</h1>
+        <p className="acceso__texto">{t("Entra con tu cuenta para ver el inventario de tu organización.")}</p>
 
         <form className="formulario" onSubmit={enviar}>
           <label className="campo">
-            <span>Correo</span>
+            <span>{t("Correo")}</span>
             <input
               type="email"
               autoComplete="username"
@@ -47,7 +52,7 @@ export default function Ingresar() {
             />
           </label>
           <label className="campo">
-            <span>Contraseña</span>
+            <span>{t("Contraseña")}</span>
             <input
               type="password"
               autoComplete="current-password"
@@ -58,15 +63,15 @@ export default function Ingresar() {
           </label>
           {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
           <button className="boton boton--ancho" type="submit" disabled={enviando}>
-            {enviando ? "Ingresando…" : "Ingresar"}
+            {enviando ? t("Ingresando…") : t("Ingresar")}
           </button>
         </form>
 
         <p className="acceso__alterno">
-          ¿Todavía no tienes cuenta? <a href="#/registro">Crear una cuenta</a>
+          {t("¿Todavía no tienes cuenta?")} <a href="#/registro">{t("Crear una cuenta")}</a>
         </p>
         <p className="acceso__alterno">
-          Si olvidaste tu contraseña, pide a un administrador de tu organización que la restablezca.
+          {t("Si olvidaste tu contraseña, pide a un administrador de tu organización que la restablezca.")}
         </p>
       </main>
     </div>

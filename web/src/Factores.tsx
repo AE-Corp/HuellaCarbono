@@ -9,6 +9,7 @@ import { Paginacion } from "./componentes/Paginacion";
 import { usePaginacion } from "./componentes/usePaginacion";
 import { ALCANCES, formatoCantidad, formatoFechaCorta, unidadVisible } from "./formato";
 import type { Categoria, FactorEmision } from "./tipos";
+import { t, tj, tn } from "./i18n";
 
 type Filtro = "todos" | "propios" | "comunes";
 type Vigencia = "vigentes" | "todas" | "vencidas";
@@ -23,18 +24,18 @@ const hoyIso = () => {
 };
 
 // Sin tildes ni mayúsculas, para que «diesel» encuentre «Diésel».
-const normalizar = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const FILTROS: { valor: Filtro; texto: string }[] = [
-  { valor: "todos", texto: "Todos" },
-  { valor: "propios", texto: "Propios" },
-  { valor: "comunes", texto: "Catálogo común" },
+  { valor: "todos", texto: t("Todos") },
+  { valor: "propios", texto: t("Propios") },
+  { valor: "comunes", texto: t("Catálogo común") },
 ];
 
 const vigencia = (f: FactorEmision) =>
   f.vigenteHasta
     ? `${formatoFechaCorta(f.vigenteDesde)} – ${formatoFechaCorta(f.vigenteHasta)}`
-    : `Desde ${formatoFechaCorta(f.vigenteDesde)}`;
+    : t("Desde {fecha}", { fecha: formatoFechaCorta(f.vigenteDesde) });
 
 export default function Factores() {
   const [factores, setFactores] = useState<FactorEmision[]>([]);
@@ -58,7 +59,7 @@ export default function Factores() {
       setRegiones([...new Set(is.map((i) => i.region).filter((r): r is string => !!r))].sort());
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar los factores.");
+      setError(e instanceof Error ? e.message : t("No se pudieron cargar los factores."));
     } finally {
       setCargando(false);
     }
@@ -92,17 +93,16 @@ export default function Factores() {
     <div className="pagina">
       <header className="encabezado">
         <div>
-          <h1 className="cabecera__titulo">Factores de emisión</h1>
+          <h1 className="cabecera__titulo">{t("Factores de emisión")}</h1>
           <p className="cabecera__texto">
-            Los factores con que se calcula el inventario. Agrega los propios de tu organización, como el que informa
-            tu proveedor eléctrico: al calcular tienen prioridad sobre el catálogo común.
+            {t("Los factores con que se calcula el inventario. Agrega los propios de tu organización, como el que informa tu proveedor eléctrico: al calcular tienen prioridad sobre el catálogo común.")}
           </p>
         </div>
         <div className="encabezado__acciones">
           <button className="boton" type="button" onClick={() => { setAviso(null); setPanelAbierto(true); }}
             disabled={categorias.length === 0}>
             <Icono nombre="mas" />
-            Nuevo factor
+            {t("Nuevo factor")}
           </button>
         </div>
       </header>
@@ -113,10 +113,10 @@ export default function Factores() {
       <section className="seccion" aria-labelledby="titulo-factores">
         <div className="seccion__barra">
           <h2 id="titulo-factores" className="seccion__titulo">
-            Factores disponibles
+            {t("Factores disponibles")}
             <span className="seccion__contador">{visibles.length}</span>
           </h2>
-          <div className="tema" role="group" aria-label="Origen de los factores">
+          <div className="tema" role="group" aria-label={t("Origen de los factores")}>
             {FILTROS.map((f) => (
               <button key={f.valor} type="button" className="tema__opcion" aria-pressed={filtros.origen === f.valor}
                 onClick={() => cambiar({ origen: f.valor })}>
@@ -126,59 +126,59 @@ export default function Factores() {
           </div>
         </div>
 
-        <div className="historial__filtros factores__filtros" role="search" aria-label="Filtrar factores">
+        <div className="historial__filtros factores__filtros" role="search" aria-label={t("Filtrar factores")}>
           <label className="campo factores__buscar">
-            <span>Buscar</span>
+            <span>{t("Buscar")}</span>
             <input type="search" value={filtros.texto} onChange={(e) => cambiar({ texto: e.target.value })}
-              placeholder="Descripción o fuente" />
+              placeholder={t("Descripción o fuente")} />
           </label>
           <label className="campo factores__filtro">
-            <span>Categoría</span>
+            <span>{t("Categoría")}</span>
             <select value={filtros.categoria} onChange={(e) => cambiar({ categoria: e.target.value })}>
-              <option value="">Todas</option>
+              <option value="">{t("Todas")}</option>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </label>
           <label className="campo factores__filtro--corto">
-            <span>Región</span>
+            <span>{t("Región")}</span>
             <select value={filtros.region} onChange={(e) => cambiar({ region: e.target.value })}>
-              <option value="">Todas</option>
-              <option value={GENERICO}>Sin región (generales)</option>
+              <option value="">{t("Todas")}</option>
+              <option value={GENERICO}>{t("Sin región (generales)")}</option>
               {regionesFactores.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           </label>
           <label className="campo factores__filtro--corto">
-            <span>Vigencia</span>
+            <span>{t("Vigencia")}</span>
             <select value={filtros.vigencia} onChange={(e) => cambiar({ vigencia: e.target.value as Vigencia })}>
-              <option value="vigentes">Vigentes hoy</option>
-              <option value="vencidas">Vencidos</option>
-              <option value="todas">Todas</option>
+              <option value="vigentes">{t("Vigentes hoy")}</option>
+              <option value="vencidas">{t("Vencidos")}</option>
+              <option value="todas">{t("Todas")}</option>
             </select>
           </label>
           {hayFiltros && (
             <button className="boton boton--secundario" type="button" onClick={() => setFiltros(FILTROS_VACIOS)}>
-              Limpiar filtros
+              {t("Limpiar filtros")}
             </button>
           )}
         </div>
 
         {cargando ? (
-          <p className="vacio">Cargando factores…</p>
+          <p className="vacio">{t("Cargando factores…")}</p>
         ) : visibles.length === 0 ? (
           <div className="tarjeta vacio-accion">
             <p className="vacio">
               {propios === 0 && filtros.origen === "propios"
-                ? "Tu organización todavía no tiene factores propios. Mientras tanto, el cálculo usa el catálogo común."
-                : "Ningún factor coincide con los filtros."}
+                ? t("Tu organización todavía no tiene factores propios. Mientras tanto, el cálculo usa el catálogo común.")
+                : t("Ningún factor coincide con los filtros.")}
             </p>
             {propios === 0 && filtros.origen === "propios" ? (
               <button className="boton boton--secundario" type="button" onClick={() => setPanelAbierto(true)}>
                 <Icono nombre="mas" />
-                Agregar el primero
+                {t("Agregar el primero")}
               </button>
             ) : hayFiltros && (
               <button className="boton boton--secundario" type="button" onClick={() => setFiltros(FILTROS_VACIOS)}>
-                Limpiar filtros
+                {t("Limpiar filtros")}
               </button>
             )}
           </div>
@@ -186,16 +186,16 @@ export default function Factores() {
           <>
           <div ref={paginacion.arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
             <table className="tabla">
-              <caption className="solo-lectores">Factores de emisión disponibles para tu organización</caption>
+              <caption className="solo-lectores">{t("Factores de emisión disponibles para tu organización")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Categoría</th>
-                  <th scope="col">Factor</th>
-                  <th scope="col">Región</th>
-                  <th scope="col" className="tabla__num">kg CO₂e por unidad</th>
-                  <th scope="col">Vigencia</th>
-                  <th scope="col">Origen</th>
-                  <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                  <th scope="col">{t("Categoría")}</th>
+                  <th scope="col">{t("Factor")}</th>
+                  <th scope="col">{t("Región")}</th>
+                  <th scope="col" className="tabla__num">{t("kg CO₂e por unidad")}</th>
+                  <th scope="col">{t("Vigencia")}</th>
+                  <th scope="col">{t("Origen")}</th>
+                  <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -218,29 +218,29 @@ export default function Factores() {
                           : `${f.fuente} (${f.fuenteAnio})`}
                       </small>
                     </td>
-                    <td>{f.region ?? "Todas"}</td>
+                    <td>{f.region ?? t("Todas")}</td>
                     <td className="tabla__num">
                       {formatoCantidad(f.kgCo2e)}
-                      <small className="categoria__alcance">por {unidadVisible(f.unidad)}</small>
+                      <small className="categoria__alcance">{t("por {unidad}", { unidad: unidadVisible(f.unidad) })}</small>
                     </td>
                     <td className="factores__vigencia">{vigencia(f)}</td>
                     <td className="factores__origen">
                       <span className={f.propio ? "estado estado--ok" : "estado"}>
-                        {f.propio ? "Propio" : "Catálogo común"}
+                        {f.propio ? t("Propio") : t("Catálogo común")}
                       </span>
                     </td>
                     <td className="tabla__acciones">
                       {f.propio && (
                         <>
                           <button type="button" className="boton boton--chico boton--secundario"
-                            aria-label={`Editar ${f.descripcion}`}
+                            aria-label={t("Editar {nombre}", { nombre: f.descripcion })}
                             onClick={() => { setAviso(null); setEditando(f); }}>
-                            Editar
+                            {t("Editar")}
                           </button>
                           <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
-                            aria-label={`Eliminar ${f.descripcion}`}
+                            aria-label={t("Eliminar {nombre}", { nombre: f.descripcion })}
                             onClick={() => { setAviso(null); setPorEliminar(f); }}>
-                            Eliminar
+                            {t("Eliminar")}
                           </button>
                         </>
                       )}
@@ -250,21 +250,19 @@ export default function Factores() {
               </tbody>
             </table>
           </div>
-          <Paginacion etiqueta="Páginas de factores" {...paginacion.props} />
+          <Paginacion etiqueta={t("Páginas de factores")} {...paginacion.props} />
           </>
         )}
         <p className="ayuda instalaciones__nota">
-          Los factores del catálogo común son de solo lectura. Un factor propio nuevo no cambia los cálculos ya hechos:
-          vuelve a calcular los períodos abiertos para aplicarlo. Un factor usado en un período cerrado no se puede
-          editar ni eliminar.
+          {t("Los factores del catálogo común son de solo lectura. Un factor propio nuevo no cambia los cálculos ya hechos: vuelve a calcular los períodos abiertos para aplicarlo. Un factor usado en un período cerrado no se puede editar ni eliminar.")}
         </p>
       </section>
 
       <Dialogo abierto={panelAbierto || editando !== null} onCerrar={cerrarPanel} variante="lateral"
-        titulo={editando ? "Editar factor" : "Nuevo factor"}
+        titulo={editando ? t("Editar factor") : t("Nuevo factor")}
         descripcion={editando
-          ? "Los cálculos de períodos abiertos que usan este factor se anularán: tendrás que volver a calcular."
-          : "Solo lo verá y usará tu organización. Al calcular, reemplaza al del catálogo común."}>
+          ? t("Los cálculos de períodos abiertos que usan este factor se anularán: tendrás que volver a calcular.")
+          : t("Solo lo verá y usará tu organización. Al calcular, reemplaza al del catálogo común.")}>
         <FormFactor
           key={editando ? `e-${editando.id}` : "nuevo"}
           categorias={categorias}
@@ -276,12 +274,14 @@ export default function Factores() {
             cerrarPanel();
             if (editado) {
               setAviso(anulados
-                ? `Factor actualizado. ${anulados === 1 ? "1 cálculo quedó" : `${anulados} cálculos quedaron`} sin calcular: vuelve a calcular los períodos abiertos.`
-                : "Factor actualizado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros.");
+                ? tn(anulados,
+                  "Factor actualizado. 1 cálculo quedó sin calcular: vuelve a calcular los períodos abiertos.",
+                  "Factor actualizado. {n} cálculos quedaron sin calcular: vuelve a calcular los períodos abiertos.")
+                : t("Factor actualizado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros."));
             } else {
               // Muestra el factor recién creado aunque no sea vigente hoy.
               setFiltros({ ...FILTROS_VACIOS, origen: "propios", vigencia: "todas" });
-              setAviso("Factor agregado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros.");
+              setAviso(t("Factor agregado. Vuelve a calcular los períodos abiertos para aplicarlo a sus registros."));
             }
             cargar();
           }}
@@ -290,29 +290,33 @@ export default function Factores() {
 
       <ConfirmarEliminar
         abierto={porEliminar !== null}
-        titulo="Eliminar factor"
-        textoBoton="Eliminar factor"
+        titulo={t("Eliminar factor")}
+        textoBoton={t("Eliminar factor")}
         onCerrar={() => setPorEliminar(null)}
         eliminar={async () => {
           if (!porEliminar) return;
           const { calculosAnulados } = await api.eliminarFactor(porEliminar.id);
           setPorEliminar(null);
           setAviso(calculosAnulados
-            ? `Factor eliminado. ${calculosAnulados === 1 ? "1 registro quedó" : `${calculosAnulados} registros quedaron`} sin calcular: vuelve a calcular para usar otro factor.`
-            : "Factor eliminado.");
+            ? tn(calculosAnulados,
+              "Factor eliminado. 1 registro quedó sin calcular: vuelve a calcular para usar otro factor.",
+              "Factor eliminado. {n} registros quedaron sin calcular: vuelve a calcular para usar otro factor.")
+            : t("Factor eliminado."));
           cargar();
         }}
       >
         {porEliminar && (
           <>
             <p>
-              Se eliminará <strong>{porEliminar.descripcion}</strong>: {porEliminar.categoria},{" "}
-              {formatoCantidad(porEliminar.kgCo2e)} kg CO₂e por {unidadVisible(porEliminar.unidad)}
-              {porEliminar.region ? `, región ${porEliminar.region}` : ""}.
+              {tj(porEliminar.region
+                ? "Se eliminará {nombre}: {categoria}, {kg} kg CO₂e por {unidad}, región {region}."
+                : "Se eliminará {nombre}: {categoria}, {kg} kg CO₂e por {unidad}.", {
+                nombre: <strong>{porEliminar.descripcion}</strong>, categoria: porEliminar.categoria,
+                kg: formatoCantidad(porEliminar.kgCo2e), unidad: unidadVisible(porEliminar.unidad), region: porEliminar.region,
+              })}
             </p>
             <p className="mensaje mensaje--aviso">
-              Los registros de períodos abiertos calculados con este factor quedarán sin calcular. Al volver a
-              calcular usarán el del catálogo común, si hay uno aplicable.
+              {t("Los registros de períodos abiertos calculados con este factor quedarán sin calcular. Al volver a calcular usarán el del catálogo común, si hay uno aplicable.")}
             </p>
           </>
         )}

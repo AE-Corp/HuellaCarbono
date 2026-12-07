@@ -13,6 +13,7 @@ import Registro from "./Registro";
 import Reglas from "./Reglas";
 import { useSesion } from "./sesion";
 import Usuarios from "./Usuarios";
+import { t } from "./i18n";
 
 function useRuta() {
   const [ruta, setRuta] = useState(window.location.hash || "#/");
@@ -32,18 +33,18 @@ function Redirigir({ a }: { a: string }) {
 }
 
 const TITULOS: Record<string, string> = {
-  "#/ingresar": "Ingresar",
-  "#/registro": "Crear una cuenta",
-  "#/inventario": "Panel del inventario",
-  "#/analisis": "Análisis de emisiones",
-  "#/instalaciones": "Instalaciones",
-  "#/factores": "Factores de emisión",
-  "#/usuarios": "Usuarios",
-  "#/conexiones": "Conexiones con herramientas",
-  "#/reglas": "Reglas de facturas",
-  "#/entregas": "Facturas recibidas",
-  "#/historial": "Historial de cambios",
-  "#/cuenta": "Mi cuenta",
+  "#/ingresar": t("Ingresar"),
+  "#/registro": t("Crear una cuenta"),
+  "#/inventario": t("Panel del inventario"),
+  "#/analisis": t("Análisis de emisiones"),
+  "#/instalaciones": t("Instalaciones"),
+  "#/factores": t("Factores de emisión"),
+  "#/usuarios": t("Usuarios"),
+  "#/conexiones": t("Conexiones con herramientas"),
+  "#/reglas": t("Reglas de facturas"),
+  "#/entregas": t("Facturas recibidas"),
+  "#/historial": t("Historial de cambios"),
+  "#/cuenta": t("Mi cuenta"),
 };
 
 export default function App() {
@@ -52,14 +53,14 @@ export default function App() {
   const { usuario, cargando } = useSesion();
 
   useEffect(() => {
-    document.title = TITULOS[ruta] ?? "Inventario de emisiones: huella de carbono por alcance";
+    document.title = TITULOS[ruta] ?? t("Inventario de emisiones: huella de carbono por alcance");
     window.scrollTo(0, 0);
   }, [ruta]);
 
   if (cargando) {
     return (
       <div className="pagina">
-        <p className="vacio">Cargando…</p>
+        <p className="vacio">{t("Cargando…")}</p>
       </div>
     );
   }

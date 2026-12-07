@@ -3,6 +3,7 @@ import { api } from "../api";
 import { guardarArchivo } from "../archivos";
 import { formatoFechaHoraCorta } from "../formato";
 import type { Evidencia } from "../tipos";
+import { LOCALE, t } from "../i18n";
 
 const TIPOS: Record<string, string> = {
   "application/pdf": "PDF",
@@ -12,7 +13,7 @@ const TIPOS: Record<string, string> = {
   "image/webp": "WEBP",
 };
 
-const unDecimal = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
+const unDecimal = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 export function formatoTamano(bytes: number | null): string {
   if (bytes === null) return "";
@@ -40,7 +41,7 @@ export function ListaEvidencias({ evidencias, onEliminar, ocupado = false, onErr
       const { archivo, nombre } = await api.descargarEvidencia(e.id, e.nombre);
       guardarArchivo(archivo, nombre);
     } catch (err) {
-      onError(err instanceof Error ? err.message : "No se pudo descargar el archivo.");
+      onError(err instanceof Error ? err.message : t("No se pudo descargar el archivo."));
     } finally {
       setDescargando(null);
     }
@@ -63,13 +64,13 @@ export function ListaEvidencias({ evidencias, onEliminar, ocupado = false, onErr
           <div className="evidencia__acciones">
             <button type="button" className="boton boton--chico boton--secundario"
               onClick={() => descargar(e)} disabled={descargando === e.id}
-              aria-label={`Descargar ${e.nombre}`}>
-              {descargando === e.id ? "Descargando…" : "Descargar"}
+              aria-label={t("Descargar {nombre}", { nombre: e.nombre })}>
+              {descargando === e.id ? t("Descargando…") : t("Descargar")}
             </button>
             {onEliminar && (
               <button type="button" className="boton boton--chico boton--secundario boton--peligro-suave"
-                onClick={() => onEliminar(e)} disabled={ocupado} aria-label={`Eliminar ${e.nombre}`}>
-                Eliminar
+                onClick={() => onEliminar(e)} disabled={ocupado} aria-label={t("Eliminar {nombre}", { nombre: e.nombre })}>
+                {t("Eliminar")}
               </button>
             )}
           </div>

@@ -8,6 +8,7 @@ import { Paginacion } from "./componentes/Paginacion";
 import { usePaginacion } from "./componentes/usePaginacion";
 import { PAISES } from "./formato";
 import type { Instalacion } from "./tipos";
+import { t, tj, tn } from "./i18n";
 
 // El formulario se abre en un panel lateral; "cerrado" deja la tabla sola a todo el ancho.
 type Panel = { tipo: "cerrado" } | { tipo: "nuevo" } | { tipo: "editar"; instalacion: Instalacion };
@@ -40,15 +41,17 @@ function Formulario({ instalacion, onListo, onCancelar }: {
         const { calculosAnulados } = await api.editarInstalacion(instalacion.id, datos);
         onListo(
           calculosAnulados > 0
-            ? `Cambios guardados. Cambió la región, así que se anularon ${calculosAnulados} cálculos de esta instalación: vuelve a calcular el período.`
-            : "Cambios guardados.",
+            ? tn(calculosAnulados,
+              "Cambios guardados. Cambió la región, así que se anuló 1 cálculo de esta instalación: vuelve a calcular el período.",
+              "Cambios guardados. Cambió la región, así que se anularon {n} cálculos de esta instalación: vuelve a calcular el período.")
+            : t("Cambios guardados."),
         );
       } else {
         await api.crearInstalacion(datos);
-        onListo("Instalación creada. Ya puedes usarla al agregar registros.");
+        onListo(t("Instalación creada. Ya puedes usarla al agregar registros."));
       }
     } catch (err) {
-      setError(mensajeDe(err, "No se pudo guardar la instalación."));
+      setError(mensajeDe(err, t("No se pudo guardar la instalación.")));
     } finally {
       setEnviando(false);
     }
@@ -57,20 +60,20 @@ function Formulario({ instalacion, onListo, onCancelar }: {
   return (
     <form className="formulario" onSubmit={enviar}>
       <label className="campo">
-        <span>Nombre</span>
+        <span>{t("Nombre")}</span>
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={100} />
       </label>
       <label className="campo">
-        <span>Tipo (opcional)</span>
+        <span>{t("Tipo (opcional)")}</span>
         <input list="tipos-instalacion" value={tipo} onChange={(e) => setTipo(e.target.value)} maxLength={50} />
         <datalist id="tipos-instalacion">
-          {TIPOS.map((t) => (
-            <option key={t} value={t} />
+          {TIPOS.map((tipo) => (
+            <option key={tipo} value={tipo} />
           ))}
         </datalist>
       </label>
       <label className="campo">
-        <span>País</span>
+        <span>{t("País")}</span>
         <select
           value={pais}
           onChange={(e) => {
@@ -84,7 +87,7 @@ function Formulario({ instalacion, onListo, onCancelar }: {
         </select>
       </label>
       <label className="campo">
-        <span>Región para los factores</span>
+        <span>{t("Región para los factores")}</span>
         <input
           value={region}
           onChange={(e) => {
@@ -94,19 +97,18 @@ function Formulario({ instalacion, onListo, onCancelar }: {
           maxLength={20}
         />
         <small className="ayuda">
-          Debe coincidir con la región de los factores de emisión (por ejemplo, CL). Si no coincide, los
-          registros saldrán como «Sin factor aplicable».
-          {instalacion && " Si la cambias, se anulan los cálculos de esta instalación y hay que volver a calcular."}
+          {t("Debe coincidir con la región de los factores de emisión (por ejemplo, CL). Si no coincide, los registros saldrán como «Sin factor aplicable».")}
+          {instalacion && " " + t("Si la cambias, se anulan los cálculos de esta instalación y hay que volver a calcular.")}
         </small>
       </label>
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
       <div className="formulario__acciones">
         <button className="boton boton--ancho" type="submit" disabled={enviando}>
-          {enviando ? "Guardando…" : instalacion ? "Guardar cambios" : "Crear instalación"}
+          {enviando ? t("Guardando…") : instalacion ? t("Guardar cambios") : t("Crear instalación")}
         </button>
         {onCancelar && (
           <button className="boton boton--secundario" type="button" onClick={onCancelar} disabled={enviando}>
-            Cancelar
+            {t("Cancelar")}
           </button>
         )}
       </div>
@@ -130,7 +132,7 @@ export default function Instalaciones() {
       setLista(await api.instalaciones());
       setError(null);
     } catch (e) {
-      setError(mensajeDe(e, "No se pudo cargar la lista de instalaciones."));
+      setError(mensajeDe(e, t("No se pudo cargar la lista de instalaciones.")));
     } finally {
       setCargando(false);
     }
@@ -151,15 +153,15 @@ export default function Instalaciones() {
     <div className="pagina">
       <header className="encabezado">
         <div>
-          <h1 className="cabecera__titulo">Instalaciones</h1>
+          <h1 className="cabecera__titulo">{t("Instalaciones")}</h1>
           <p className="cabecera__texto">
-            Sedes, plantas o flotas donde se origina la actividad. Cada registro del inventario se asocia a una instalación.
+            {t("Sedes, plantas o flotas donde se origina la actividad. Cada registro del inventario se asocia a una instalación.")}
           </p>
         </div>
         <div className="encabezado__acciones">
           <button className="boton" type="button" onClick={() => abrir({ tipo: "nuevo" })}>
             <Icono nombre="mas" />
-            Nueva instalación
+            {t("Nueva instalación")}
           </button>
         </div>
       </header>
@@ -170,32 +172,32 @@ export default function Instalaciones() {
       <section className="seccion" aria-labelledby="titulo-lista">
           <div className="seccion__barra">
             <h2 id="titulo-lista" className="seccion__titulo">
-              Instalaciones de tu organización
+              {t("Instalaciones de tu organización")}
               <span className="seccion__contador">{lista.length}</span>
             </h2>
           </div>
           {cargando ? (
-            <p className="vacio">Cargando instalaciones…</p>
+            <p className="vacio">{t("Cargando instalaciones…")}</p>
           ) : lista.length === 0 ? (
             <div className="tarjeta vacio-accion">
-              <p className="vacio">Todavía no hay instalaciones. Crea la primera para empezar a registrar actividad.</p>
+              <p className="vacio">{t("Todavía no hay instalaciones. Crea la primera para empezar a registrar actividad.")}</p>
               <button className="boton boton--secundario" type="button" onClick={() => abrir({ tipo: "nuevo" })}>
                 <Icono nombre="mas" />
-                Nueva instalación
+                {t("Nueva instalación")}
               </button>
             </div>
           ) : (
             <>
             <div ref={paginacion.arriba} className="tabla__envoltorio tabla__envoltorio--paginada">
               <table className="tabla">
-                <caption className="solo-lectores">Instalaciones de la organización</caption>
+                <caption className="solo-lectores">{t("Instalaciones de la organización")}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">País</th>
-                    <th scope="col">Región</th>
-                    <th scope="col"><span className="solo-lectores">Acciones</span></th>
+                    <th scope="col">{t("Nombre")}</th>
+                    <th scope="col">{t("Tipo")}</th>
+                    <th scope="col">{t("País")}</th>
+                    <th scope="col">{t("Región")}</th>
+                    <th scope="col"><span className="solo-lectores">{t("Acciones")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -205,25 +207,25 @@ export default function Instalaciones() {
                       className={panel.tipo === "editar" && panel.instalacion.id === i.id ? "tabla__fila--editando" : undefined}
                     >
                       <td>{i.nombre}</td>
-                      <td>{i.tipo ?? "Sin tipo"}</td>
+                      <td>{i.tipo ?? t("Sin tipo")}</td>
                       <td>{nombrePais(i.pais)}</td>
-                      <td>{i.region ?? "Sin región"}</td>
+                      <td>{i.region ?? t("Sin región")}</td>
                       <td className="tabla__acciones">
                         <button
                           type="button"
                           className="boton boton--chico boton--secundario"
-                          aria-label={`Editar ${i.nombre}`}
+                          aria-label={t("Editar {nombre}", { nombre: i.nombre })}
                           onClick={() => abrir({ tipo: "editar", instalacion: i })}
                         >
-                          Editar
+                          {t("Editar")}
                         </button>
                         <button
                           type="button"
                           className="boton boton--chico boton--secundario boton--peligro-suave"
-                          aria-label={`Eliminar ${i.nombre}`}
+                          aria-label={t("Eliminar {nombre}", { nombre: i.nombre })}
                           onClick={() => { setAviso(null); setPorEliminar(i); }}
                         >
-                          Eliminar
+                          {t("Eliminar")}
                         </button>
                       </td>
                     </tr>
@@ -231,40 +233,44 @@ export default function Instalaciones() {
                 </tbody>
               </table>
             </div>
-            <Paginacion etiqueta="Páginas de instalaciones" {...paginacion.props} />
+            <Paginacion etiqueta={t("Páginas de instalaciones")} {...paginacion.props} />
             </>
           )}
           <p className="ayuda instalaciones__nota">
-            Solo se pueden eliminar instalaciones sin registros de actividad: los registros dependen de ellas.
+            {t("Solo se pueden eliminar instalaciones sin registros de actividad: los registros dependen de ellas.")}
           </p>
       </section>
 
       <ConfirmarEliminar
         abierto={porEliminar !== null}
-        titulo="Eliminar instalación"
-        textoBoton="Eliminar instalación"
+        titulo={t("Eliminar instalación")}
+        textoBoton={t("Eliminar instalación")}
         onCerrar={() => setPorEliminar(null)}
         eliminar={async () => {
           if (!porEliminar) return;
           await api.eliminarInstalacion(porEliminar.id);
           setPorEliminar(null);
-          setAviso(`Se eliminó la instalación «${porEliminar.nombre}».`);
+          setAviso(t("Se eliminó la instalación «{nombre}».", { nombre: porEliminar.nombre }));
           cargar();
         }}
       >
         {porEliminar && (
           <p>
-            Se eliminará <strong>{porEliminar.nombre}</strong> ({nombrePais(porEliminar.pais)}
-            {porEliminar.region && porEliminar.region !== porEliminar.pais ? `, región ${porEliminar.region}` : ""}).
-            Si tiene registros de actividad no se podrá eliminar.
+            {tj("Se eliminará {nombre} ({lugar}).", {
+              nombre: <strong>{porEliminar.nombre}</strong>,
+              lugar: porEliminar.region && porEliminar.region !== porEliminar.pais
+                ? t("{pais}, región {region}", { pais: nombrePais(porEliminar.pais), region: porEliminar.region })
+                : nombrePais(porEliminar.pais),
+            })}{" "}
+            {t("Si tiene registros de actividad no se podrá eliminar.")}
           </p>
         )}
       </ConfirmarEliminar>
 
       <Dialogo abierto={panel.tipo !== "cerrado"} onCerrar={cerrar} variante="lateral"
-        titulo={panel.tipo === "editar" ? `Editar ${panel.instalacion.nombre}` : "Nueva instalación"}
+        titulo={panel.tipo === "editar" ? t("Editar {nombre}", { nombre: panel.instalacion.nombre }) : t("Nueva instalación")}
         descripcion={panel.tipo === "editar"
-          ? "Si cambias la región, los cálculos de sus registros en períodos abiertos se anulan y hay que volver a calcular."
+          ? t("Si cambias la región, los cálculos de sus registros en períodos abiertos se anulan y hay que volver a calcular.")
           : undefined}>
         {panel.tipo === "nuevo" && <Formulario key="nuevo" onListo={listo} onCancelar={cerrar} />}
         {panel.tipo === "editar" && (

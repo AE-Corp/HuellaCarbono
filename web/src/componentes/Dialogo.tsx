@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Icono } from "./Icono";
+import { t } from "../i18n";
 
 type Props = {
   abierto: boolean;
@@ -42,7 +43,7 @@ export function Dialogo({ abierto, onCerrar, titulo, descripcion, variante = "ce
               <h2 id={idTitulo} className="dialogo__titulo">{titulo}</h2>
               {descripcion && <p id={idDescripcion} className="dialogo__descripcion">{descripcion}</p>}
             </div>
-            <button type="button" className="boton-icono" onClick={onCerrar} aria-label="Cerrar">
+            <button type="button" className="boton-icono" onClick={onCerrar} aria-label={t("Cerrar")}>
               <Icono nombre="cerrar" />
             </button>
           </header>

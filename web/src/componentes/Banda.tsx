@@ -1,5 +1,6 @@
 import type { CodigoAlcance, Resumen } from "../tipos";
 import { ALCANCES, formatoPorcentaje, formatoTonelada } from "../formato";
+import { t } from "../i18n";
 
 const ORDEN: CodigoAlcance[] = ["1", "2", "3"];
 
@@ -15,7 +16,7 @@ export function Banda({ resumen }: { resumen: Resumen | null }) {
 
   return (
     <section className="total" aria-labelledby="titulo-total">
-      <h2 id="titulo-total" className="total__titulo">Emisiones totales del período</h2>
+      <h2 id="titulo-total" className="total__titulo">{t("Emisiones totales del período")}</h2>
       <p className="total__cifra">
         {formatoTonelada(total)} <span className="total__unidad">tCO₂e</span>
       </p>
@@ -34,7 +35,7 @@ export function Banda({ resumen }: { resumen: Resumen | null }) {
         </div>
       ) : (
         <p className="vacio">
-          Todavía no hay emisiones calculadas. Calcula el período para ver el total por alcance.
+          {t("Todavía no hay emisiones calculadas. Calcula el período para ver el total por alcance.")}
         </p>
       )}
 

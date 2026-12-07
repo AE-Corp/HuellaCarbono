@@ -3,21 +3,22 @@ import { getLocales } from "expo-localization";
 import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { es, type Textos } from "./i18n/es";
+import { en } from "./i18n/en";
 import { ko } from "./i18n/ko";
 
 export type { Textos };
 
 
-export type Idioma = "es" | "ko";
+export type Idioma = "es" | "en" | "ko";
 export type PreferenciaIdioma = "sistema" | Idioma;
 
-const DICCIONARIOS: Record<Idioma, Textos> = { es, ko };
+const DICCIONARIOS: Record<Idioma, Textos> = { es, en, ko };
 
 // Locale para formatear números (Intl).
-export const LOCALE: Record<Idioma, string> = { es: "es-CL", ko: "ko-KR" };
+export const LOCALE: Record<Idioma, string> = { es: "es-CL", en: "en-US", ko: "ko-KR" };
 
 // Cada idioma con su propio nombre, para que se reconozca aunque la app esté en otro.
-export const NOMBRE_IDIOMA: Record<Idioma, string> = { es: "Español", ko: "한국어" };
+export const NOMBRE_IDIOMA: Record<Idioma, string> = { es: "Español", en: "English", ko: "한국어" };
 
 const CLAVE = "huella.idioma";
 

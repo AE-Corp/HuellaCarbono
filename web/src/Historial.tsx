@@ -4,86 +4,87 @@ import { Marco } from "./componentes/Marco";
 import { Paginacion } from "./componentes/Paginacion";
 import { formatoFechaHoraCorta, isoDesdeFechaCorta, mascaraFechaCorta } from "./formato";
 import type { EntidadAuditada, EntradaAuditoria, FiltroAuditoria } from "./tipos";
+import { t } from "./i18n";
 
 const ENTIDADES: Record<EntidadAuditada, string> = {
-  registro_actividad: "Registro de actividad",
-  instalacion: "Instalación",
-  usuario: "Usuario",
-  periodo: "Período",
-  factor: "Factor de emisión",
-  organizacion: "Organización",
-  conexion: "Conexión",
-  regla_proveedor: "Regla de proveedor",
-  regla_instalacion: "Regla de instalación",
-  meta_reduccion: "Meta de reducción",
-  evidencia: "Evidencia",
+  registro_actividad: t("Registro de actividad"),
+  instalacion: t("Instalación"),
+  usuario: t("Usuario"),
+  periodo: t("Período"),
+  factor: t("Factor de emisión"),
+  organizacion: t("Organización"),
+  conexion: t("Conexión"),
+  regla_proveedor: t("Regla de proveedor"),
+  regla_instalacion: t("Regla de instalación"),
+  meta_reduccion: t("Meta de reducción"),
+  evidencia: t("Evidencia"),
 };
 
 const ACCIONES: Record<string, string> = {
-  crear: "Creación",
-  editar: "Edición",
-  restablecer_clave: "Restablecer clave",
-  revisar: "Revisión",
-  aprobar: "Aprobación",
-  devolver: "Rechazo",
-  bloquear: "Cierre",
-  reabrir: "Reapertura",
-  eliminar: "Eliminación",
-  calcular: "Cálculo",
-  rotar: "Llave rotada",
-  revocar: "Revocación",
-  sincronizar: "Sincronización solicitada",
+  crear: t("Creación"),
+  editar: t("Edición"),
+  restablecer_clave: t("Restablecer clave"),
+  revisar: t("Revisión"),
+  aprobar: t("Aprobación"),
+  devolver: t("Rechazo"),
+  bloquear: t("Cierre"),
+  reabrir: t("Reapertura"),
+  eliminar: t("Eliminación"),
+  calcular: t("Cálculo"),
+  rotar: t("Llave rotada"),
+  revocar: t("Revocación"),
+  sincronizar: t("Sincronización solicitada"),
 };
 
 const CAMPOS: Record<string, string> = {
-  instalacion_id: "Instalación",
-  categoria_id: "Categoría",
-  proveedor_id: "Proveedor",
-  fecha_inicio: "Desde",
-  fecha_fin: "Hasta",
-  cantidad: "Cantidad",
-  unidad: "Unidad",
-  referencia_doc: "Documento",
-  estado: "Estado",
-  nombre: "Nombre",
-  logo: "Logo",
-  tipo: "Tipo",
-  pais: "País",
-  region: "Región",
-  rol: "Rol",
-  activo: "Activo",
-  email: "Correo",
-  anio: "Año",
-  bloqueado: "Cerrado",
-  descripcion: "Descripción",
-  kg_co2e: "kg CO₂e por unidad",
-  emision_kg_co2e: "Emisión (kg CO₂e)",
-  vigente_desde: "Vigente desde",
-  vigente_hasta: "Vigente hasta",
-  fuente: "Fuente",
-  fuente_anio: "Año de la fuente",
-  motivo: "Motivo",
-  registros: "Registros",
-  sin_calcular: "Sin calcular",
-  sin_factor: "Sin factor aplicable",
-  calculados: "Calculados",
-  errores: "Con error",
-  total_tco2e: "Total (tCO₂e)",
-  prefijo: "Inicio de la llave",
-  rut_emisor: "RUT del proveedor",
-  item_contiene: "Ítem contiene",
-  campo: "Se reconoce por",
-  valor: "Valor",
-  activa: "Activa",
-  anio_base: "Año base",
-  anio_objetivo: "Año objetivo",
-  porcentaje: "Reducción (%)",
-  alcance: "Alcance",
-  registro_id: "Registro",
-  nombre_archivo: "Archivo",
-  tipo_contenido: "Tipo de archivo",
-  tamano: "Tamaño (bytes)",
-  hash_sha256: "Huella SHA-256",
+  instalacion_id: t("Instalación"),
+  categoria_id: t("Categoría"),
+  proveedor_id: t("Proveedor"),
+  fecha_inicio: t("Desde"),
+  fecha_fin: t("Hasta"),
+  cantidad: t("Cantidad"),
+  unidad: t("Unidad"),
+  referencia_doc: t("Documento"),
+  estado: t("Estado"),
+  nombre: t("Nombre"),
+  logo: t("Logo"),
+  tipo: t("Tipo"),
+  pais: t("País"),
+  region: t("Región"),
+  rol: t("Rol"),
+  activo: t("Activo"),
+  email: t("Correo"),
+  anio: t("Año"),
+  bloqueado: t("Cerrado"),
+  descripcion: t("Descripción"),
+  kg_co2e: t("kg CO₂e por unidad"),
+  emision_kg_co2e: t("Emisión (kg CO₂e)"),
+  vigente_desde: t("Vigente desde"),
+  vigente_hasta: t("Vigente hasta"),
+  fuente: t("Fuente"),
+  fuente_anio: t("Año de la fuente"),
+  motivo: t("Motivo"),
+  registros: t("Registros"),
+  sin_calcular: t("Sin calcular"),
+  sin_factor: t("Sin factor aplicable"),
+  calculados: t("Calculados"),
+  errores: t("Con error"),
+  total_tco2e: t("Total (tCO₂e)"),
+  prefijo: t("Inicio de la llave"),
+  rut_emisor: t("RUT del proveedor"),
+  item_contiene: t("Ítem contiene"),
+  campo: t("Se reconoce por"),
+  valor: t("Valor"),
+  activa: t("Activa"),
+  anio_base: t("Año base"),
+  anio_objetivo: t("Año objetivo"),
+  porcentaje: t("Reducción (%)"),
+  alcance: t("Alcance"),
+  registro_id: t("Registro"),
+  nombre_archivo: t("Archivo"),
+  tipo_contenido: t("Tipo de archivo"),
+  tamano: t("Tamaño (bytes)"),
+  hash_sha256: t("Huella SHA-256"),
 };
 
 // Campos que no aportan al leer el historial (se repiten en cada fila o son internos).
@@ -91,7 +92,7 @@ const OCULTOS = new Set(["id", "creado_por", "creado_en", "periodo_id"]);
 
 const texto = (v: unknown) =>
   v === null || v === undefined || v === "" ? "—"
-  : typeof v === "boolean" ? (v ? "Sí" : "No")
+  : typeof v === "boolean" ? (v ? t("Sí") : t("No"))
   : typeof v === "object" ? JSON.stringify(v)
   : String(v);
 
@@ -115,7 +116,7 @@ function cambiosDe(e: EntradaAuditoria): Cambio[] {
 // en una creación solo el valor inicial; en una eliminación solo el valor que tenía.
 function Cambios({ entrada }: { entrada: EntradaAuditoria }) {
   const cambios = cambiosDe(entrada);
-  if (cambios.length === 0) return <span className="historial__sin-detalle">Sin detalle</span>;
+  if (cambios.length === 0) return <span className="historial__sin-detalle">{t("Sin detalle")}</span>;
   return (
     <dl className="historial__cambios">
       {cambios.map((c) => (
@@ -126,7 +127,7 @@ function Cambios({ entrada }: { entrada: EntradaAuditoria }) {
               <>
                 <del>{c.antes}</del>
                 <span className="historial__flecha" aria-hidden="true">→</span>
-                <span className="solo-lectores"> cambió a </span>
+                <span className="solo-lectores"> {t("cambió a")} </span>
                 <ins>{c.despues}</ins>
               </>
             ) : (
@@ -180,14 +181,14 @@ export default function Historial() {
       return nuevas;
     });
 
-  const cargar = useCallback(async (f: FiltroAuditoria, p: number, t: number) => {
+  const cargar = useCallback(async (f: FiltroAuditoria, p: number, tam: number) => {
     setCargando(true);
     try {
-      const res = await api.auditoria(f, p, t);
+      const res = await api.auditoria(f, p, tam);
       // Si entre tanto se borraron entradas y la página quedó fuera de rango, se va a la última.
       const ultima = Math.max(1, Math.ceil(res.total / res.tamano));
       if (res.elementos.length === 0 && res.pagina > ultima) {
-        await cargar(f, ultima, t);
+        await cargar(f, ultima, tam);
         return;
       }
       setLista(res.elementos);
@@ -196,7 +197,7 @@ export default function Historial() {
       setAbiertas(new Set());
       setError(null);
     } catch (e) {
-      setError(mensajeDe(e, "No se pudo cargar el historial."));
+      setError(mensajeDe(e, t("No se pudo cargar el historial.")));
     } finally {
       setCargando(false);
     }
@@ -218,11 +219,13 @@ export default function Historial() {
     const desde = textoDesde ? isoDesdeFechaCorta(textoDesde) : "";
     const hasta = textoHasta ? isoDesdeFechaCorta(textoHasta) : "";
     if (desde === null || hasta === null) {
-      setErrorFecha(`La fecha ${desde === null ? "«Desde»" : "«Hasta»"} no es válida. Escríbela como dd/mm/aa, por ejemplo 01/12/26.`);
+      setErrorFecha(desde === null
+        ? t("La fecha «Desde» no es válida. Escríbela como dd/mm/aa, por ejemplo 01/12/26.")
+        : t("La fecha «Hasta» no es válida. Escríbela como dd/mm/aa, por ejemplo 01/12/26."));
       return;
     }
     if (desde && hasta && desde > hasta) {
-      setErrorFecha("La fecha «Desde» debe ser anterior o igual a «Hasta».");
+      setErrorFecha(t("La fecha «Desde» debe ser anterior o igual a «Hasta»."));
       return;
     }
     setErrorFecha(null);
@@ -243,45 +246,45 @@ export default function Historial() {
     <div className="pagina">
       <header className="encabezado">
         <div>
-          <h1 className="cabecera__titulo">Historial de cambios</h1>
+          <h1 className="cabecera__titulo">{t("Historial de cambios")}</h1>
           <p className="cabecera__texto">
-            Quién cambió qué y cuándo en el inventario, las instalaciones y los usuarios de tu organización.
+            {t("Quién cambió qué y cuándo en el inventario, las instalaciones y los usuarios de tu organización.")}
           </p>
         </div>
       </header>
 
-      <form className="historial__filtros" onSubmit={filtrar} aria-label="Filtrar historial">
+      <form className="historial__filtros" onSubmit={filtrar} aria-label={t("Filtrar historial")}>
         <label className="campo historial__filtro--tipo">
-          <span>Tipo</span>
+          <span>{t("Tipo")}</span>
           <select value={borrador.entidad}
             onChange={(e) => setBorrador({ ...borrador, entidad: e.target.value as FiltroAuditoria["entidad"] })}>
-            <option value="">Todos</option>
+            <option value="">{t("Todos")}</option>
             {(Object.keys(ENTIDADES) as EntidadAuditada[]).map((k) => (
               <option key={k} value={k}>{ENTIDADES[k]}</option>
             ))}
           </select>
         </label>
         <label className="campo historial__filtro--numero">
-          <span>N.º</span>
+          <span>{t("N.º")}</span>
           <input maxLength={12} inputMode="numeric" pattern="[0-9]*" value={borrador.id}
             onChange={(e) => setBorrador({ ...borrador, id: e.target.value })} />
         </label>
         <label className="campo historial__filtro--fecha">
-          <span>Desde</span>
-          <input inputMode="numeric" placeholder="dd/mm/aa" maxLength={8} value={textoDesde}
+          <span>{t("Desde")}</span>
+          <input inputMode="numeric" placeholder={t("dd/mm/aa")} maxLength={8} value={textoDesde}
             aria-invalid={errorFecha !== null && textoDesde !== "" && isoDesdeFechaCorta(textoDesde) === null}
             aria-describedby={errorFecha ? "historial-error-fecha" : undefined}
             onChange={(e) => setTextoDesde(mascaraFechaCorta(e.target.value))} />
         </label>
         <label className="campo historial__filtro--fecha">
-          <span>Hasta</span>
-          <input inputMode="numeric" placeholder="dd/mm/aa" maxLength={8} value={textoHasta}
+          <span>{t("Hasta")}</span>
+          <input inputMode="numeric" placeholder={t("dd/mm/aa")} maxLength={8} value={textoHasta}
             aria-invalid={errorFecha !== null && textoHasta !== "" && isoDesdeFechaCorta(textoHasta) === null}
             aria-describedby={errorFecha ? "historial-error-fecha" : undefined}
             onChange={(e) => setTextoHasta(mascaraFechaCorta(e.target.value))} />
         </label>
-        <button className="boton" type="submit">Filtrar</button>
-        <button className="boton boton--secundario" type="button" onClick={limpiar}>Limpiar</button>
+        <button className="boton" type="submit">{t("Filtrar")}</button>
+        <button className="boton boton--secundario" type="button" onClick={limpiar}>{t("Limpiar")}</button>
         {errorFecha && (
           <p id="historial-error-fecha" className="mensaje mensaje--error historial__error-fecha" role="alert">{errorFecha}</p>
         )}
@@ -290,18 +293,18 @@ export default function Historial() {
       {error && <p className="mensaje mensaje--error" role="alert">{error}</p>}
 
       {cargando && lista.length === 0 ? (
-        <p className="vacio">Cargando historial…</p>
+        <p className="vacio">{t("Cargando historial…")}</p>
       ) : lista.length === 0 ? (
-        <p className="vacio">No hay cambios registrados con esos filtros.</p>
+        <p className="vacio">{t("No hay cambios registrados con esos filtros.")}</p>
       ) : (
         <div ref={arribaDeLaTabla} className="tabla__envoltorio historial__envoltorio" aria-busy={cargando}>
           <table className="tabla historial__tabla">
-            <caption className="solo-lectores">Historial de cambios, del más reciente al más antiguo</caption>
+            <caption className="solo-lectores">{t("Historial de cambios, del más reciente al más antiguo")}</caption>
             <thead>
               <tr>
-                <th scope="col">Cuándo</th>
-                <th scope="col">Dónde</th>
-                <th scope="col">Cambios</th>
+                <th scope="col">{t("Cuándo")}</th>
+                <th scope="col">{t("Dónde")}</th>
+                <th scope="col">{t("Cambios")}</th>
               </tr>
             </thead>
             <tbody>
@@ -317,18 +320,18 @@ export default function Historial() {
                     </td>
                     <td className="historial__donde">
                       {ENTIDADES[e.entidad] ?? e.entidad}
-                      <small>N.º {e.entidadId}</small>
+                      <small>{t("N.º {n}", { n: e.entidadId })}</small>
                     </td>
                     <td className="historial__que">
                       <div className="historial__resumen">
                         <span className={`estado ${TONO_ACCION[e.accion] ?? ""}`}>{ACCIONES[e.accion] ?? e.accion}</span>
                         <span className="historial__quien" title={e.usuario.email}>
-                          por {e.usuario.nombre || e.usuario.email}
+                          {t("por {persona}", { persona: e.usuario.nombre || e.usuario.email })}
                         </span>
                         {conDetalle && (
                           <button type="button" className="historial__ver" aria-expanded={abierta}
                             aria-controls={`detalle-${e.id}`} onClick={() => alternar(e.id)}>
-                            {abierta ? "Ocultar detalles" : "Ver detalles"}
+                            {abierta ? t("Ocultar detalles") : t("Ver detalles")}
                             <span className="historial__chevron" aria-hidden="true" />
                           </button>
                         )}
@@ -348,7 +351,7 @@ export default function Historial() {
       )}
 
       {total > 0 && (
-        <Paginacion etiqueta="Páginas del historial" pagina={pagina} tamano={tamano} total={total}
+        <Paginacion etiqueta={t("Páginas del historial")} pagina={pagina} tamano={tamano} total={total}
           cargando={cargando} onPagina={irAPagina} onTamano={setTamano} />
       )}
     </div>

@@ -1,19 +1,22 @@
 import { ALCANCES, formatoTonelada } from "../formato";
 import type { AvanceMeta, ComparacionAnioBase } from "../tipos";
 import { nombreAlcanceMeta } from "./ConfigurarMetas";
+import { LOCALE, t, tj } from "../i18n";
 
-const unDecimal = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const hasta2 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
+const unDecimal = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const hasta2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
 
 // −0,1 → "−10,0 %"; +0,05 → "+5,0 %".
 const variacionTexto = (f: number) => `${f > 0 ? "+" : f < 0 ? "−" : ""}${unDecimal.format(Math.abs(f) * 100)} %`;
 
 // 0,1 → "Reducido 10,0 %"; −0,05 → "Subieron 5,0 %".
 const reducidoTexto = (r: number | null) =>
-  r === null ? "Reducido —" : r >= 0 ? `Reducido ${unDecimal.format(r * 100)} %` : `Subieron ${unDecimal.format(-r * 100)} %`;
+  r === null ? t("Reducido —")
+    : r >= 0 ? t("Reducido {p} %", { p: unDecimal.format(r * 100) })
+    : t("Subieron {p} %", { p: unDecimal.format(-r * 100) });
 
 function Variacion({ fraccion }: { fraccion: number | null }) {
-  if (fraccion === null) return <span className="base__variacion">Sin datos para comparar</span>;
+  if (fraccion === null) return <span className="base__variacion">{t("Sin datos para comparar")}</span>;
   const sentido = fraccion < 0 ? "baja" : fraccion > 0 ? "sube" : "igual";
   return (
     <span className={`base__variacion base__variacion--${sentido}`}>
@@ -23,10 +26,10 @@ function Variacion({ fraccion }: { fraccion: number | null }) {
 }
 
 function EstadoMeta({ meta }: { meta: AvanceMeta }) {
-  if (meta.enCamino === null) return <span className="estado">Sin evaluar</span>;
+  if (meta.enCamino === null) return <span className="estado">{t("Sin evaluar")}</span>;
   return meta.enCamino
-    ? <span className="estado estado--ok">✓ En camino</span>
-    : <span className="estado estado--alerta">! Fuera de trayectoria</span>;
+    ? <span className="estado estado--ok">{t("✓ En camino")}</span>
+    : <span className="estado estado--alerta">{t("! Fuera de trayectoria")}</span>;
 }
 
 // Barra de avance: 0 % a la izquierda, la reducción de la meta a la derecha. La marca indica cuánto debería
@@ -55,19 +58,19 @@ export function FrenteAnioBase({ comparacion: c, esAdmin, onConfigurar }: Props)
       <div className="analisis__cabecera">
         <div>
           <h2 id="titulo-base" className="seccion__titulo">
-            {c.anioBase === null ? "Año base y metas" : `Frente al año base ${c.anioBase}`}
+            {c.anioBase === null ? t("Año base y metas") : t("Frente al año base {anio}", { anio: c.anioBase })}
           </h2>
           <p className="analisis__nota">
             {c.anioBase === null
-              ? "Sin año base no hay con qué comparar ni metas que seguir."
+              ? t("Sin año base no hay con qué comparar ni metas que seguir.")
               : esElBase
-                ? "Este período es el año base: los demás se comparan con él."
-                : "Variación de las emisiones calculadas y avance de cada meta según una trayectoria lineal."}
+                ? t("Este período es el año base: los demás se comparan con él.")
+                : t("Variación de las emisiones calculadas y avance de cada meta según una trayectoria lineal.")}
           </p>
         </div>
         {esAdmin && (
           <button type="button" className="boton boton--chico boton--secundario" onClick={onConfigurar}>
-            {c.anioBase === null ? "Definir año base" : "Configurar metas"}
+            {c.anioBase === null ? t("Definir año base") : t("Configurar metas")}
           </button>
         )}
       </div>
@@ -84,7 +87,7 @@ export function FrenteAnioBase({ comparacion: c, esAdmin, onConfigurar }: Props)
               <dd>{formatoTonelada(c.actual.totalTCo2e)} <small>tCO₂e</small></dd>
             </div>
             <div>
-              <dt>Variación</dt>
+              <dt>{t("Variación")}</dt>
               <dd><Variacion fraccion={c.variacion.total} /></dd>
             </div>
           </dl>
@@ -103,7 +106,7 @@ export function FrenteAnioBase({ comparacion: c, esAdmin, onConfigurar }: Props)
       {c.anioBase !== null && (
         c.metas.length === 0 ? (
           <p className="vacio">
-            No hay metas de reducción.{esAdmin ? " Agrega una con «Configurar metas»." : ""}
+            {t("No hay metas de reducción.")}{esAdmin ? " " + t("Agrega una con «Configurar metas».") : ""}
           </p>
         ) : (
           <ul className="metas">
@@ -111,23 +114,25 @@ export function FrenteAnioBase({ comparacion: c, esAdmin, onConfigurar }: Props)
               <li key={m.id} className="meta">
                 <div className="meta__cabecera">
                   <span>
-                    Reducir <strong>{hasta2.format(m.porcentaje)} %</strong> {nombreAlcanceMeta(m.alcance)} al{" "}
-                    <strong>{m.anioObjetivo}</strong>
+                    {tj("Reducir {porcentaje} {alcance} al {anio}", {
+                      porcentaje: <strong>{hasta2.format(m.porcentaje)} %</strong>,
+                      alcance: nombreAlcanceMeta(m.alcance), anio: <strong>{m.anioObjetivo}</strong>,
+                    })}
                   </span>
                   {!esElBase && <EstadoMeta meta={m} />}
                 </div>
                 {!esElBase && <AvanceBarra meta={m} />}
                 <p className="meta__detalle">
                   {m.baseTCo2e === 0 ? (
-                    `El año base no tiene emisiones calculadas en ${nombreAlcanceMeta(m.alcance)}.`
+                    t("El año base no tiene emisiones calculadas en {alcance}.", { alcance: nombreAlcanceMeta(m.alcance) })
                   ) : esElBase ? (
-                    `Base ${formatoTonelada(m.baseTCo2e)} t → meta ${formatoTonelada(m.objetivoTCo2e)} t.`
+                    t("Base {base} t → meta {meta} t.", { base: formatoTonelada(m.baseTCo2e), meta: formatoTonelada(m.objetivoTCo2e) })
                   ) : (
                     <>
                       {reducidoTexto(m.reduccion)}
                       {" · "}{c.anio}: {formatoTonelada(m.actualTCo2e)} t
-                      {m.esperadoTCo2e !== null && <> · esperado como máximo {formatoTonelada(m.esperadoTCo2e)} t</>}
-                      {" · "}meta {formatoTonelada(m.objetivoTCo2e)} t
+                      {m.esperadoTCo2e !== null && <> · {t("esperado como máximo {t} t", { t: formatoTonelada(m.esperadoTCo2e) })}</>}
+                      {" · "}{t("meta {t} t", { t: formatoTonelada(m.objetivoTCo2e) })}
                     </>
                   )}
                 </p>
