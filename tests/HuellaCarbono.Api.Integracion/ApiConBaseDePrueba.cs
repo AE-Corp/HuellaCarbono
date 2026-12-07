@@ -67,7 +67,6 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
 
     public NpgsqlConnectionStringBuilder DatosServidor => new(Servidor);
 
-    // Crea una base con una tabla de facturas y la vista huella_facturas. Devuelve su nombre.
     public async Task<string> CrearFuenteAsync()
     {
         var nombre = "huella_fuente_" + Guid.NewGuid().ToString("N")[..12];
@@ -112,7 +111,6 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
 
     public const string Clave = "Clave-de-prueba-2026";
 
-    // Crea una organización nueva con su administrador y devuelve el cliente ya autenticado.
     public async Task<HttpClient> CuentaNuevaAsync(string pais = "CL")
     {
         var c = Cliente();
@@ -129,7 +127,7 @@ public sealed class ApiConBaseDePrueba : WebApplicationFactory<Program>, IAsyncL
     }
 
     // Crea un usuario con el rol indicado en la organización del administrador y lo deja listo para usar
-    // (ya cambió su contraseña temporal).
+
     public async Task<HttpClient> UsuarioAsync(HttpClient admin, string rol)
     {
         var email = $"{rol}-{Guid.NewGuid():N}@prueba.test";

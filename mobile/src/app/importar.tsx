@@ -86,7 +86,6 @@ async function leer(asset: DocumentPicker.DocumentPickerAsset): Promise<ArchivoI
     setError(null);
     try {
       const { creados } = await api.importar(periodoId, archivo);
-      // El inventario se recarga solo al volver a mostrarse.
       router.back();
       Alert.alert(tx.importar.listoTitulo, tx.importar.listoMensaje(creados));
     } catch (e) {

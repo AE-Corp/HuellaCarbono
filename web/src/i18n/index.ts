@@ -48,7 +48,7 @@ export function cambiarIdioma(p: PreferenciaIdioma) {
     if (p === "sistema") localStorage.removeItem(CLAVE);
     else localStorage.setItem(CLAVE, p);
   } catch {
-    // No se puede recordar: no hay cómo aplicarlo, porque el idioma se lee al cargar.
+    // Sin acceso al almacenamiento: se ignora.
     return;
   }
   window.location.reload();
@@ -57,7 +57,6 @@ export function cambiarIdioma(p: PreferenciaIdioma) {
 const preferencia = leerPreferenciaIdioma();
 export const idioma: Idioma = preferencia === "sistema" ? idiomaDelNavegador() : preferencia;
 
-// Locale para formatear números y fechas (Intl).
 export const LOCALE = ({ es: "es-CL", en: "en-US", ko: "ko-KR" } as const)[idioma];
 
 document.documentElement.lang = idioma;

@@ -26,11 +26,6 @@ export default function Inventario() {
   const { usuario, cargando: cargandoSesion, salir } = useSesion();
   const escribe = puedeEscribir(usuario);
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const botonMenu = (
-    <Pressable onPress={() => setMenuAbierto(true)} accessibilityRole="button" accessibilityLabel={tx.menu.abrir} hitSlop={12}>
-      <Ionicons name="menu" size={26} color={t.tinta} />
-    </Pressable>
-  );
 
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [periodoId, setPeriodoId] = useState<number | null>(null);
@@ -238,14 +233,18 @@ export default function Inventario() {
           </View>
         ),
         headerLeft: () => <LogoOrganizacion organizacion={usuario.organizacion} />,
-        // En iOS 26 la cabecera envuelve cada elemento en un fondo de cristal redondo; el logo va sin él.
+    
         unstable_headerLeftItems: () => [{
           type: "custom",
           element: <LogoOrganizacion organizacion={usuario.organizacion} />,
           hidesSharedBackground: true,
         }],
-        headerRight: () => botonMenu,
-        unstable_headerRightItems: () => [{ type: "custom", element: botonMenu, hidesSharedBackground: true }],
+        headerRight: () => (
+          
+          <Pressable onPress={() => setMenuAbierto(true)} accessibilityRole="button" accessibilityLabel={tx.menu.abrir} hitSlop={12}>
+            <Ionicons name="menu" size={26} color={t.tinta} />
+          </Pressable>
+        ),
       }} />
 
       <MenuPrincipal visible={menuAbierto} onCerrar={() => setMenuAbierto(false)} onSalir={confirmarSalida}
