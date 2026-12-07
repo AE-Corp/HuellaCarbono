@@ -8,6 +8,11 @@ export const ko: Textos = {
     elegir: "선택…",
     sinElegir: "선택 안 됨",
     formatoFecha: "dd/mm/yyyy",
+    meses: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+    diasSemana: ["월", "화", "수", "목", "금", "토", "일"],
+    mesAnterior: "이전 달",
+    mesSiguiente: "다음 달",
+    tituloMes: (mes, anio) => `${anio}년 ${mes}`,
   },
 
   roles: { admin: "관리자", analista: "분석가", revisor: "검토자", auditor: "감사자" },

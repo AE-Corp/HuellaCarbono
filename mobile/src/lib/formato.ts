@@ -32,14 +32,6 @@ export const fechaVisible = (iso: string) => {
   return `${d}/${m}/${a}`;
 };
 
-// Máscara mientras se escribe: solo dígitos y las barras en su lugar (dd/mm/aaaa).
-export function mascaraFecha(texto: string): string {
-  const d = texto.replace(/\D/g, "").slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
-
 // dd/mm/aaaa → AAAA-MM-DD, o null si no es una fecha real.
 export function isoDesdeFecha(texto: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);

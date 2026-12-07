@@ -8,6 +8,11 @@ export const en: Textos = {
     elegir: "Choose…",
     sinElegir: "not chosen",
     formatoFecha: "dd/mm/yyyy",
+    meses: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    diasSemana: ["M", "T", "W", "T", "F", "S", "S"],
+    mesAnterior: "Previous month",
+    mesSiguiente: "Next month",
+    tituloMes: (mes, anio) => `${mes} ${anio}`,
   },
 
   roles: { admin: "Administrator", analista: "Analyst", revisor: "Reviewer", auditor: "Auditor" },

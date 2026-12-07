@@ -4,10 +4,11 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Boton } from "@/componentes/Boton";
 import { Campo } from "@/componentes/Campo";
+import { CampoFecha } from "@/componentes/CampoFecha";
 import { Mensaje } from "@/componentes/Mensaje";
 import { Selector } from "@/componentes/Selector";
 import { api } from "@/lib/api";
-import { fechaVisible, formatoKg, isoDesdeFecha, leerCantidad, mascaraFecha, unidadVisible } from "@/lib/formato";
+import { fechaVisible, formatoKg, isoDesdeFecha, leerCantidad, unidadVisible } from "@/lib/formato";
 import { idiomaActual, useTextos } from "@/lib/idioma";
 import { puedeEscribir, useSesion } from "@/lib/sesion";
 import { useTema } from "@/lib/tema";
@@ -169,12 +170,12 @@ export default function FormRegistro() {
 
         <View style={estilos.par}>
           <View style={{ flex: 1 }}>
-            <Campo etiqueta={tx.registro.desde} value={inicio} editable={editable} keyboardType="number-pad" placeholder={tx.comun.formatoFecha}
-              maxLength={10} onChangeText={(v) => setInicio(mascaraFecha(v))} error={inicio.length === 10 && !isoInicio} />
+            <CampoFecha etiqueta={tx.registro.desde} valor={inicio} deshabilitado={!editable} onCambio={setInicio}
+              minimo={`${anio}-01-01`} maximo={`${anio}-12-31`} error={inicio.length > 0 && !isoInicio} />
           </View>
           <View style={{ flex: 1 }}>
-            <Campo etiqueta={tx.registro.hasta} value={fin} editable={editable} keyboardType="number-pad" placeholder={tx.comun.formatoFecha}
-              maxLength={10} onChangeText={(v) => setFin(mascaraFecha(v))} error={fin.length === 10 && !isoDesdeFecha(fin)} />
+            <CampoFecha etiqueta={tx.registro.hasta} valor={fin} deshabilitado={!editable} onCambio={setFin}
+              minimo={isoInicio ?? undefined} error={fin.length > 0 && !isoDesdeFecha(fin)} />
           </View>
         </View>
 

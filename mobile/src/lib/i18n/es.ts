@@ -10,6 +10,11 @@ export const es = {
     elegir: "Elegir…",
     sinElegir: "sin elegir",
     formatoFecha: "dd/mm/aaaa",
+    meses: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+    diasSemana: ["L", "M", "M", "J", "V", "S", "D"],
+    mesAnterior: "Mes anterior",
+    mesSiguiente: "Mes siguiente",
+    tituloMes: (mes: string, anio: number) => `${mes} ${anio}`,
   },
 
   roles: { admin: "Administrador", analista: "Analista", revisor: "Revisor", auditor: "Auditor" } as Record<Rol, string>,
